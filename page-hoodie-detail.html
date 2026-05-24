@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>THEREIAM — Piece Detail</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,300;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    @font-face{font-family:'Northpoint';src:url('North point.ttf') format('truetype');}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#ece6d4;--surface:#e4ddc8;--ink:#1c1610;--ink-mid:#6b5c45;
+      --ink-dim:#a8936e;--rule:rgba(28,22,16,0.12);--ember:#b8841f;
+      --ember-bg:rgba(184,132,31,0.08);--void:#0e0b08;--blue:#1a4a8a;
+    }
+    html,body{height:100%;overflow:hidden;}
+    body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;font-weight:300;display:flex;flex-direction:column;}
+    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");background-size:300px;opacity:0.07;pointer-events:none;z-index:9000;}
+
+    /* LAYOUT */
+    .detail-wrap{display:flex;height:100vh;overflow:hidden;}
+
+    /* LEFT — photo panel */
+    .photo-panel{flex:0 0 52%;position:relative;background:var(--void);overflow:hidden;}
+    .photo-main{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;transition:opacity 0.5s;}
+    .photo-thumbs{position:absolute;bottom:24px;left:24px;display:flex;gap:8px;z-index:10;}
+    .thumb{width:56px;height:72px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color 0.2s;flex-shrink:0;}
+    .thumb.active{border-color:rgba(236,230,212,0.7);}
+    .thumb img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+    .photo-back{position:absolute;top:20px;left:20px;z-index:10;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.35em;text-transform:uppercase;color:rgba(236,230,212,0.5);text-decoration:none;background:rgba(14,11,8,0.45);padding:7px 12px;transition:color 0.2s,background 0.2s;}
+    .photo-back:hover{color:rgba(236,230,212,0.9);background:rgba(14,11,8,0.7);}
+    .photo-watermark{position:absolute;bottom:24px;right:24px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.35em;text-transform:uppercase;color:rgba(236,230,212,0.18);}
+
+    /* RIGHT — detail panel */
+    .detail-panel{flex:1;overflow-y:auto;display:flex;flex-direction:column;border-left:1px solid var(--rule);}
+    .detail-nav{padding:18px 36px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+    .detail-nav-logo{height:24px;width:auto;opacity:0.88;}
+    .detail-nav-links{display:flex;gap:20px;}
+    .detail-nav-links a{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-mid);text-decoration:none;transition:color 0.2s;}
+    .detail-nav-links a:hover{color:var(--ink);}
+    .detail-content{padding:40px 36px 80px;flex:1;}
+    .detail-tier{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.5em;text-transform:uppercase;color:var(--ember);margin-bottom:14px;}
+    .detail-name{font-family:'Playfair Display',Georgia,serif;font-size:clamp(40px,5vw,64px);font-weight:700;line-height:0.95;color:var(--ink);margin-bottom:6px;}
+    .detail-num{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:24px;}
+    .detail-price{font-family:'Playfair Display',serif;font-size:36px;color:var(--ink);margin-bottom:0;border-bottom:1px solid var(--rule);padding-bottom:16px;}
+
+    /* Crafted Custom — brand stamp below price divider */
+    .crafted-tag{font-family:'Northpoint','Playfair Display',Georgia,serif;font-size:15px;letter-spacing:0.14em;color:var(--ink-mid);opacity:0.5;padding-top:14px;margin-bottom:18px;}
+
+    /* Specs */
+    .detail-specs{margin-bottom:24px;border-top:1px solid var(--rule);padding-top:16px;}
+    .spec-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--rule);}
+    .spec-label{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.35em;text-transform:uppercase;color:var(--ink-dim);}
+    .spec-val{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--ink);}
+
+    /* CHECKOUT FORM */
+    .checkout-section{border-top:1px solid var(--rule);padding-top:28px;margin-top:4px;}
+    .checkout-heading{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.5em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:24px;}
+    .form-row{margin-bottom:16px;}
+    .form-label{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:0.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:7px;display:block;}
+    .form-input{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(28,22,16,0.2);color:var(--ink);font-family:'Space Mono',monospace;font-size:12px;padding:9px 0;outline:none;transition:border-color 0.2s;}
+    .form-input:focus{border-bottom-color:var(--ink);}
+    .form-input::placeholder{color:var(--ink-dim);}
+    .form-select{width:100%;background:var(--bg);border:none;border-bottom:1px solid rgba(28,22,16,0.2);color:var(--ink);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:0.06em;padding:9px 0;outline:none;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' viewBox='0 0 9 5'%3E%3Cpath d='M0 0l4.5 5L9 0z' fill='rgba(28%2C22%2C16%2C0.35)'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 2px center;transition:border-color 0.2s;}
+    .form-select:focus{border-bottom-color:var(--ink);}
+    .form-textarea{width:100%;background:transparent;border:1px solid rgba(28,22,16,0.15);color:var(--ink);font-family:'Space Mono',monospace;font-size:11px;padding:10px 12px;outline:none;resize:vertical;min-height:72px;line-height:1.7;transition:border-color 0.2s;}
+    .form-textarea:focus{border-color:rgba(28,22,16,0.35);}
+    .form-textarea::placeholder{color:var(--ink-dim);}
+    .fit-fields{display:none;padding-left:14px;border-left:2px solid rgba(28,22,16,0.07);margin-top:6px;margin-bottom:4px;}
+    .cipher-question{display:none;background:var(--ember-bg);border-left:3px solid var(--ember);padding:14px 16px;margin-bottom:20px;}
+    .cipher-q-text{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.14em;line-height:1.9;color:var(--ink-mid);margin-bottom:12px;}
+    .checkout-submit{width:100%;background:var(--ink);color:var(--bg);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.45em;text-transform:uppercase;border:none;padding:17px;cursor:pointer;transition:background 0.2s;margin-top:20px;display:flex;align-items:center;justify-content:center;gap:10px;}
+    .checkout-submit:hover{background:var(--ember);}
+    .checkout-submit .price-tag{opacity:0.5;}
+    .stripe-badge{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;font-family:'Space Mono',monospace;font-size:7px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(28,22,16,0.22);}
+    .dm-cta{display:block;text-align:center;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--ink-dim);text-decoration:none;border:1px solid rgba(28,22,16,0.12);padding:12px;transition:all 0.2s;margin-top:10px;}
+    .dm-cta:hover{border-color:var(--ember);color:var(--ember);}
+
+    /* MOBILE */
+    @media(max-width:768px){
+      html,body{height:auto;overflow:auto;}
+      .detail-wrap{flex-direction:column;height:auto;overflow:visible;}
+      .photo-panel{flex:none;height:70vw;min-height:320px;}
+      .detail-panel{overflow-y:visible;}
+    }
+
+    /* DYE WARNING BOX */
+    .dye-warning{background:rgba(184,132,31,0.07);border:1px solid rgba(184,132,31,0.28);padding:14px 16px;margin-bottom:16px;margin-top:4px;}
+    .dye-warning-title{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:0.45em;text-transform:uppercase;color:var(--ember);margin-bottom:8px;}
+    .dye-warning-text{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.1em;line-height:1.85;color:var(--ink-mid);margin-bottom:10px;}
+    .dye-warning-check{display:flex;align-items:flex-start;gap:8px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.1em;line-height:1.7;color:var(--ink);cursor:pointer;}
+    .dye-warning-check input[type=checkbox]{margin-top:2px;cursor:pointer;accent-color:var(--ember);flex-shrink:0;}
+
+    /* MULTI-COLOR PICKER */
+    .color-check-group{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;}
+    .color-check-label{display:flex;align-items:center;gap:7px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.12em;color:var(--ink-mid);cursor:pointer;padding:7px 9px;border:1px solid rgba(28,22,16,0.12);transition:all 0.15s;}
+    .color-check-label:hover{border-color:var(--ember);color:var(--ink);}
+    .color-check-label input[type=checkbox]{accent-color:var(--ember);cursor:pointer;}
+    .color-check-label.checked{border-color:var(--ember);background:var(--ember-bg);color:var(--ink);}
+    .color-check-note{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:0.25em;text-transform:uppercase;color:var(--ink-dim);margin-top:5px;}
+    .color-check-err{font-family:'Space Mono',monospace;font-size:7px;color:#b54a3a;margin-top:4px;display:none;}
+
+    /* TECHNIQUE TOGGLES */
+    .technique-toggles{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+    .technique-toggle{display:flex;align-items:center;gap:7px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.12em;color:var(--ink-mid);cursor:pointer;padding:7px 10px;border:1px solid rgba(28,22,16,0.15);transition:all 0.15s;user-select:none;}
+    .technique-toggle:hover{border-color:var(--ember);}
+    .technique-toggle input[type=checkbox]{accent-color:var(--ember);cursor:pointer;}
+    .technique-toggle.on{border-color:var(--ember);background:var(--ember-bg);color:var(--ink);}
+  </style>
+</head>
+<body>
+<div class="detail-wrap">
+
+  <!-- LEFT: PHOTO PANEL -->
+  <div class="photo-panel">
+    <a href="page-hoodies.html" class="photo-back">&#8592; Hoodies</a>
+    <img id="main-photo" class="photo-main" src="" alt=""/>
+    <div class="photo-thumbs" id="photo-thumbs"></div>
+    <div class="photo-watermark" id="photo-watermark"></div>
+  </div>
+
+  <!-- RIGHT: DETAIL PANEL -->
+  <div class="detail-panel">
+    <div class="detail-nav">
+      <img src="logos/logo1.png" alt="THEREIAM" class="detail-nav-logo"/>
+      <div class="detail-nav-links">
+        <a href="page-hoodies.html">&#8592; All Pieces</a>
+        <a href="page-archive.html">Archive</a>
+      </div>
+    </div>
+
+    <div class="detail-content">
+      <div class="detail-tier" id="d-tier"></div>
+      <div class="detail-name" id="d-name"></div>
+      <div class="detail-num" id="d-num"></div>
+      <div class="detail-price" id="d-price"></div>
+
+      <!-- Brand craft stamp — replaces description text -->
+      <div class="crafted-tag">Crafted Custom by THEREIAM</div>
+
+      <!-- Specs -->
+      <div class="detail-specs" id="d-specs"></div>
+
+      <!-- CHECKOUT FORM -->
+      <div class="checkout-section">
+        <div class="checkout-heading">Order Request</div>
+
+        <!-- Color — single (Spectrum / Shadow / Cipher) -->
+        <div class="form-row" id="row-color-single">
+          <label class="form-label">Color</label>
+          <select class="form-select" id="cf-color"></select>
+        </div>
+        <!-- Color — garment fixed + print (Origin / Canvas) -->
+        <div class="form-row" id="row-color-garment" style="display:none;">
+          <label class="form-label">Garment Color</label>
+          <select class="form-select" id="cf-garment"></select>
+        </div>
+        <!-- Color — garment selectable (Shadow) -->
+        <div class="form-row" id="row-color-garment-sel" style="display:none;">
+          <label class="form-label">Garment Color</label>
+          <select class="form-select" id="cf-garment-sel"></select>
+        </div>
+        <div class="form-row" id="row-color-print" style="display:none;">
+          <label class="form-label">Ink Color</label>
+          <select class="form-select" id="cf-print">
+            <option value="Black">Black</option>
+            <option value="White">White</option>
+          </select>
+        </div>
+
+        <!-- Size -->
+        <div class="form-row">
+          <label class="form-label">Size</label>
+          <select class="form-select" id="cf-size" onchange="toggleFitDetail(this.value)">
+            <option value="Adult XL">Adult XL</option>
+            <option value="Adult L">Adult L</option>
+            <option value="Smaller">Smaller &#8212; Custom Fit</option>
+          </select>
+        </div>
+
+        <!-- Height / Weight revealed when Smaller -->
+        <div class="fit-fields" id="fit-detail">
+          <div class="form-row">
+            <label class="form-label">Height</label>
+            <select class="form-select" id="cf-height">
+              <option value="">Select Height</option>
+              <option>&lt;4'5"</option>
+              <option>4'5"</option><option>4'6"</option><option>4'7"</option><option>4'8"</option><option>4'9"</option><option>4'10"</option><option>4'11"</option>
+              <option>5'0"</option><option>5'1"</option><option>5'2"</option><option>5'3"</option><option>5'4"</option><option>5'5"</option><option>5'6"</option><option>5'7"</option><option>5'8"</option><option>5'9"</option><option>5'10"</option><option>5'11"</option>
+              <option>6'0"</option><option>6'1"</option><option>6'2"</option><option>6'3"</option><option>6'4"</option><option>6'5"</option><option>6'6"</option><option>6'7"</option><option>6'8"</option><option>6'9"</option><option>6'10"</option><option>6'11"</option>
+              <option>7'0"</option><option>&gt;7'0"</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Weight</label>
+            <select class="form-select" id="cf-weight">
+              <option value="">Select Weight</option>
+              <option>Under 120 lbs</option><option>120&#8211;140 lbs</option><option>140&#8211;160 lbs</option>
+              <option>160&#8211;180 lbs</option><option>180&#8211;200 lbs</option><option>200&#8211;220 lbs</option>
+              <option>220&#8211;240 lbs</option><option>240&#8211;270 lbs</option><option>270+ lbs</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dye/custom warning box (shown for Spectrum, Shadow, Cipher) -->
+        <div class="dye-warning" id="dye-warn" style="display:none;">
+          <div class="dye-warning-title">&#9888; &nbsp;Color Notice</div>
+          <div class="dye-warning-text" id="dye-warn-text"></div>
+          <label class="dye-warning-check">
+            <input type="checkbox" id="cf-ack"/>
+            I understand results may vary and acknowledge this is a handmade, one-of-a-kind piece.
+          </label>
+        </div>
+
+        <!-- Cipher: garment color (shown only for Cipher) -->
+        <div class="form-row" id="row-cipher-garment" style="display:none;">
+          <label class="form-label">Garment Color</label>
+          <select class="form-select" id="cf-cipher-garment">
+            <option value="Black">Black</option>
+            <option value="Burgundy">Burgundy</option>
+            <option value="Burnt Orange">Burnt Orange</option>
+            <option value="Dark Green">Dark Green</option>
+            <option value="Gold">Gold</option>
+            <option value="Gray">Gray</option>
+            <option value="Natural">Natural</option>
+            <option value="Navy">Navy</option>
+            <option value="Red">Red</option>
+            <option value="Royal">Royal</option>
+            <option value="White">White</option>
+          </select>
+        </div>
+        <!-- Cipher: ink color -->
+        <div class="form-row" id="row-cipher-ink" style="display:none;">
+          <label class="form-label">Ink Color</label>
+          <select class="form-select" id="cf-cipher-ink">
+            <option value="Black">Black</option>
+            <option value="White">White</option>
+            <option value="Red">Red</option>
+            <option value="Yellow">Yellow</option>
+            <option value="Blue">Blue</option>
+            <option value="Green">Green</option>
+          </select>
+        </div>
+        <!-- Cipher: technique toggles -->
+        <div class="form-row" id="row-cipher-toggles" style="display:none;">
+          <label class="form-label">Add-On Techniques</label>
+          <div class="technique-toggles">
+            <label class="technique-toggle" onclick="this.classList.toggle('on')"><input type="checkbox" id="cf-aciddye"/> Acid Dye</label>
+            <label class="technique-toggle" onclick="this.classList.toggle('on')"><input type="checkbox" id="cf-camo-cipher"/> Camo</label>
+          </div>
+        </div>
+
+        <!-- Cipher story question (shown only for Cipher) -->
+        <div class="cipher-question" id="cipher-q">
+          <div class="cipher-q-text">WOW! Thanks for believing in THEREIAM! We craft each Cipher personally &#8212; tell us a little about yourself. What&#8217;s your vibe and why does this piece speak to you?</div>
+          <label class="form-label">Your story</label>
+          <textarea class="form-textarea" id="cf-story" placeholder="Share as much or as little as you like..."></textarea>
+        </div>
+
+        <!-- Name -->
+        <div class="form-row">
+          <label class="form-label">Name</label>
+          <input class="form-input" type="text" id="cf-name" placeholder="Full name"/>
+        </div>
+
+        <!-- Email -->
+        <div class="form-row">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="cf-email" placeholder="your@email.com"/>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-row">
+          <label class="form-label">Phone</label>
+          <input class="form-input" type="tel" id="cf-phone" placeholder="(000) 000-0000"/>
+        </div>
+
+        <!-- Special Request -->
+        <div class="form-row">
+          <label class="form-label" id="request-label">Special Request</label>
+          <textarea class="form-textarea" id="cf-request" placeholder="Anything else we should know..."></textarea>
+        </div>
+
+        <!-- Submit -->
+        <button class="checkout-submit" id="submit-btn" onclick="submitDetailOrder(event)">
+          Place Order Request &nbsp;&#8594;&nbsp; <span class="price-tag" id="submit-price"></span>
+        </button>
+
+        <a href="https://instagram.com/__thereiam" target="_blank" class="dm-cta">or DM to order @__thereiam</a>
+
+        <div class="stripe-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="opacity:0.5"><rect x="1" y="4" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M1 10h22" stroke="currentColor" stroke-width="1.5"/></svg>
+          Powered by Stripe
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="thereiam-firebase.js"></script>
+<script>
+var PIECES = {
+  s1:{name:'Origin',tier:'Tier I',tierCode:'ORIGIN',price:50,num:'001',garment:'Black',
+    imgs:['img/hoodie-001IMG_1395.jpg','img/hoodie-001IMG_1396.jpg','img/hoodie-001IMG_1400.jpg'],
+    colors:['Black','White'],
+    specs:[['Blank','Heavy Fleece'],['Technique','B&W Ink'],['Print','Wordmark + Smiley'],['Fit','XL Baggy'],['Includes','Hoodie']]},
+  s2:{name:'Canvas',tier:'Tier II',tierCode:'CANVAS',price:100,num:'002',garment:'Grey',
+    imgs:['img/hoodie-002IMG_1401.jpg','img/hoodie-002IMG_1402.jpg','img/hoodie-002IMG_1403.jpg'],
+    colors:['Black','White'],
+    specs:[['Blank','Bella Canvas Magnum'],['Technique','B&W Ink'],['Print','Tonal — invisible'],['Fit','XL Baggy'],['Includes','Hoodie']]},
+  s4:{name:'Spectrum',tier:'Tier III',tierCode:'SPECTRUM',price:150,num:'004',
+    imgs:['img/hoodie-004IMG_1404.jpg','img/hoodie-004IMG_1405.jpg','img/hoodie-004IMG_1406.jpg'],
+    warn:true,multiColor:true,colors:['Hot Fuchsia','Chartreuse','Fluorescent Yellow','Fluorescent Orange','Blacklight Blue','Fluorescent Red'],
+    specs:[['Blank','Bella Canvas Magnum'],['Technique','Acid Dye'],['Print','Wordmark + Smiley'],['Fit','XL Baggy'],['Includes','Hoodie + Art Frame']]},
+  s6:{name:'In Plain Sight',tier:'Tier IV',tierCode:'IN PLAIN SIGHT',price:200,num:'004',
+    imgs:['img/hoodie-001IMG_1395.jpg','img/hoodie-001IMG_1396.jpg','img/hoodie-001IMG_1400.jpg'],
+    colors:['Black','White'],
+    specs:[['Blank','Camber 232'],['Weight','Super Heavy Fleece'],['Technique','B&W Ink'],['Fit','Baggy / Oversized'],['Includes','Hoodie + Art Frame']]},
+  s5:{name:'Shadow',tier:'Tier V',tierCode:'SHADOW',price:300,num:'005',
+    imgs:['img/hoodie-003IMG_1397.jpg','img/hoodie-003IMG_1398.jpg','img/hoodie-003IMG_1399.jpg'],
+    warn:true,garmentOptions:['Camo','Pink Camo'],colors:['Black','White','Pink','Green'],
+    specs:[['Blank','Camber 232'],['Weight','Super Heavy Fleece'],['Technique','Camo / Bleach'],['Fit','Baggy / Oversized'],['Includes','Hoodie + Art Frame']]},
+  s3:{name:'Cipher',tier:'Tier VI',tierCode:'CIPHER',price:400,num:'006',
+    imgs:['img/hoodie-003IMG_1397.jpg','img/hoodie-003IMG_1398.jpg','img/hoodie-003IMG_1399.jpg'],
+    warn:true,isCipher:true,
+    garmentOptions:['Black','Burgundy','Burnt Orange','Dark Green','Gold','Gray','Natural','Navy','Red','Royal','White'],
+    colors:['Black','White','Red','Yellow','Blue','Green'],
+    specs:[['Blank','Camber 232 Heavyweight'],['Technique','Custom Design'],['Print','Skull Graphic'],['Extras','Skull chain drawstring'],['Includes','Hoodie + Brand Gift Package']]}
+};
+
+var curPiece = null;
+var curPieceId = 's1';
+
+function init(){
+  var params = new URLSearchParams(window.location.search);
+  var id = params.get('id') || 's1';
+  var p = PIECES[id];
+  if(!p){window.location.href='page-hoodies.html';return;}
+  curPiece = p;
+  curPieceId = id;
+  document.title = 'THEREIAM — ' + p.name;
+
+  document.getElementById('d-tier').textContent = p.tier + ' · ' + p.tierCode;
+  document.getElementById('d-name').textContent = p.name;
+  document.getElementById('d-num').textContent = 'No. ' + p.num;
+  document.getElementById('d-price').textContent = '$' + p.price;
+  document.getElementById('submit-price').textContent = '— $' + p.price;
+  document.getElementById('photo-watermark').textContent = p.name + ' · ' + p.num;
+
+  // Specs
+  var specsEl = document.getElementById('d-specs');
+  specsEl.innerHTML = '';
+  p.specs.forEach(function(s){
+    if(s[0]==='Blank') return; // hide manufacturer blank info
+    specsEl.innerHTML += '<div class="spec-row"><span class="spec-label">'+s[0]+'</span><span class="spec-val">'+s[1]+'</span></div>';
+  });
+
+  // Color dropdowns
+  if(p.garment){
+    // Dual mode: garment (fixed) + print
+    document.getElementById('row-color-single').style.display     = 'none';
+    document.getElementById('row-color-garment').style.display    = '';
+    document.getElementById('row-color-garment-sel').style.display= 'none';
+    document.getElementById('row-color-print').style.display      = '';
+    var gSel = document.getElementById('cf-garment');
+    gSel.innerHTML = '<option value="'+p.garment+'">'+p.garment+'</option>';
+    gSel.disabled = true;
+    // populate print with piece colors
+    var pSel = document.getElementById('cf-print');
+    pSel.innerHTML = '';
+    p.colors.forEach(function(c){ pSel.innerHTML += '<option value="'+c+'">'+c+'</option>'; });
+  } else if(p.garmentOptions){
+    // Dual mode: selectable garment + ink color (Shadow)
+    document.getElementById('row-color-single').style.display     = 'none';
+    document.getElementById('row-color-garment').style.display    = 'none';
+    document.getElementById('row-color-garment-sel').style.display= '';
+    document.getElementById('row-color-print').style.display      = '';
+    document.getElementById('row-color-print').querySelector('label.form-label') && (document.getElementById('row-color-print').querySelector('.form-label').textContent = 'Ink Color');
+    var gsSel = document.getElementById('cf-garment-sel');
+    gsSel.innerHTML = '';
+    p.garmentOptions.forEach(function(g){ gsSel.innerHTML += '<option value="'+g+'">'+g+'</option>'; });
+    var inkSel = document.getElementById('cf-print');
+    inkSel.innerHTML = '';
+    p.colors.forEach(function(c){ inkSel.innerHTML += '<option value="'+c+'">'+c+'</option>'; });
+  } else if(p.multiColor){
+    // Multi-checkbox mode (Spectrum)
+    document.getElementById('row-color-single').style.display  = '';
+    document.getElementById('row-color-garment').style.display = 'none';
+    document.getElementById('row-color-print').style.display   = 'none';
+    var colorSel = document.getElementById('cf-color');
+    colorSel.innerHTML = '';
+    // Replace select with checkbox group
+    var colorRow = document.getElementById('row-color-single');
+    colorRow.querySelector('label').innerHTML = 'Dye Colors <span style="font-size:7px;opacity:0.6;">(select at least 3)</span>';
+    var checkHtml = '<div class="color-check-group" id="cf-color-checks">';
+    p.colors.forEach(function(c){
+      checkHtml += '<label class="color-check-label" onclick="toggleDetailColorCheck(this)"><input type="checkbox" value="'+c+'"/> '+c+'</label>';
+    });
+    checkHtml += '</div><div class="color-check-note">Pick the colors you want in your dye bath</div>';
+    checkHtml += '<div class="color-check-err" id="cf-color-checks-err">Please select at least 3 colors.</div>';
+    colorSel.outerHTML = checkHtml; // replace the select
+    // hide the original select label workaround: rebuild row
+    colorRow.querySelector('.form-label').textContent = 'Dye Colors';
+    colorRow.querySelector('.form-label').insertAdjacentHTML('beforeend','<span style="font-size:7px;opacity:0.6;letter-spacing:0;text-transform:none;margin-left:6px;">(select at least 3)</span>');
+  } else {
+    // Single color dropdown
+    document.getElementById('row-color-single').style.display  = '';
+    document.getElementById('row-color-garment').style.display = 'none';
+    document.getElementById('row-color-print').style.display   = 'none';
+    var colorSel = document.getElementById('cf-color');
+    colorSel.innerHTML = '';
+    p.colors.forEach(function(c){
+      var opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      colorSel.appendChild(opt);
+    });
+  }
+
+  // Cipher: show story question + special fields
+  if(id === 's3'){
+    document.getElementById('cipher-q').style.display = 'block';
+    document.getElementById('row-cipher-garment').style.display = '';
+    document.getElementById('row-cipher-ink').style.display     = '';
+    document.getElementById('row-cipher-toggles').style.display = '';
+    // Hide generic color rows for cipher
+    document.getElementById('row-color-single').style.display   = 'none';
+    document.getElementById('row-color-garment').style.display  = 'none';
+    document.getElementById('row-color-garment-sel').style.display = 'none';
+    document.getElementById('row-color-print').style.display    = 'none';
+    // Update request label
+    var rl = document.getElementById('request-label');
+    if(rl) rl.textContent = 'Design Direction';
+    var rt = document.getElementById('cf-request');
+    if(rt) rt.placeholder = 'Specific colors, design ideas, references, vibe — anything that helps us build YOUR Cipher...';
+  }
+
+  // Warning box for Spectrum / Shadow / Cipher
+  var warnMessages = {
+    s4: 'Acid dye results vary based on fiber content, heat, and dye concentration. We cannot guarantee an exact color match until your piece is finished — each Spectrum hoodie is unique.',
+    s5: 'Camo construction and bleach techniques are inherently unpredictable. Exact patterns and tone cannot be guaranteed — each Shadow hoodie is one of a kind.',
+    s3: 'Cipher is a fully custom, hand-built piece. Design execution, color depth, and finish will vary — no two are identical. Your story shapes the outcome.'
+  };
+  if(p.warn && warnMessages[id]){
+    document.getElementById('dye-warn-text').textContent = warnMessages[id];
+    document.getElementById('dye-warn').style.display = 'block';
+  }
+
+  // Photos
+  var main = document.getElementById('main-photo');
+  main.src = p.imgs[0]; main.alt = p.name;
+  var thumbsEl = document.getElementById('photo-thumbs');
+  thumbsEl.innerHTML = '';
+  p.imgs.forEach(function(src, i){
+    var t = document.createElement('div');
+    t.className = 'thumb' + (i===0?' active':'');
+    var img = document.createElement('img');
+    img.src = src; img.alt = p.name;
+    t.appendChild(img);
+    (function(src, el){
+      t.onclick = function(){
+        main.src = src;
+        document.querySelectorAll('.thumb').forEach(function(x){x.classList.remove('active');});
+        el.classList.add('active');
+      };
+    })(src, t);
+    thumbsEl.appendChild(t);
+  });
+}
+
+function toggleFitDetail(val){
+  document.getElementById('fit-detail').style.display = (val === 'Smaller') ? 'block' : 'none';
+}
+
+function submitDetailOrder(e){
+  e.preventDefault();
+  // Check acknowledgment if warning is shown
+  var ackEl = document.getElementById('cf-ack');
+  if(ackEl && document.getElementById('dye-warn').style.display !== 'none' && !ackEl.checked){
+    ackEl.closest('.dye-warning').style.borderColor = '#b54a3a';
+    ackEl.closest('.dye-warning').style.background = 'rgba(181,74,58,0.06)';
+    ackEl.focus();
+    return;
+  }
+  var p = curPiece;
+  var garmentEl    = document.getElementById('cf-garment');
+  var garmentSelEl = document.getElementById('cf-garment-sel');
+  var printEl      = document.getElementById('cf-print');
+  var checkGroup   = document.getElementById('cf-color-checks');
+  // Cipher-specific
+  var cipherGarmentEl = document.getElementById('cf-cipher-garment');
+  var cipherInkEl     = document.getElementById('cf-cipher-ink');
+  var acidDyeEl       = document.getElementById('cf-aciddye');
+  var camoCipherEl    = document.getElementById('cf-camo-cipher');
+  var color;
+  if(cipherGarmentEl && document.getElementById('row-cipher-garment').style.display !== 'none'){
+    var addOns = [acidDyeEl&&acidDyeEl.checked?'Acid Dye':null, camoCipherEl&&camoCipherEl.checked?'Camo':null].filter(Boolean).join(' + ');
+    color = 'Garment: '+cipherGarmentEl.value+' / Ink: '+cipherInkEl.value+(addOns?' / '+addOns:'');
+  } else if(garmentEl && document.getElementById('row-color-garment').style.display !== 'none'){
+    color = 'Garment: ' + garmentEl.value + ' / Print: ' + printEl.value;
+  } else if(garmentSelEl && document.getElementById('row-color-garment-sel').style.display !== 'none'){
+    color = 'Garment: ' + garmentSelEl.value + ' / Ink: ' + printEl.value;
+  } else if(checkGroup){
+    var picked = Array.from(checkGroup.querySelectorAll('input:checked')).map(function(c){return c.value;});
+    if(picked.length < 3){
+      var errEl = document.getElementById('cf-color-checks-err');
+      if(errEl){ errEl.style.display='block'; }
+      return;
+    }
+    color = picked.join(', ');
+  } else {
+    color = document.getElementById('cf-color').value;
+  }
+  var size = document.getElementById('cf-size').value;
+  var height = (size === 'Smaller') ? document.getElementById('cf-height').value : '';
+  var weight = (size === 'Smaller') ? document.getElementById('cf-weight').value : '';
+  var name = document.getElementById('cf-name').value.trim();
+  var email = document.getElementById('cf-email').value.trim();
+  var phone = document.getElementById('cf-phone').value.trim();
+  var request = document.getElementById('cf-request').value.trim();
+  var story = (curPieceId === 's3') ? document.getElementById('cf-story').value.trim() : '';
+
+  var subject = 'THEREIAM Order Request — ' + p.name + ' (' + p.tier + ') · $' + p.price;
+  var lines = [
+    'PIECE: ' + p.name + ' · ' + p.tier,
+    'PRICE: $' + p.price,
+    'COLOR: ' + color,
+    'SIZE: ' + size
+  ];
+  if(height) lines.push('HEIGHT: ' + height);
+  if(weight) lines.push('WEIGHT: ' + weight);
+  lines.push('');
+  lines.push('NAME: ' + (name||'—'));
+  lines.push('EMAIL: ' + (email||'—'));
+  lines.push('PHONE: ' + (phone||'—'));
+  if(story){ lines.push(''); lines.push('CIPHER STORY:'); lines.push(story); }
+  if(request){ lines.push(''); lines.push('SPECIAL REQUEST:'); lines.push(request); }
+
+  var body = lines.join('\n');
+  window.location.href = 'mailto:Simpaticothereiam@outlook.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+  // Firebase (non-blocking)
+  try{
+    var db = firebase.database();
+    db.ref('orders/' + Date.now()).set({
+      piece:p.name, tier:p.tier, price:p.price, color:color, size:size,
+      height:height, weight:weight, name:name, email:email, phone:phone,
+      story:story, request:request, ts:Date.now()
+    });
+  }catch(err){}
+
+  // Button feedback
+  var btn = document.getElementById('submit-btn');
+  btn.textContent = 'Email client opening… ✓';
+  btn.style.background = 'var(--ember)';
+  setTimeout(function(){
+    btn.innerHTML = 'Place Order Request &nbsp;→&nbsp; <span class="price-tag">— $'+p.price+'</span>';
+    btn.style.background = '';
+  }, 3500);
+}
+
+function toggleDetailColorCheck(label){
+  var cb = label.querySelector('input[type=checkbox]');
+  cb.checked = !cb.checked;
+  label.classList.toggle('checked', cb.checked);
+  var group = label.closest('.color-check-group');
+  if(group){
+    var errEl = document.getElementById(group.id+'-err');
+    if(errEl && group.querySelectorAll('input:checked').length >= 3) errEl.style.display='none';
+  }
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

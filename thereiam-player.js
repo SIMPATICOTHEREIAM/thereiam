@@ -50,7 +50,7 @@ function trBuildHTML() {
       <div class="tr-controls">
         <button class="tr-btn tr-shuffle" id="tr-shuffle" onclick="trShuffleToggle()" title="Shuffle">⇄</button>
         <button class="tr-btn" onclick="trPrev()" title="Previous">⏮</button>
-        <button class="tr-btn tr-play" id="tr-play" onclick="trToggle()" title="Play / Pause">▶</button>
+        <button class="tr-btn tr-play" id="tr-play" onclick="trToggle()" title="Play / Pause"><svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" style="display:block;margin-left:2px"><path d="M0 0l11 6.5L0 13z"/></svg></button>
         <button class="tr-btn" onclick="trNext(false)" title="Next">⏭</button>
       </div>
       <div class="tr-progress-row">
@@ -297,7 +297,7 @@ function trCollapsePlayer() {
 function trSetPlayUI(playing) {
   const btn = document.getElementById('tr-play');
   if (btn) {
-    btn.innerHTML = playing ? '⏸' : '▶';
+    btn.innerHTML = playing ? '<svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" style="display:block"><rect width="3.5" height="13"/><rect x="7.5" width="3.5" height="13"/></svg>' : '<svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" style="display:block;margin-left:2px"><path d="M0 0l11 6.5L0 13z"/></svg>';
     btn.classList.toggle('playing', playing);
   }
   trSyncSoundTab();
@@ -350,7 +350,7 @@ function trSyncSoundTab() {
   list.querySelectorAll('.sound-track').forEach((el, i) => {
     el.classList.toggle('playing', i === trIdx && trAudio && !trAudio.paused);
     const playIcon = el.querySelector('.st-play');
-    if (playIcon) playIcon.textContent = (i === trIdx && trAudio && !trAudio.paused) ? '▶' : '○';
+    if (playIcon) playIcon.textContent = (i === trIdx && trAudio && !trAudio.paused) ? '•' : '○';
   });
 }
 
@@ -368,7 +368,7 @@ function trBuildSoundSection() {
   list.innerHTML = TR_TRACKS.map((t, i) =>
     `<div class="sound-track${i === trIdx ? ' playing' : ''}" onclick="trJump(${i})">
       <span class="st-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="st-play">${i === trIdx && trAudio && !trAudio.paused ? '▶' : '○'}</span>
+      <span class="st-play">${i === trIdx && trAudio && !trAudio.paused ? '•' : '○'}</span>
       <span class="st-title">${t.title}</span>
       <span class="st-artist">${t.artist}</span>
       <span class="st-dur">${t.dur}</span>
