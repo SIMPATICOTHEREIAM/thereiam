@@ -1,86 +1,126 @@
 # THEREIAM — Session Notes
-*Last updated: April 19, 2026*
+*Last updated: April 2026*
 
 ---
 
-## ⚡ UPLOAD CHEAT SHEET — READ THIS EVERY TIME
+## Where We Are
+
+The site is fully built as a local HTML/CSS/JS prototype. All files live in one folder on your computer. No server needed — open any `.html` file directly in your browser.
+
+**Next major step: Deploy to the internet.**
+Plan: bake real content into `thereiam-content.js`, push to GitHub, deploy free on Vercel.
+
+---
+
+## File Map
+
+| File | What it does |
+|---|---|
+| `landing-preview.html` | Main landing page (the "In Plain Sight" experience) |
+| `page-hoodies.html` | Pilot Collection — scroll-snap hoodie showcase |
+| `page-brand.html` | Brand identity editorial scroll |
+| `page-archive.html` | The Archive — poetry, spoken word, photography, sounds, sightings |
+| `page-mystery.html` | Origins page — starfield, 6-act scroll-snap story |
+| `admin.html` | Local CMS — password protected, all content managed here |
+| `thereiam-content.js` | Master content config — all hoodies, music, archive, sightings |
+| `thereiam-player.js` | Audio player — hidden by default, cream theme, expands to right-side panel |
+| `thereiam-player.css` | Player styles — cream/editorial, animated vinyl, queue expand |
+| `thereiam-media-db.js` | IndexedDB wrapper — stores audio files locally (no size limit) |
+| `thereiam-submit.js` | "Submit Your Work" modal — 3-step, injects into every page |
+| `thereiam-ui.css` | Global polish — page fade-in, gear spin, scroll bars, button states |
+
+---
+
+## Admin System
+
+- **Password:** Default is `THEREIAM` — changeable in Settings tab
+- **Rate limiting:** 5 wrong attempts = 5-minute lockout with countdown
+- **Session:** Stays unlocked for browser session, Lock button re-locks it
+- **Back to site:** Click the THEREIAM logo in topbar — saves changes and returns
+
+### Admin Panels
+`Pages` | `Hoodies` | `Brand Page` | `Music` | `Media Library` | `Archive` | `Sightings` | `Submissions` | `Email List` | `Settings` | `File Guide`
+
+---
+
+## Content System Flow
 
 ```
-THEREIAM (Startup)/          ← YOUR FOLDER ON YOUR MAC
-│
-├── thereiam/                ← SUBFOLDER (admin.html lives here)
-│   └── admin.html           ← Upload this one for admin changes
-│
-├── index.html               ← Upload from ROOT for landing page
-├── landing-preview.html     ← Upload from ROOT
-├── page-archive.html        ← Upload from ROOT
-├── page-brand.html          ← Upload from ROOT
-├── page-hoodies.html        ← Upload from ROOT
-├── page-mystery.html        ← Upload from ROOT
-├── thereiam-content.js      ← Upload from ROOT
-├── thereiam-firebase.js     ← Upload from ROOT
-└── (all other .js/.css)     ← Upload from ROOT
+Admin edits DATA
+  → saveAll() writes to localStorage (tr_content_overrides)
+    → thereiam-content.js loads on each page, merges overrides
+      → all content goes live immediately on page reload
 ```
 
-**Rule: Everything from ROOT except admin.html (which comes from the thereiam/ subfolder)**
-
-### How to upload:
-1. Go to **github.com/SIMPATICOTHEREIAM/thereiam**
-2. Click **Add file → Upload files**
-3. Drag the files from the correct location above
-4. Click **Commit changes**
-5. Vercel auto-deploys in ~30 seconds ✓
+Audio stored in IndexedDB via `thereiam-media-db.js` (no 5MB cap). Images stored as base64 dataURLs in localStorage.
 
 ---
 
-## DEPLOYMENT STATUS
-- **Live URL**: https://thereiam.vercel.app
-- **GitHub**: https://github.com/SIMPATICOTHEREIAM/thereiam
-- **Vercel**: connected to GitHub, auto-deploys on every commit
-- **Firebase**: thereiam-d3127-default-rtdb.firebaseio.com (syncs admin content to all devices)
+## Music Player
+
+- **Hidden by default** — only appears when a track is clicked
+- Click any track in the Sound section → cream bar slides up from bottom
+- **▲ button** (top right of bar) → expands into tall right-side rectangle with full queue
+- **▼** in expanded header → collapses back to bar
+- **⇄ shuffle** — randomises next track
+- **✕** — hides the player entirely
+- Vinyl smiley spins while playing
 
 ---
 
-## HOW FIREBASE SYNC WORKS
-- Admin saves → writes music/hoodies/archive/sightings to Firebase cloud
-- Every visitor reads from Firebase on page load → sees latest content
-- brandPhotos (base64 images) are NOT synced via Firebase — too large, embedded directly in page-brand.html
-- If admin toast says "✓ Saved — live on all devices now" → Firebase write succeeded
+## Submissions
+
+- "Submit Your Work" button on every page opens a 3-step modal
+- Step 1: Name or Anonymous + email
+- Step 2: Category (Poetry, Spoken Word, Photography, Music, THEREIAM) + note
+- Step 3: File upload (images shown, audio/video as metadata)
+- Stored in `localStorage.tr_submissions`
+- Reviewed in admin → Submissions panel (Delete button per card)
+- Emails visible in admin → Email List panel (individual ✕ to remove)
 
 ---
 
-## IMAGE STRATEGY
-All images are embedded as base64 data URIs — no external img/ folder needed on Vercel.
+## Things Still To Do / Ideas
 
-| File | What's embedded |
-|------|----------------|
-| index.html | logos |
-| landing-preview.html | logos |
-| page-hoodies.html | logos + all 12 hoodie JPGs (~2.6MB) |
-| page-brand.html | logos + all 12 brand JPGs (~3MB) |
-| page-archive.html | logos |
-| thereiam-content.js | paths only — do NOT embed images here (breaks JS) |
+### Launch prep (priority)
+1. **Bake content into thereiam-content.js** — replace placeholder poems/sightings with real ones
+2. **GitHub repo** — push all files
+3. **Vercel deploy** — connect repo, free hosting, custom domain ready
+4. **Get real domain** — thereiam.com or thereiam.co (check availability)
+
+### Business
+- LLC / EIN registration still pending (sole prop for now)
+- Instagram: @__thereiam — link on hoodies page already wired
+
+### Features still planned (for app phase)
+- Special code login for the app experience
+- QR code IDs for exclusive events
+- Real-time "THEREIAM in the wild" sightings feed (camera-only, no camera roll)
+- Community feed / resell marketplace
+- Event listings (parties, listening events, fashion walks) — members only
+
+### Polish ideas noted
+- Smoother page transitions between all pages
+- The admin Pages panel iframe previews could be higher fidelity
 
 ---
 
-## ADMIN SYSTEM
-- Open admin.html from Vercel URL or directly from your Mac
-- Firebase syncs: music, hoodies, archive, sightings across all devices
-- brandPhotos: edit in page-brand.html directly (embedded base64)
-- Password protected
+## Key Design Decisions
+
+- **Cream theme** (`#f5f2eb`) for light/editorial pages (landing, archive, brand)
+- **Void dark** (`#07060a`) for immersive pages (hoodies, origins/mystery)
+- **Ember gold** (`#c4962a`) as the accent — used sparingly
+- **Northpoint** font for the THEREIAM wordmark
+- **Playfair Display** italic for editorial body text
+- **Space Mono** for all labels, metadata, UI text
+- Grain texture animation on all pages (subtle, 2.8% opacity)
+- No cart, no checkout — DM on Instagram to buy (Pilot Collection Vol. 1)
 
 ---
 
-## CURRENT STATUS (April 19, 2026)
-- ✓ Landing page working
-- ✓ Like system (localStorage, all-time, one like per post per session)
-- ✓ Corner popup after first like (Popover API, truly fixed to viewport)
-- ✓ Brand page images loading (base64 override fix)
-- ✓ Firebase cloud sync connected
-- ✓ Admin saves to cloud
+## Sightings Terminology
+"THEREIAM in the Wild" has been changed to just **"THEREIAM"** everywhere — submission modal, admin panel, archive page label.
 
-## NEXT PRIORITIES
-1. Verify Firebase sync is working end-to-end
-2. Custom domain setup (thereiam.com)
-3. App planning — member app concept
-4. Media uploads (pictures, video, music) via Firebase Storage
+---
+
+*Everything in the folder is current. Safe to close.*
