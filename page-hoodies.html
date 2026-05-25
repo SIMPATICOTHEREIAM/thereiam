@@ -209,6 +209,18 @@
             <div><div class="sd-name">Spectrum</div><div class="sd-tier">Tier III</div></div>
             <div class="sd-price">$150</div>
           </a>
+          <a class="sd-item" href="page-hoodie-detail.html?id=s5">
+            <div><div class="sd-name">In Plain Sight</div><div class="sd-tier">Tier IV</div></div>
+            <div class="sd-price">$200</div>
+          </a>
+          <a class="sd-item" href="page-hoodie-detail.html?id=s6">
+            <div><div class="sd-name">Shadow</div><div class="sd-tier">Tier V</div></div>
+            <div class="sd-price">$300</div>
+          </a>
+          <a class="sd-item" href="page-hoodie-detail.html?id=s7">
+            <div><div class="sd-name">Cipher</div><div class="sd-tier">Tier VI</div></div>
+            <div class="sd-price">$400</div>
+          </a>
         </div>
       </div>
       <button class="nav-gear" onclick="openAdminModal()" title="Admin">&#9881;</button>
@@ -456,6 +468,194 @@
               </div>
               <button class="checkout-submit" type="submit">Place Order Request &#8594;&#xFE0E;</button>
               <div class="checkout-confirm" id="cc-s4"></div>
+            </form>
+          </div>
+        </div>
+
+
+      <!-- 004 In Plain Sight (Tier IV) -->
+      <div class="track-wrap">
+        <div class="track" onclick="toggleTrack(this,'s5')">
+          <div class="tr-num">004</div>
+          <div class="tr-arrow">&#9654;&#xFE0E;</div>
+          <div class="tr-info">
+            <div class="tr-name">In Plain Sight</div>
+            <div class="tr-specs">Super Heavy Fleece &nbsp;&middot;&nbsp; B&amp;W Ink</div>
+          </div>
+          <div class="tr-tier">Tier IV &nbsp;&middot;&nbsp; Art Frame</div>
+          <div class="tr-price">$200</div>
+        </div>
+        <div class="track-expand">
+          <div class="expand-inner" style="flex-direction:column;">
+            <div style="margin-bottom:12px;">
+              <a class="expand-detail" href="page-hoodie-detail.html?id=s5">Full Details &#8594;&#xFE0E;</a>
+            </div>
+            <form class="checkout-form" onsubmit="submitOrder(event,'s5',this)">
+              <div class="checkout-grid">
+                <div class="checkout-field">
+                  <label>Size</label>
+                  <select id="cf-size-s5" onchange="toggleFit('s5',this.value)">
+                    <option value="Adult XL">Adult XL</option>
+                    <option value="Adult L">Adult L</option>
+                    <option value="Smaller">Smaller &mdash; Custom Fit</option>
+                  </select>
+                </div>
+                <div class="checkout-field" id="fit-s5" style="display:none;">
+                  <label>Height &amp; Weight</label>
+                  <div style="display:flex;gap:10px;">
+                    <select id="cf-height-s5" style="flex:1;"><option>&lt;4'5"</option><option>4'5"–5'0"</option><option>5'1"–5'6"</option><option>5'7"–6'0"</option><option>6'1"+</option></select>
+                    <select id="cf-weight-s5" style="flex:1;"><option>Under 120 lbs</option><option>120–160 lbs</option><option>160–200 lbs</option><option>200+ lbs</option></select>
+                  </div>
+                </div>
+                <div class="checkout-field">
+                  <label>Full Name</label>
+                  <input type="text" placeholder="Your name" id="cf-name-s5" required/>
+                </div>
+                <div class="checkout-field">
+                  <label>Phone</label>
+                  <input type="tel" placeholder="(000) 000-0000" id="cf-phone-s5"/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Email</label>
+                  <input type="email" placeholder="your@email.com" id="cf-email-s5" required/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Special Request</label>
+                  <textarea rows="2" placeholder="Anything else we should know..." id="cf-request-s5"></textarea>
+                </div>
+              </div>
+              <button class="checkout-submit" type="submit">Place Order Request &#8594;&#xFE0E;</button>
+              <div class="checkout-confirm" id="cc-s5"></div>
+            </form>
+          </div>
+        </div>
+
+      <!-- 005 Shadow (Tier V) -->
+      <div class="track-wrap">
+        <div class="track" onclick="toggleTrack(this,'s6')">
+          <div class="tr-num">005</div>
+          <div class="tr-arrow">&#9654;&#xFE0E;</div>
+          <div class="tr-info">
+            <div class="tr-name">Shadow</div>
+            <div class="tr-specs">Super Heavy Fleece &nbsp;&middot;&nbsp; Camo / Bleach</div>
+          </div>
+          <div class="tr-tier">Tier V &nbsp;&middot;&nbsp; Art Frame</div>
+          <div class="tr-price">$300</div>
+        </div>
+        <div class="track-expand">
+          <div class="expand-inner" style="flex-direction:column;">
+            <div style="margin-bottom:12px;">
+              <a class="expand-detail" href="page-hoodie-detail.html?id=s6">Full Details &#8594;&#xFE0E;</a>
+            </div>
+            <form class="checkout-form" onsubmit="submitOrder(event,'s6',this)">
+              <div class="checkout-grid">
+                <div class="checkout-field">
+                  <label>Size</label>
+                  <select id="cf-size-s6" onchange="toggleFit('s6',this.value)">
+                    <option value="Adult XL">Adult XL</option>
+                    <option value="Adult L">Adult L</option>
+                    <option value="Smaller">Smaller &mdash; Custom Fit</option>
+                  </select>
+                </div>
+                <div class="checkout-field" id="fit-s6" style="display:none;">
+                  <label>Height &amp; Weight</label>
+                  <div style="display:flex;gap:10px;">
+                    <select id="cf-height-s6" style="flex:1;"><option>&lt;4'5"</option><option>4'5"–5'0"</option><option>5'1"–5'6"</option><option>5'7"–6'0"</option><option>6'1"+</option></select>
+                    <select id="cf-weight-s6" style="flex:1;"><option>Under 120 lbs</option><option>120–160 lbs</option><option>160–200 lbs</option><option>200+ lbs</option></select>
+                  </div>
+                </div>
+                <div class="checkout-field">
+                  <label>Full Name</label>
+                  <input type="text" placeholder="Your name" id="cf-name-s6" required/>
+                </div>
+                <div class="checkout-field">
+                  <label>Phone</label>
+                  <input type="tel" placeholder="(000) 000-0000" id="cf-phone-s6"/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Email</label>
+                  <input type="email" placeholder="your@email.com" id="cf-email-s6" required/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Special Request</label>
+                  <textarea rows="2" placeholder="Anything else we should know..." id="cf-request-s6"></textarea>
+                </div>
+              </div>
+              <div class="dye-warning">
+                <div class="dye-warning-title">&#9888;&#xFE0E;&nbsp; Color Notice</div>
+                <div class="dye-warning-text">Camo construction and bleach techniques are inherently unpredictable. Exact results vary per piece &mdash; no two are identical.</div>
+                <label class="dye-warning-check">
+                  <input type="checkbox" id="ack-s6" required/>
+                  I understand results may vary and acknowledge this is a handmade, one-of-a-kind piece.
+                </label>
+              </div>
+              <button class="checkout-submit" type="submit">Place Order Request &#8594;&#xFE0E;</button>
+              <div class="checkout-confirm" id="cc-s6"></div>
+            </form>
+          </div>
+        </div>
+
+      <!-- 006 Cipher (Tier VI) -->
+      <div class="track-wrap">
+        <div class="track" onclick="toggleTrack(this,'s7')">
+          <div class="tr-num">006</div>
+          <div class="tr-arrow">&#9654;&#xFE0E;</div>
+          <div class="tr-info">
+            <div class="tr-name">Cipher</div>
+            <div class="tr-specs">Super Heavy Fleece &nbsp;&middot;&nbsp; Custom Ink</div>
+          </div>
+          <div class="tr-tier">Tier VI &nbsp;&middot;&nbsp; Gift Package</div>
+          <div class="tr-price">$400</div>
+        </div>
+        <div class="track-expand">
+          <div class="expand-inner" style="flex-direction:column;">
+            <div style="margin-bottom:12px;">
+              <a class="expand-detail" href="page-hoodie-detail.html?id=s7">Full Details &#8594;&#xFE0E;</a>
+            </div>
+            <form class="checkout-form" onsubmit="submitOrder(event,'s7',this)">
+              <div class="checkout-grid">
+                <div class="checkout-field">
+                  <label>Size</label>
+                  <select id="cf-size-s7" onchange="toggleFit('s7',this.value)">
+                    <option value="Adult XL">Adult XL</option>
+                    <option value="Adult L">Adult L</option>
+                    <option value="Smaller">Smaller &mdash; Custom Fit</option>
+                  </select>
+                </div>
+                <div class="checkout-field" id="fit-s7" style="display:none;">
+                  <label>Height &amp; Weight</label>
+                  <div style="display:flex;gap:10px;">
+                    <select id="cf-height-s7" style="flex:1;"><option>&lt;4'5"</option><option>4'5"–5'0"</option><option>5'1"–5'6"</option><option>5'7"–6'0"</option><option>6'1"+</option></select>
+                    <select id="cf-weight-s7" style="flex:1;"><option>Under 120 lbs</option><option>120–160 lbs</option><option>160–200 lbs</option><option>200+ lbs</option></select>
+                  </div>
+                </div>
+                <div class="checkout-field">
+                  <label>Full Name</label>
+                  <input type="text" placeholder="Your name" id="cf-name-s7" required/>
+                </div>
+                <div class="checkout-field">
+                  <label>Phone</label>
+                  <input type="tel" placeholder="(000) 000-0000" id="cf-phone-s7"/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Email</label>
+                  <input type="email" placeholder="your@email.com" id="cf-email-s7" required/>
+                </div>
+                <div class="checkout-field full">
+                  <label>Special Request / Design Vision</label>
+                  <textarea rows="3" placeholder="Specific colors, design ideas, references, vibe — anything that helps us build your piece." id="cf-request-s7"></textarea>
+                </div>
+              </div>
+              <div class="dye-warning">
+                <div class="dye-warning-title">&#9888;&#xFE0E;&nbsp; Custom Piece Notice</div>
+                <div class="dye-warning-text">Cipher is a fully custom, hand-built piece. Design execution, color depth, and finish are unique to each order. No two Ciphers are the same.</div>
+                <label class="dye-warning-check">
+                  <input type="checkbox" id="ack-s7" required/>
+                  I understand this is a custom piece and results will vary based on my specifications.
+                </label>
+              </div>
+              <button class="checkout-submit" type="submit">Place Order Request &#8594;&#xFE0E;</button>
+              <div class="checkout-confirm" id="cc-s7"></div>
             </form>
           </div>
         </div>

@@ -87,18 +87,40 @@ const THEREIAM_CONTENT = {
     },
 
     {
-      id:       "s3",
-      name:     "Phantom",
-      tier:     "III",
-      price:    150,
-      material: "Medium Heavy Fleece",
-      ink:      "Acid Dye · Art Frame",
-      desc:     "Exists between seen and unseen. The Phantom is for those who move through rooms and leave something without saying a word.",
+      id:       "s5",
+      name:     "In Plain Sight",
+      tier:     "IV",
+      price:    200,
+      material: "Super Heavy Fleece",
+      ink:      "B&W Ink · Art Frame",
+      desc:     "Hidden in the open. In Plain Sight is for those who carry the most weight quietly — seen by everyone, understood by few.",
       images: [
         "hoodie-004IMG_1404.jpg",
         "hoodie-004IMG_1405.jpg",
         "hoodie-004IMG_1406.jpg",
       ]
+    },
+
+    {
+      id:       "s6",
+      name:     "Shadow",
+      tier:     "V",
+      price:    300,
+      material: "Super Heavy Fleece",
+      ink:      "Camo / Bleach · Art Frame",
+      desc:     "Built from absence. The Shadow moves where light can't follow — camo construction, bleach techniques, no two the same.",
+      images: []
+    },
+
+    {
+      id:       "s7",
+      name:     "Cipher",
+      tier:     "VI",
+      price:    400,
+      material: "Super Heavy Fleece",
+      ink:      "Custom Ink · Gift Package",
+      desc:     "Fully custom. You bring the vision, we build the piece. Cipher is a one-of-one — designed around you, delivered as a gift.",
+      images: []
     },
 
     // ── TO ADD A NEW HOODIE ──────────────────────────────
