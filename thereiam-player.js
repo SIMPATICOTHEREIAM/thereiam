@@ -51,10 +51,10 @@ function trBuildHTML() {
     <!-- Center: controls + progress -->
     <div class="tr-center">
       <div class="tr-controls">
-        <button class="tr-btn tr-shuffle" id="tr-shuffle" onclick="trShuffleToggle()" title="Shuffle">⇄</button>
-        <button class="tr-btn" onclick="trPrev()" title="Previous">⏮</button>
+        <button class="tr-btn tr-shuffle" id="tr-shuffle" onclick="trShuffleToggle()" title="Shuffle">&#8644;&#xFE0E;</button>
+        <button class="tr-btn" onclick="trPrev()" title="Previous">&#9198;&#xFE0E;</button>
         <button class="tr-btn tr-play" id="tr-play" onclick="trToggle()" title="Play / Pause"><svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" style="display:block;margin-left:2px"><path d="M0 0l11 6.5L0 13z"/></svg></button>
-        <button class="tr-btn" onclick="trNext(false)" title="Next">⏭</button>
+        <button class="tr-btn" onclick="trNext(false)" title="Next">&#9197;&#xFE0E;</button>
       </div>
       <div class="tr-progress-row">
         <span class="tr-time" id="tr-time">0:00</span>

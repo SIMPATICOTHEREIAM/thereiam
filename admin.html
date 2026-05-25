@@ -135,12 +135,12 @@
   <div class="login-logo">THEREIAM</div>
   <div class="login-eye">Admin</div>
   <div class="login-card">
-    <label class="f-label">Netlify Access Token</label>
-    <input type="password" id="tok-in" placeholder="nfp_..." autocomplete="off"/>
+    <label class="f-label">Admin Password</label>
+    <input type="password" id="tok-in" placeholder="THEREIAM" autocomplete="off"/>
     <div class="row" style="margin-top:18px;">
       <button class="btn" onclick="login()">Enter Admin</button>
     </div>
-    <div id="login-err">Invalid token — try again</div>
+    <div id="login-err">Wrong password — try again</div>
   </div>
 </div>
 
@@ -357,10 +357,24 @@
     <input type="hidden" id="poem-id"/>
     <label class="f-label">Title</label>
     <input type="text" id="poem-title" placeholder="Untitled"/>
-    <label class="f-label">Date</label>
-    <input type="date" id="poem-date"/>
+    <div style="display:flex;gap:12px;">
+      <div style="flex:1;">
+        <label class="f-label">Type</label>
+        <select id="poem-type" style="width:100%;background:var(--bg);border:1px solid var(--border-s);color:var(--ink);padding:11px 14px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;">
+          <option value="Poetry">Poetry</option>
+          <option value="Spoken Word">Spoken Word</option>
+          <option value="Essay">Essay</option>
+          <option value="Story">Story</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div style="flex:1;">
+        <label class="f-label">Date</label>
+        <input type="date" id="poem-date"/>
+      </div>
+    </div>
     <label class="f-label">Body</label>
-    <textarea id="poem-body" placeholder="Write the poem here..."></textarea>
+    <textarea id="poem-body" placeholder="Write here..."></textarea>
     <div class="modal-foot">
       <button class="btn" onclick="savePoem()">Save to Archive</button>
       <button class="btn btn-ghost" onclick="closePoem()">Cancel</button>
@@ -459,16 +473,15 @@ async function fbDel(p){return fetch(FB+p+'.json',{method:'DELETE'});}
 async function fbPatch(p,d){return fetch(FB+p+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
 
 // ── AUTH ──
-async function login(){
-  const t=document.getElementById('tok-in').value.trim();if(!t)return;
-  const r=await fetch(NAPI+'/sites/'+SITE,{headers:{'Authorization':'Bearer '+t}});
-  if(!r.ok){document.getElementById('login-err').style.display='block';return;}
-  token=t;localStorage.setItem('tr_tok',t);
+function login(){
+  const pw=document.getElementById('tok-in').value.trim();if(!pw)return;
+  const stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';
+  if(pw!==stored){document.getElementById('login-err').style.display='block';return;}
   document.getElementById('login-err').style.display='none';
   bootAdmin();
 }
 function logout(){
-  localStorage.removeItem('tr_tok');token='';staged={};manifest=null;
+  sessionStorage.removeItem('tr_admin_authed');token='';staged={};manifest=null;
   document.getElementById('admin-screen').style.display='none';
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('tok-in').value='';
@@ -476,6 +489,7 @@ function logout(){
 
 // ── BOOT ──
 async function bootAdmin(){
+  sessionStorage.setItem('tr_admin_authed','1');
   document.getElementById('login-screen').style.display='none';
   document.getElementById('admin-screen').style.display='block';
   setSt('Loading',true);
@@ -833,6 +847,7 @@ function openPoem(id){
   document.getElementById('poem-m-title').textContent=id?'Edit Poem':'New Poem';
   const p=id?poems[id]:{};
   document.getElementById('poem-title').value=p.title||'';
+  document.getElementById('poem-type').value=p.type||'Poetry';
   document.getElementById('poem-date').value=p.date||new Date().toISOString().slice(0,10);
   document.getElementById('poem-body').value=p.body||'';
   document.getElementById('m-poem').classList.add('open');
@@ -844,7 +859,8 @@ async function savePoem(){
   const date=document.getElementById('poem-date').value;
   const body=document.getElementById('poem-body').value.trim();
   if(!body){toast('Write something first');return;}
-  const data={title,date,body,published:true};
+  const type=document.getElementById('poem-type').value||'Poetry';
+  const data={title,date,body,type,published:true};
   if(id){await fbSet('/content/archive/'+id,data);poems[id]=data;}
   else{const res=await fbPush('/content/archive',data);poems[res.name]=data;}
   closePoem();renderPoems();toast('Poem saved to archive');
@@ -1011,12 +1027,8 @@ async function saveTok(){
 // ── AUTOLOAD ──
 window.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('tok-in').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
-  const saved=localStorage.getItem('tr_tok');
-  if(saved){
-    token=saved;
-    fetch(NAPI+'/sites/'+SITE,{headers:{'Authorization':'Bearer '+saved}})
-      .then(r=>r.ok?bootAdmin():null).catch(()=>{});
-  }
+  // Auto-login if session is still active
+  if(sessionStorage.getItem('tr_admin_authed')==='1') bootAdmin();
 });
 </script>
 </body>
