@@ -19,9 +19,9 @@ const THEREIAM_CONTENT = {
       graphic:   "Wordmark + Smiley",
       fit:       "XL Baggy · Heavy Fleece",
       images: [
-        "img/hoodie-001IMG_1395.jpg",
-        "img/hoodie-001IMG_1396.jpg",
-        "img/hoodie-001IMG_1400.jpg",
+        "hoodie-001IMG_1395.jpg",
+        "hoodie-001IMG_1396.jpg",
+        "hoodie-001IMG_1400.jpg",
       ]
     },
     {
@@ -31,9 +31,9 @@ const THEREIAM_CONTENT = {
       graphic:   "Tonal — invisible branding",
       fit:       "XL Baggy · Heavy Fleece",
       images: [
-        "img/hoodie-002IMG_1401.jpg",
-        "img/hoodie-002IMG_1402.jpg",
-        "img/hoodie-002IMG_1403.jpg",
+        "hoodie-002IMG_1401.jpg",
+        "hoodie-002IMG_1402.jpg",
+        "hoodie-002IMG_1403.jpg",
       ]
     },
     {
@@ -43,9 +43,9 @@ const THEREIAM_CONTENT = {
       graphic:   "Distressed skull graphic",
       fit:       "Skull chain drawstring",
       images: [
-        "img/hoodie-003IMG_1397.jpg",
-        "img/hoodie-003IMG_1398.jpg",
-        "img/hoodie-003IMG_1399.jpg",
+        "hoodie-003IMG_1397.jpg",
+        "hoodie-003IMG_1398.jpg",
+        "hoodie-003IMG_1399.jpg",
       ]
     },
     {
@@ -55,9 +55,9 @@ const THEREIAM_CONTENT = {
       graphic:   "Wordmark + Smiley",
       fit:       "XL Baggy · Heavy Fleece",
       images: [
-        "img/hoodie-004IMG_1404.jpg",
-        "img/hoodie-004IMG_1405.jpg",
-        "img/hoodie-004IMG_1406.jpg",
+        "hoodie-004IMG_1404.jpg",
+        "hoodie-004IMG_1405.jpg",
+        "hoodie-004IMG_1406.jpg",
       ]
     },
   ],
@@ -110,20 +110,20 @@ const THEREIAM_CONTENT = {
   // Add or remove paths here — the layout auto-adjusts.
   // Put photos in: img/ or Brand Photos/
   brandPhotos: [
-    "img/hoodie-001IMG_1395.jpg",
-    "img/hoodie-002IMG_1401.jpg",
-    "img/hoodie-003IMG_1397.jpg",
-    "img/hoodie-004IMG_1404.jpg",
-    "img/hoodie-001IMG_1396.jpg",
-    "img/hoodie-004IMG_1405.jpg",
-    "img/hoodie-002IMG_1402.jpg",
-    "img/hoodie-001IMG_1400.jpg",
-    "img/hoodie-003IMG_1398.jpg",
-    "img/hoodie-002IMG_1403.jpg",
-    "img/hoodie-003IMG_1399.jpg",
-    "img/hoodie-004IMG_1406.jpg",
-    "img/hoodie-001IMG_1395.jpg",
-    "img/hoodie-004IMG_1405.jpg",
+    "hoodie-001IMG_1395.jpg",
+    "hoodie-002IMG_1401.jpg",
+    "hoodie-003IMG_1397.jpg",
+    "hoodie-004IMG_1404.jpg",
+    "hoodie-001IMG_1396.jpg",
+    "hoodie-004IMG_1405.jpg",
+    "hoodie-002IMG_1402.jpg",
+    "hoodie-001IMG_1400.jpg",
+    "hoodie-003IMG_1398.jpg",
+    "hoodie-002IMG_1403.jpg",
+    "hoodie-003IMG_1399.jpg",
+    "hoodie-004IMG_1406.jpg",
+    "hoodie-001IMG_1395.jpg",
+    "hoodie-004IMG_1405.jpg",
   ],
 
   // ─── BRAND ────────────────────────────────────────────
