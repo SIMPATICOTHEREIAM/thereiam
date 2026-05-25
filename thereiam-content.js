@@ -1,152 +1,278 @@
 /**
- * THEREIAM — Content Configuration
- * ─────────────────────────────────────────────────────
- * This is the ONE file you edit to update site content.
- * Change text, image paths, music, and poems here.
- * The admin panel (admin.html) edits this automatically.
- * ─────────────────────────────────────────────────────
+ * ═══════════════════════════════════════════════════════════
+ *  THEREIAM — MASTER CONTENT FILE
+ *  Edit this file to update content on the site.
+ *  Upload to GitHub root after saving → site updates in ~60s
+ * ═══════════════════════════════════════════════════════════
+ *
+ *  WHAT LIVES HERE:
+ *    1. Publication header (Vol / Month / Year)
+ *    2. Hoodies — names, prices, tiers, materials, photos
+ *    3. Music — tracks (use Cloudinary URLs)
+ *    4. Archive — poems & spoken word entries
+ *    5. Sightings — THEREIAM in the wild
+ *    6. Brand page photos
+ *
+ *  PHOTO RULE: All images go in the /images/ folder on GitHub
+ *  AUDIO RULE: Upload MP3 to Cloudinary → paste URL here
+ * ═══════════════════════════════════════════════════════════
  */
 
 const THEREIAM_CONTENT = {
 
-  // ─── HOODIES ──────────────────────────────────────────
-  // Each piece: name, colorway, material, details, and 3 image paths
+  // ─────────────────────────────────────────────────────────
+  // 1. PUBLICATION HEADER
+  //    Shows as "Vol. 1 · June 2026" on every page
+  // ─────────────────────────────────────────────────────────
+  publication: {
+    vol:   "1",
+    month: "May",
+    year:  "2026",
+  },
+
+
+  // ─────────────────────────────────────────────────────────
+  // 2. HOODIES
+  //    Add or edit pieces here.
+  //    Photos → upload to /images/ on GitHub, then list filenames.
+  //    tier: "I" | "II" | "III"
+  //    material: short description for display
+  //    price: number only (shown as $XX)
+  // ─────────────────────────────────────────────────────────
   hoodies: [
+
     {
-      id:        "001",
-      name:      "Plain Sight",
-      colorway:  "Black / White",
-      graphic:   "Wordmark + Smiley",
-      fit:       "XL Baggy · Heavy Fleece",
+      id:       "s1",
+      name:     "Origin",
+      tier:     "I",
+      price:    50,
+      material: "Light Heavy Fleece",
+      ink:      "B&W Ink",
+      desc:     "Where it started. The THEREIAM wordmark on a clean, no-frills heavyweight pull. Simple is the statement.",
       images: [
-        "hoodie-001IMG_1395.jpg",
-        "hoodie-001IMG_1396.jpg",
-        "hoodie-001IMG_1400.jpg",
+        "images/hoodie-001IMG_1395.jpg",
+        "images/hoodie-001IMG_1396.jpg",
+        "images/hoodie-001IMG_1400.jpg",
       ]
     },
+
     {
-      id:        "002",
-      name:      "The Ghost",
-      colorway:  "Charcoal / Charcoal",
-      graphic:   "Tonal — invisible branding",
-      fit:       "XL Baggy · Heavy Fleece",
+      id:       "s2",
+      name:     "Canvas",
+      tier:     "II",
+      price:    100,
+      material: "Medium Heavy Fleece",
+      ink:      "B&W Ink",
+      desc:     "A blank that speaks. The Canvas is a deliberate nod to the empty frame — the potential before the mark is made.",
       images: [
-        "hoodie-002IMG_1401.jpg",
-        "hoodie-002IMG_1402.jpg",
-        "hoodie-002IMG_1403.jpg",
+        "images/hoodie-002IMG_1401.jpg",
+        "images/hoodie-002IMG_1402.jpg",
+        "images/hoodie-002IMG_1403.jpg",
       ]
     },
+
     {
-      id:        "003",
-      name:      "The Relic",
-      colorway:  "Army Olive",
-      graphic:   "Distressed skull graphic",
-      fit:       "Skull chain drawstring",
+      id:       "s4",
+      name:     "Spectrum",
+      tier:     "III",
+      price:    150,
+      material: "Medium Heavy Fleece",
+      ink:      "Acid Dye · Art Frame",
+      desc:     "Acid-dyed. Every piece comes out different. The process is the point — you can't replicate what water and time do together.",
       images: [
-        "hoodie-003IMG_1397.jpg",
-        "hoodie-003IMG_1398.jpg",
-        "hoodie-003IMG_1399.jpg",
+        "images/hoodie-003IMG_1397.jpg",
+        "images/hoodie-003IMG_1398.jpg",
+        "images/hoodie-003IMG_1399.jpg",
       ]
     },
+
     {
-      id:        "004",
-      name:      "Ember",
-      colorway:  "Black / Orange",
-      graphic:   "Wordmark + Smiley",
-      fit:       "XL Baggy · Heavy Fleece",
+      id:       "s3",
+      name:     "Phantom",
+      tier:     "III",
+      price:    150,
+      material: "Medium Heavy Fleece",
+      ink:      "Acid Dye · Art Frame",
+      desc:     "Exists between seen and unseen. The Phantom is for those who move through rooms and leave something without saying a word.",
       images: [
-        "hoodie-004IMG_1404.jpg",
-        "hoodie-004IMG_1405.jpg",
-        "hoodie-004IMG_1406.jpg",
+        "images/hoodie-004IMG_1404.jpg",
+        "images/hoodie-004IMG_1405.jpg",
+        "images/hoodie-004IMG_1406.jpg",
       ]
     },
+
+    // ── TO ADD A NEW HOODIE ──────────────────────────────
+    // Copy the block below, fill it in, add photos to /images/
+    //
+    // {
+    //   id:       "s5",           ← unique ID, keep incrementing
+    //   name:     "New Piece",
+    //   tier:     "I",            ← I ($50), II ($100), or III ($150+)
+    //   price:    75,
+    //   material: "Heavy Fleece",
+    //   ink:      "Screen Print",
+    //   desc:     "Description of the piece.",
+    //   images: [
+    //     "images/new-photo-1.jpg",
+    //     "images/new-photo-2.jpg",
+    //     "images/new-photo-3.jpg",
+    //   ]
+    // },
+
   ],
 
-  // ─── MUSIC ────────────────────────────────────────────
-  // Add your tracks here. Put mp3/m4a files in the Music/ folder.
-  // dur = display duration, use "—" if unknown
+
+  // ─────────────────────────────────────────────────────────
+  // 3. MUSIC
+  //    Each track needs a Cloudinary URL.
+  //    HOW TO ADD A TRACK:
+  //      1. Upload MP3 to cloudinary.com (free account)
+  //      2. Copy the URL it gives you
+  //      3. Add an entry below
+  //      4. Save file → upload to GitHub
+  //
+  //    favorite: true  → shows in ♥ Favorites tab
+  //    project: "name" → creates a sub-tab in Sounds section
+  // ─────────────────────────────────────────────────────────
   music: [
-    // { title: "Track Name", artist: "ete", file: "Music/filename.mp3", dur: "3:42" },
+
+    {
+      title:    "SPACESHIP",
+      artist:   "ete",
+      url:      "https://res.cloudinary.com/dldobufsx/video/upload/v1776618818/thereiam/jkznpq2rdv26puuksgvx.mp3",
+      dur:      "—",
+      project:  "",
+      favorite: false,
+      date:     "2026-05-01",
+    },
+
+    // ── TO ADD A TRACK ───────────────────────────────────
+    // {
+    //   title:    "Track Name",
+    //   artist:   "ete",
+    //   url:      "https://res.cloudinary.com/YOUR_URL_HERE.mp3",
+    //   dur:      "3:42",         ← optional, shows in player
+    //   project:  "Album Name",   ← optional, creates a tab
+    //   favorite: false,          ← true = shows in Favorites tab
+    //   date:     "2026-06-01",
+    // },
+
   ],
 
-  // ─── ARCHIVE — Poems & Spoken Word ───────────────────
+
+  // ─────────────────────────────────────────────────────────
+  // 4. ARCHIVE — Poems & Spoken Word
+  //    type: "Poetry" | "Spoken Word" | "Essay" | "Story"
+  //    excerpt: use \n for line breaks in the text
+  // ─────────────────────────────────────────────────────────
   archive: [
+
     {
-      id:       "a1",
-      type:     "Spoken Word",
-      title:    "I looked for myself in the faces of strangers",
-      author:   "Anonymous",
-      date:     "March 2026",
-      excerpt:  "and found I was already there.\n\nIn the hands that built what I touch.\nIn the voice that said what I felt.\n\nI have been everywhere.\nI just didn't know to look.",
+      id:      "a1",
+      type:    "Spoken Word",
+      title:   "I looked for myself in the faces of strangers",
+      author:  "ete",
+      date:    "March 2026",
+      excerpt: "and found I was already there.\n\nIn the hands that built what I touch.\nIn the voice that said what I felt.\n\nI have been everywhere.\nI just didn't know to look.",
     },
+
     {
-      id:       "a2",
-      type:     "Poetry",
-      title:    "The city keeps moving",
-      author:   "M. Stevens",
-      date:     "January 2026",
-      excerpt:  "and I keep being still\nand somehow\n\nwe meet\nin the middle of everything\nlike we planned it.",
+      id:      "a2",
+      type:    "Poetry",
+      title:   "The city keeps moving",
+      author:  "ete",
+      date:    "January 2026",
+      excerpt: "and I keep being still\nand somehow\n\nwe meet\nin the middle of everything\nlike we planned it.",
     },
+
     {
-      id:       "a3",
-      type:     "Spoken Word",
-      title:    "Every room I walk into",
-      author:   "D. Okafor",
-      date:     "February 2026",
-      excerpt:  "I've already left something behind.\n\nA word someone will repeat\nwithout knowing where it came from.\n\nThat's not loss.\nThat's how you stay everywhere.",
+      id:      "a3",
+      type:    "Spoken Word",
+      title:   "Every room I walk into",
+      author:  "ete",
+      date:    "February 2026",
+      excerpt: "I've already left something behind.\n\nA word someone will repeat\nwithout knowing where it came from.\n\nThat's not loss.\nThat's how you stay everywhere.",
     },
+
+    // ── TO ADD A POEM / SPOKEN WORD ─────────────────────
+    // {
+    //   id:      "a4",            ← increment the number
+    //   type:    "Spoken Word",   ← Poetry | Spoken Word | Essay | Story
+    //   title:   "Title here",
+    //   author:  "ete",
+    //   date:    "June 2026",
+    //   excerpt: "First line.\n\nSecond stanza.\nSecond line.",
+    // },
+
   ],
 
-  // ─── SIGHTINGS ────────────────────────────────────────
-  // Graffiti/logo sightings in the wild
+
+  // ─────────────────────────────────────────────────────────
+  // 5. SIGHTINGS — THEREIAM in the wild
+  //    Photo must be uploaded to /images/ on GitHub.
+  //    url: path to the image (in /images/ folder)
+  //    If no photo yet, leave url as ""
+  // ─────────────────────────────────────────────────────────
   sightings: [
-    { id: "s1", city: "Atlanta, GA",    date: "April 2026",    type: "wordmark" },
-    { id: "s2", city: "Brooklyn, NY",   date: "March 2026",    type: "stacked" },
-    { id: "s3", city: "Chicago, IL",    date: "February 2026", type: "smiley" },
+
+    {
+      id:      "sg1",
+      city:    "Atlanta, GA",
+      date:    "April 2026",
+      caption: "THEREIAM spotted in Atlanta",
+      url:     "images/logo1.png",
+    },
+    {
+      id:      "sg2",
+      city:    "Brooklyn, NY",
+      date:    "March 2026",
+      caption: "THEREIAM spotted in Brooklyn",
+      url:     "images/logo2.png",
+    },
+    {
+      id:      "sg3",
+      city:    "Chicago, IL",
+      date:    "February 2026",
+      caption: "THEREIAM spotted in Chicago",
+      url:     "images/logo2.png",
+    },
+
+    // ── TO ADD A SIGHTING ────────────────────────────────
+    // 1. Upload the photo to /images/ on GitHub
+    // 2. Add an entry here with the filename
+    //
+    // {
+    //   id:      "sg4",
+    //   city:    "Los Angeles, CA",
+    //   date:    "June 2026",
+    //   caption: "THEREIAM on Melrose Ave",
+    //   url:     "images/sighting-la-001.jpg",
+    // },
+
   ],
 
-  // ─── BRAND PAGE PHOTOS ───────────────────────────────
-  // Photos flow top-to-bottom on the Brand page.
-  // Add or remove paths here — the layout auto-adjusts.
-  // Put photos in: img/ or Brand Photos/
+
+  // ─────────────────────────────────────────────────────────
+  // 6. BRAND PAGE PHOTOS
+  //    Photos shown on the Brand page in flowing grid.
+  //    Just list filenames from /images/ — layout auto-adjusts.
+  // ─────────────────────────────────────────────────────────
   brandPhotos: [
-    "hoodie-001IMG_1395.jpg",
-    "hoodie-002IMG_1401.jpg",
-    "hoodie-003IMG_1397.jpg",
-    "hoodie-004IMG_1404.jpg",
-    "hoodie-001IMG_1396.jpg",
-    "hoodie-004IMG_1405.jpg",
-    "hoodie-002IMG_1402.jpg",
-    "hoodie-001IMG_1400.jpg",
-    "hoodie-003IMG_1398.jpg",
-    "hoodie-002IMG_1403.jpg",
-    "hoodie-003IMG_1399.jpg",
-    "hoodie-004IMG_1406.jpg",
-    "hoodie-001IMG_1395.jpg",
-    "hoodie-004IMG_1405.jpg",
+    "images/hoodie-001IMG_1395.jpg",
+    "images/hoodie-002IMG_1401.jpg",
+    "images/hoodie-003IMG_1397.jpg",
+    "images/hoodie-004IMG_1404.jpg",
+    "images/hoodie-001IMG_1396.jpg",
+    "images/hoodie-004IMG_1405.jpg",
+    "images/hoodie-002IMG_1402.jpg",
+    "images/hoodie-001IMG_1400.jpg",
+    "images/hoodie-003IMG_1398.jpg",
+    "images/hoodie-002IMG_1403.jpg",
+    "images/hoodie-003IMG_1399.jpg",
+    "images/hoodie-004IMG_1406.jpg",
   ],
 
-  // ─── BRAND ────────────────────────────────────────────
-  instagram: "@__thereiam",
+  instagram:    "@__thereiam",
   instagramUrl: "https://instagram.com/__thereiam",
 
 };
-
-// ─────────────────────────────────────────────────────
-// Merge with any admin overrides saved in localStorage
-// (admin.html writes overrides here automatically)
-// ─────────────────────────────────────────────────────
-(function () {
-  try {
-    const saved = localStorage.getItem('tr_content_overrides');
-    if (saved) {
-      const overrides = JSON.parse(saved);
-      // Deep merge overrides into THEREIAM_CONTENT
-      if (overrides.hoodies)     THEREIAM_CONTENT.hoodies     = overrides.hoodies;
-      if (overrides.music)       THEREIAM_CONTENT.music       = overrides.music;
-      if (overrides.archive)     THEREIAM_CONTENT.archive     = overrides.archive;
-      if (overrides.sightings)   THEREIAM_CONTENT.sightings   = overrides.sightings;
-      if (overrides.brandPhotos) THEREIAM_CONTENT.brandPhotos = overrides.brandPhotos;
-    }
-  } catch(e) {}
-})();
