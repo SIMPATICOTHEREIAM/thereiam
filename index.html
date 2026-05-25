@@ -1484,7 +1484,7 @@
       var x = el('button','position:absolute;top:12px;right:14px;background:none;border:none;cursor:pointer;font-size:14px;color:rgba(26,22,18,0.35);padding:4px;','✕');
       x.onclick = closeToast;
 
-      var eye = el('div','font-size:7px;letter-spacing:0.42em;text-transform:uppercase;color:rgba(26,22,18,0.35);margin-bottom:12px;','Pilot Collection Vol. 1');
+      var eye = el('div','font-size:7px;letter-spacing:0.42em;text-transform:uppercase;color:rgba(26,22,18,0.35);margin-bottom:12px;','Custom Crafted By');
       eye.style.fontFamily = 'Space Mono,monospace';
 
       var head = el('div','font-size:34px;letter-spacing:0.1em;color:rgba(26,22,18,0.88);margin-bottom:12px;line-height:1;','THEREIAM');
@@ -1502,13 +1502,8 @@
       b1.href = 'page-hoodies.html';
       b1.style.cssText = btnBase + 'color:#f5f2eb;background:rgba(26,22,18,0.88);';
       b1.style.fontFamily = 'Space Mono,monospace';
-      b1.textContent = 'The Collection →';
-      var b2 = document.createElement('a');
-      b2.href = 'page-brand.html';
-      b2.style.cssText = btnBase + 'color:rgba(26,22,18,0.82);background:transparent;';
-      b2.style.fontFamily = 'Space Mono,monospace';
-      b2.textContent = 'The Brand →';
-      row.appendChild(b1); row.appendChild(b2);
+      b1.textContent = 'Shop THEREIAM →';
+      row.appendChild(b1);
 
       t.appendChild(x); t.appendChild(eye); t.appendChild(head);
       t.appendChild(hr); t.appendChild(sub); t.appendChild(row);
