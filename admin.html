@@ -127,6 +127,7 @@
     <button class="tab-btn active" onclick="switchTab('images')">Images &amp; Logos</button>
     <button class="tab-btn" onclick="switchTab('music')">Music</button>
     <button class="tab-btn" onclick="switchTab('pages')">Pages</button>
+    <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
   </div>
 
   <!-- IMAGES TAB -->
@@ -178,6 +179,36 @@
     <div class="pages-list" id="list-pages"></div>
   </div>
 </div>
+
+
+  <!-- SETTINGS TAB -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="sec-label">Site Password</div>
+    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:20px;line-height:1.6;">
+      This is the password visitors must enter when they click the ⚙ gear icon on your site to reach the admin.
+      It defaults to <span style="font-family:'Space Mono',monospace;color:var(--ember);">THEREIAM</span>.
+    </p>
+    <div style="max-width:380px;">
+      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Current Password</label>
+      <input type="password" id="pw-current" placeholder="Current password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:14px;"/>
+      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">New Password</label>
+      <input type="password" id="pw-new" placeholder="New password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:14px;"/>
+      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Confirm New Password</label>
+      <input type="password" id="pw-confirm" placeholder="Confirm password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:20px;"/>
+      <div id="pw-msg" style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;height:16px;margin-bottom:14px;"></div>
+      <button class="btn" onclick="changePassword()">Update Password →</button>
+    </div>
+
+    <div class="sec-label mt" style="margin-top:40px;">Netlify API Token</div>
+    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:20px;line-height:1.6;">
+      Your token is saved in this browser. You only ever need to re-enter it if you log out or switch browsers.
+    </p>
+    <div style="max-width:380px;">
+      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Replace Token</label>
+      <input type="password" id="new-token" placeholder="nfp_…" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:16px;"/>
+      <button class="btn btn-ghost" onclick="updateToken()">Save New Token →</button>
+    </div>
+  </div>
 
 <!-- DEPLOY BAR -->
 <div id="deploy-bar">
@@ -438,7 +469,7 @@ function fileInput(e,folder){ const f=Array.from(e.target.files); if(f.length) s
 
 // ────── TABS ───────────────────────────────────────
 function switchTab(name){
-  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['images','music','pages'][i]===name));
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['images','music','pages','settings'][i]===name));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));
 }
 
@@ -453,6 +484,37 @@ window.addEventListener('DOMContentLoaded',()=>{
       .catch(()=>{});
   }
 });
+
+// ────── SETTINGS ───────────────────────────────────
+function changePassword() {
+  const cur = document.getElementById('pw-current').value;
+  const nw  = document.getElementById('pw-new').value;
+  const con = document.getElementById('pw-confirm').value;
+  const msg = document.getElementById('pw-msg');
+  const stored = localStorage.getItem('tr_admin_pw') || 'THEREIAM';
+  if (cur !== stored) { msg.style.color='var(--red)'; msg.textContent='Current password incorrect'; return; }
+  if (!nw)            { msg.style.color='var(--red)'; msg.textContent='New password cannot be empty'; return; }
+  if (nw !== con)     { msg.style.color='var(--red)'; msg.textContent='Passwords do not match'; return; }
+  localStorage.setItem('tr_admin_pw', nw);
+  msg.style.color='var(--green)'; msg.textContent='✓ Password updated';
+  document.getElementById('pw-current').value='';
+  document.getElementById('pw-new').value='';
+  document.getElementById('pw-confirm').value='';
+}
+function updateToken() {
+  const t = document.getElementById('new-token').value.trim();
+  if (!t) return;
+  fetch(BASE+'/sites/'+SITE, { headers:{'Authorization':'Bearer '+t} }).then(r => {
+    if (r.ok) {
+      token = t;
+      localStorage.setItem('tr_tok', t);
+      document.getElementById('new-token').value='';
+      toast('✓ Token updated and saved');
+    } else {
+      toast('Invalid token — not saved');
+    }
+  });
+}
 </script>
 </body>
 </html>

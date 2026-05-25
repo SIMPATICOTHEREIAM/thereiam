@@ -874,7 +874,7 @@ function caSubmit(e){
 
 function openAdminModal(){var m=document.getElementById('admin-modal');m.style.display='flex';setTimeout(function(){document.getElementById('admin-pw-input').focus();},50);}
 function closeAdminModal(){document.getElementById('admin-modal').style.display='none';}
-function checkAdminPw(){var pw=document.getElementById('admin-pw-input').value;var stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';if(pw===stored){window.location.href='thereiam/admin.html';closeAdminModal();}else{document.getElementById('admin-pw-err').textContent='Incorrect.';}}
+function checkAdminPw(){var pw=document.getElementById('admin-pw-input').value;var stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';if(pw===stored){window.location.href='admin.html';closeAdminModal();}else{document.getElementById('admin-pw-err').textContent='Incorrect.';}}
 </script>
 <script src="thereiam-firebase.js"></script>
 </body>
