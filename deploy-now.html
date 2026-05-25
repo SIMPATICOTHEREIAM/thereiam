@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>THEREIAM — Deploy to Netlify</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Courier New',monospace;background:#f5f2eb;color:#1a1612;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  .card{background:#fff;border:1px solid rgba(26,22,18,0.12);max-width:560px;width:100%;padding:48px 40px}
+  h1{font-family:Georgia,serif;font-size:28px;font-weight:700;letter-spacing:-0.01em;margin-bottom:6px}
+  .sub{font-size:10px;letter-spacing:0.35em;text-transform:uppercase;color:#9c9189;margin-bottom:36px}
+  label{font-size:9px;letter-spacing:0.4em;text-transform:uppercase;color:#5c554c;display:block;margin-bottom:6px}
+  input[type=password],input[type=text]{width:100%;border:none;border-bottom:1px solid rgba(26,22,18,0.2);background:transparent;font-family:'Courier New',monospace;font-size:13px;padding:9px 0;outline:none;color:#1a1612;margin-bottom:24px}
+  input[type=password]:focus,input[type=text]:focus{border-bottom-color:#1a1612}
+  .btn{display:block;width:100%;background:#1a1612;color:#f5f2eb;border:none;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.4em;text-transform:uppercase;padding:16px;cursor:pointer;transition:background 0.2s;margin-bottom:12px}
+  .btn:hover{background:#c8a97e}
+  .btn:disabled{opacity:0.4;cursor:not-allowed}
+  .btn-secondary{background:transparent;color:#1a1612;border:1px solid rgba(26,22,18,0.25);font-family:'Courier New',monospace;font-size:9px;letter-spacing:0.35em;text-transform:uppercase;padding:10px;cursor:pointer;transition:all 0.2s;display:block;width:100%;margin-bottom:24px}
+  .btn-secondary:hover{border-color:#c8a97e;color:#c8a97e}
+  #log{background:#f5f2eb;border:1px solid rgba(26,22,18,0.08);padding:20px;font-size:11px;line-height:1.8;max-height:260px;overflow-y:auto;display:none;white-space:pre-wrap;word-break:break-all}
+  .ok{color:#3a7a3a}.err{color:#b54a3a}.dim{color:#9c9189}.bold{font-weight:700}
+  #progress-wrap{margin-bottom:20px;display:none}
+  #progress-bar{height:3px;background:#edeae1;width:100%}
+  #progress-fill{height:3px;background:#c8a97e;width:0%;transition:width 0.3s}
+  #status{font-size:9px;letter-spacing:0.3em;text-transform:uppercase;color:#9c9189;margin-top:8px}
+  .rule{border:none;border-top:1px solid rgba(26,22,18,0.08);margin:28px 0}
+  .note{font-size:9px;letter-spacing:0.08em;line-height:1.8;color:#9c9189;margin-bottom:20px}
+  .file-count{font-size:12px;color:#5c554c;margin-bottom:16px;display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>THEREIAM</h1>
+  <div class="sub">Deploy to Netlify</div>
+
+  <label for="tok">Netlify Access Token</label>
+  <input type="password" id="tok" placeholder="nfp_..." autocomplete="off"/>
+
+  <p class="note">Select your entire THEREIAM project folder. Every HTML, JS, CSS, image, and font file will be pushed to Netlify — including logos/ and img/ so they finally show on the cloud.</p>
+
+  <input type="file" id="folder-pick" webkitdirectory multiple style="display:none" onchange="onFolderPicked(event)"/>
+  <button class="btn-secondary" onclick="document.getElementById('folder-pick').click()">
+    Select THEREIAM Project Folder
+  </button>
+
+  <div class="file-count" id="file-count"></div>
+
+  <div id="progress-wrap">
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+    <div id="status">Ready</div>
+  </div>
+
+  <button class="btn" id="deploy-btn" onclick="deploy()" disabled>Deploy Everything Live</button>
+
+  <hr class="rule"/>
+  <div id="log"></div>
+</div>
+
+<script>
+const SITE = 'b1467ceb-cb1a-470c-8b3e-82eed63a4d7c';
+const API  = 'https://api.netlify.com/api/v1';
+const VALID_EXT = new Set(['html','js','css','ttf','otf','woff','woff2','png','jpg','jpeg','gif','svg','webp','ico','json','txt']);
+
+let stagedFiles = {}; // path -> File
+let logEl, fillEl, statusEl;
+
+// ── Token persistence ──
+window.addEventListener('DOMContentLoaded', () => {
+  logEl    = document.getElementById('log');
+  fillEl   = document.getElementById('progress-fill');
+  statusEl = document.getElementById('status');
+  const saved = localStorage.getItem('tr_deploy_tok');
+  if (saved) document.getElementById('tok').value = saved;
+});
+
+function setProgress(pct, msg) {
+  fillEl.style.width = pct + '%';
+  statusEl.textContent = msg;
+}
+
+function log(msg, cls='') {
+  logEl.style.display = 'block';
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ── SHA1 ──
+async function sha1(buf) {
+  const hash = await crypto.subtle.digest('SHA-1', buf);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ── Folder picker ──
+function onFolderPicked(e) {
+  const raw = [...e.target.files];
+  stagedFiles = {};
+
+  for (const f of raw) {
+    // webkitRelativePath = "FolderName/img/hoodie.jpg" or "FolderName/index.html"
+    const rel  = f.webkitRelativePath || f.name;
+    const parts = rel.split('/');
+    // Strip the top-level folder name, keep the rest as the deploy path
+    const deployPath = '/' + parts.slice(1).join('/');
+    if (deployPath === '/') continue;
+
+    const ext = deployPath.split('.').pop().toLowerCase();
+    if (!VALID_EXT.has(ext)) continue;
+    // Skip hidden files and certain folders
+    if (deployPath.includes('/.') || deployPath.includes('/node_modules/')) continue;
+
+    stagedFiles[deployPath] = f;
+  }
+
+  const count = Object.keys(stagedFiles).length;
+  const imgCount = Object.keys(stagedFiles).filter(p => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(p)).length;
+  const countEl = document.getElementById('file-count');
+  countEl.style.display = 'block';
+  countEl.textContent = `${count} files ready (including ${imgCount} images)`;
+
+  document.getElementById('deploy-btn').disabled = count === 0;
+  logEl.style.display = 'none';
+  logEl.innerHTML = '';
+}
+
+// ── Deploy ──
+async function deploy() {
+  const tok = document.getElementById('tok').value.trim();
+  if (!tok) { alert('Enter your Netlify token first'); return; }
+  localStorage.setItem('tr_deploy_tok', tok);
+
+  const btn = document.getElementById('deploy-btn');
+  btn.disabled = true;
+  btn.textContent = 'Deploying...';
+  document.getElementById('progress-wrap').style.display = 'block';
+  logEl.innerHTML = '';
+
+  try {
+    // 1. Build manifest
+    log('Building file manifest...', 'dim');
+    setProgress(5, 'Reading files...');
+    const manifest = {};
+    const buffers  = {}; // sha1 -> {path, buf}
+
+    const paths = Object.keys(stagedFiles);
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[i];
+      const file = stagedFiles[path];
+      const buf  = await file.arrayBuffer();
+      const hash = await sha1(buf);
+      manifest[path] = hash;
+      buffers[hash]  = { path, buf };
+      setProgress(5 + Math.round((i/paths.length)*15), `Hashing ${i+1}/${paths.length}`);
+    }
+    log(`  ${paths.length} files hashed`, 'dim');
+
+    // 2. Create deploy
+    log('Creating Netlify deploy...', 'dim');
+    setProgress(22, 'Creating deploy...');
+    const deployResp = await fetch(`${API}/sites/${SITE}/deploys`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${tok}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: manifest, async: false })
+    });
+    if (!deployResp.ok) {
+      const err = await deployResp.text();
+      throw new Error(`Deploy creation failed (${deployResp.status}): ${err.slice(0,200)}`);
+    }
+    const deployData = await deployResp.json();
+    const deployId   = deployData.id;
+    const required   = new Set(deployData.required || []);
+    log(`  Deploy ID: ${deployId}`, 'dim');
+    log(`  Files Netlify needs: ${required.size}`, 'dim');
+
+    // 3. Upload required files
+    if (required.size > 0) {
+      log(`Uploading ${required.size} files to Netlify...`, 'dim');
+      let done = 0;
+      for (const sha of required) {
+        if (!buffers[sha]) { log(`  SKIP: hash ${sha} not in our set`, 'err'); continue; }
+        const { path, buf } = buffers[sha];
+        const mime = guessMime(path);
+        setProgress(25 + Math.round((done/required.size)*65), `Uploading ${done+1}/${required.size}: ${path}`);
+        log(`  ${path}`, done % 3 === 0 ? 'dim' : '');
+
+        const up = await fetch(`${API}/deploys/${deployId}/files${path}`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${tok}`, 'Content-Type': mime },
+          body: buf
+        });
+        if (!up.ok) {
+          const e = await up.text();
+          log(`  ERROR on ${path}: ${e.slice(0,100)}`, 'err');
+        }
+        done++;
+        await new Promise(r => setTimeout(r, 80)); // gentle pacing
+      }
+    } else {
+      log('  All files already cached by Netlify — no uploads needed', 'ok');
+    }
+
+    // 4. Poll for ready
+    log('Waiting for deploy to go live...', 'dim');
+    setProgress(92, 'Finalizing...');
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 3000));
+      const st = await fetch(`${API}/deploys/${deployId}`, {
+        headers: { 'Authorization': `Bearer ${tok}` }
+      });
+      const stData = await st.json();
+      if (stData.state === 'ready') {
+        const url = stData.ssl_url || stData.url;
+        setProgress(100, 'LIVE');
+        log('', '');
+        log('DEPLOY LIVE — site is updated', 'ok bold');
+        log(url, 'ok');
+        btn.textContent = 'LIVE — Deploy Again';
+        btn.disabled = false;
+        return;
+      }
+      if (stData.state === 'error') {
+        throw new Error('Netlify deploy errored: ' + JSON.stringify(stData).slice(0,200));
+      }
+      log(`  State: ${stData.state}`, 'dim');
+    }
+    throw new Error('Timed out waiting for deploy');
+
+  } catch(err) {
+    log('ERROR: ' + err.message, 'err');
+    setProgress(0, 'Deploy failed');
+    btn.textContent = 'Deploy Everything Live';
+    btn.disabled = false;
+  }
+}
+
+function guessMime(path) {
+  const ext = path.split('.').pop().toLowerCase();
+  const map = {
+    html:'text/html', css:'text/css', js:'application/javascript',
+    json:'application/json', png:'image/png', jpg:'image/jpeg',
+    jpeg:'image/jpeg', gif:'image/gif', svg:'image/svg+xml',
+    webp:'image/webp', ico:'image/x-icon', ttf:'font/ttf',
+    otf:'font/otf', woff:'font/woff', woff2:'font/woff2',
+  };
+  return map[ext] || 'application/octet-stream';
+}
+</script>
+</body>
+</html>

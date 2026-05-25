@@ -251,6 +251,35 @@
       <button class="btn" onclick="chPw()">Update Password</button>
     </div>
 
+
+    <hr class="sec-rule">
+
+    <div class="sec-sub">Publication Edition</div>
+    <div class="sec-desc">Controls the "Vol. X &nbsp;·&nbsp; Month Year" header that appears across every page. Saves to the cloud instantly — no deploy needed.</div>
+    <div id="pub-preview" style="font-family:'Playfair Display',serif;font-size:18px;color:var(--ink);margin:12px 0 20px;opacity:0.6;">Vol. 1 · April 2026</div>
+    <div style="max-width:360px;">
+      <label class="f-label">Volume Number</label>
+      <input type="text" id="pub-vol-in" placeholder="1" style="margin-bottom:18px;"/>
+      <label class="f-label">Month</label>
+      <select id="pub-month-in" style="width:100%;background:var(--surface);border:none;border-bottom:1px solid rgba(26,22,18,0.2);font-family:'Space Mono',monospace;font-size:11px;padding:9px 0;outline:none;color:var(--ink);cursor:pointer;margin-bottom:18px;">
+          <option value="January">January</option>
+          <option value="February">February</option>
+          <option value="March">March</option>
+          <option value="April">April</option>
+          <option value="May">May</option>
+          <option value="June">June</option>
+          <option value="July">July</option>
+          <option value="August">August</option>
+          <option value="September">September</option>
+          <option value="October">October</option>
+          <option value="November">November</option>
+          <option value="December">December</option>
+      </select>
+      <label class="f-label">Year</label>
+      <input type="text" id="pub-year-in" placeholder="2026" style="margin-bottom:18px;"/>
+      <button class="btn" onclick="savePub()">Save Edition</button>
+    </div>
+
     <hr class="sec-rule">
 
     <div class="sec-sub">Netlify Token</div>
@@ -342,6 +371,7 @@ let token    = '';
 let staged   = {};
 let manifest = null;
 let poems    = {};
+let pubCfg   = {vol:'1',month:'April',year:'2026'};
 let sights   = {};
 let music    = {};
 let siBlob   = null, siObjUrl = null;
@@ -397,6 +427,7 @@ async function bootAdmin(){
   document.getElementById('admin-screen').style.display='block';
   setSt('Loading',true);
   await Promise.all([loadManifest(),loadFB()]);
+  await seedExistingContent();
   renderAll();
   setSt('Live');
 }
@@ -424,9 +455,61 @@ async function rebuildCache(){
 
 // ── FIREBASE LOAD ──
 async function loadFB(){
-  const[p,s,m]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music')]);
+  const[p,s,m,cfg]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music'),fbGet('/settings/publication')]);
   poems=p||{};sights=s||{};music=m||{};
+  if(cfg&&cfg.vol){pubCfg=cfg;}
+  renderPubSettings();
 }
+// ── SEED EXISTING CONTENT (runs once if Firebase is empty) ──
+async function seedExistingContent(){
+  const src = (typeof THEREIAM_CONTENT !== 'undefined') ? THEREIAM_CONTENT : null;
+  if(!src) return;
+  let seeded = 0;
+
+  // Seed poems from static archive entries
+  if(!Object.keys(poems).length && (src.archive||[]).length){
+    for(const a of src.archive){
+      const data={title:a.title||'Untitled',date:a.date||'',body:a.excerpt||'',author:a.author||'',type:a.type||'Poetry',published:true};
+      const res=await fbPush('/poems',data);
+      poems[res.name]=data;
+      seeded++;
+    }
+  }
+
+  // Seed sightings from static sightings entries
+  if(!Object.keys(sights).length && (src.sightings||[]).length){
+    for(const s of src.sightings){
+      const data={city:s.city||'',date:s.date||'',type:s.type||'',published:true};
+      const res=await fbPush('/sightings',data);
+      sights[res.name]=data;
+      seeded++;
+    }
+  }
+
+  if(seeded) toast(seeded+' existing entries loaded into archive');
+}
+
+// ── PUBLICATION SETTINGS ──
+function renderPubSettings(){
+  const v=document.getElementById('pub-vol-in');
+  const mo=document.getElementById('pub-month-in');
+  const y=document.getElementById('pub-year-in');
+  if(v) v.value=pubCfg.vol||'1';
+  if(mo) mo.value=pubCfg.month||'April';
+  if(y) y.value=pubCfg.year||'2026';
+}
+async function savePub(){
+  const vol=(document.getElementById('pub-vol-in').value||'1').trim();
+  const month=document.getElementById('pub-month-in').value;
+  const year=(document.getElementById('pub-year-in').value||'2026').trim();
+  pubCfg={vol,month,year};
+  await fbSet('/settings/publication',pubCfg);
+  // Update preview in UI
+  const prev=document.getElementById('pub-preview');
+  if(prev) prev.textContent='Vol. '+vol+' · '+month+' '+year;
+  toast('Edition updated — live on all pages instantly');
+}
+
 
 // ── RENDER ALL ──
 function renderAll(){
