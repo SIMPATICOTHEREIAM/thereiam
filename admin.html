@@ -83,6 +83,10 @@
 
     /* CONTENT LIST */
     .c-list{display:flex;flex-direction:column;gap:1px;margin-bottom:10px;}
+    .url-track-card{border:1px solid var(--border-s);margin-bottom:4px;}
+    .url-track-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer;background:var(--surface);user-select:none;}
+    .url-track-head:hover{background:var(--surface2);}
+    .url-track-body{padding:16px;border-top:1px solid var(--border);}
     .inp-sm{font-family:inherit;font-size:11px;padding:4px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--fg);border-radius:3px;outline:none;}
 .inp-sm:focus{border-color:rgba(255,255,255,.3);}
 .c-row{display:flex;align-items:flex-start;gap:14px;background:var(--surface);border:1px solid var(--border);padding:16px 20px;}
@@ -213,8 +217,44 @@
   <div class="tab-panel" id="tab-music">
     <div class="sec-eye">Audio</div>
     <div class="sec-head">Music</div>
-    <div class="sec-desc">Upload tracks. Files deploy to /music/ on the site. Title and metadata save to the cloud and appear in the Archive and brand page player.</div>
-    <div class="dz" id="dz-music" ondragover="dzO(event,'dz-music')" ondragleave="dzL('dz-music')" ondrop="dzD(event,'music')">
+    <div class="sec-desc">Add tracks two ways: paste a Cloudinary (or any hosted) URL below for instant publish, or drag a file to stage it for Netlify deploy.</div>
+
+    <!-- ADD BY URL (Cloudinary / external) -->
+    <div class="url-track-card" id="url-track-card">
+      <div class="url-track-head" onclick="toggleUrlCard()">
+        <span style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.3em;text-transform:uppercase;">+ Add Track by URL</span>
+        <span id="url-card-arrow" style="font-family:'Space Mono',monospace;font-size:10px;">&#9660;&#xFE0E;</span>
+      </div>
+      <div class="url-track-body" id="url-track-body" style="display:none;">
+        <label class="f-label">Audio URL (Cloudinary, SoundCloud direct, etc.)</label>
+        <input type="text" id="ext-url" placeholder="https://res.cloudinary.com/..." style="width:100%;"/>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+          <div style="flex:2;">
+            <label class="f-label">Title</label>
+            <input type="text" id="ext-title" placeholder="Track title"/>
+          </div>
+          <div style="flex:1;">
+            <label class="f-label">Artist</label>
+            <input type="text" id="ext-artist" placeholder="ete"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+          <div style="flex:2;">
+            <label class="f-label">Project / Album (optional)</label>
+            <input type="text" id="ext-project" placeholder="Album or project name"/>
+          </div>
+          <div style="flex:1;">
+            <label class="f-label">Duration (optional)</label>
+            <input type="text" id="ext-dur" placeholder="3:42"/>
+          </div>
+        </div>
+        <button class="btn btn-amber" style="margin-top:14px;width:100%;" onclick="addExternalTrack()">Save to Cloud — Live Instantly</button>
+      </div>
+    </div>
+
+    <!-- FILE UPLOAD (for Netlify-hosted tracks) -->
+    <div class="sec-desc" style="margin-top:18px;font-size:11px;color:var(--ink-mid);">Or upload a file (MP3 under 25&nbsp;MB) — staged for Netlify deploy:</div>
+    <div class="dz" id="dz-music" ondragover="dzO(event,'dz-music')" ondragleave="dzL('dz-music')" ondrop="dzD(event,'music')" style="margin-top:8px;">
       <input type="file" accept="audio/*" multiple onchange="fInp(event,'music')"/>
       <div class="dz-lbl">Drop audio files or click to browse</div>
       <div class="dz-sub">MP3 or WAV — deploy to publish</div>
@@ -878,6 +918,34 @@ async function onMusicStaged(files){
     music[res.name]={title:f.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '),filename:f.name,url:LIVE+'/music/'+f.name,date:new Date().toISOString().slice(0,10)};
   }
   renderMusic();
+}
+function toggleUrlCard(){
+  const body=document.getElementById('url-track-body');
+  const arrow=document.getElementById('url-card-arrow');
+  const open=body.style.display==='none';
+  body.style.display=open?'block':'none';
+  arrow.innerHTML=open?'&#9650;&#xFE0E;':'&#9660;&#xFE0E;';
+}
+async function addExternalTrack(){
+  const url=(document.getElementById('ext-url').value||'').trim();
+  const title=(document.getElementById('ext-title').value||'').trim();
+  const artist=(document.getElementById('ext-artist').value||'').trim();
+  const project=(document.getElementById('ext-project').value||'').trim();
+  const dur=(document.getElementById('ext-dur').value||'').trim();
+  if(!url){toast('Paste a URL first');return;}
+  if(!title){toast('Add a title');return;}
+  const data={title,artist,url,date:new Date().toISOString().slice(0,10)};
+  if(project)data.project=project;
+  if(dur)data.dur=dur;
+  // filename from URL for reference
+  const fn=url.split('/').pop().split('?')[0];
+  if(fn)data.filename=fn;
+  const res=await fbPush('/content/music',data);
+  music[res.name]=data;
+  // Clear form
+  ['ext-url','ext-title','ext-artist','ext-project','ext-dur'].forEach(id=>document.getElementById(id).value='');
+  renderMusic();
+  toast('Track saved — live on site instantly');
 }
 async function delMusic(id){
   if(!confirm('Delete this track?'))return;

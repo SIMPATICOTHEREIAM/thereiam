@@ -109,10 +109,35 @@ hoodie-004IMG_1406.jpg
 
 ---
 
+## AUDIO HOSTING PROCEDURE
+
+### Two ways to add a track
+
+**Option A — Cloudinary (recommended for all tracks)**
+1. Go to cloudinary.com → sign in (account: tied to your email)
+2. Upload the MP3 → copy the URL (ends in `.mp3`)
+3. Go to admin.html → Music tab → "+ Add Track by URL"
+4. Paste the URL, fill in Title / Artist / Project / Duration
+5. Hit **Save to Cloud — Live Instantly** → track appears on site with no deploy needed
+
+**Option B — Netlify-hosted (small files only, <25 MB)**
+1. Drag MP3 into the Music tab drop zone in admin
+2. File is staged for deploy; metadata saved to Firebase
+3. Hit **Deploy Live** → file goes to GitHub → Netlify serves it at `/music/filename.mp3`
+4. ⚠ GitHub web upload caps at 25 MB per file — use Cloudinary for anything larger
+
+### SPACESHIP fix
+SPACESHIP's Cloudinary URL:
+`https://res.cloudinary.com/dldobufsx/video/upload/v1776618818/thereiam/jkznpq2rdv26puuksgvx.mp3`
+
+**Action needed:** Go to admin → Music → "+ Add Track by URL" → paste URL above, title = "SPACESHIP", artist = "ete". This writes to the correct Firebase path so the player picks it up.
+
+---
+
 ## MUSIC PLAYER
 
 - Player bar is hidden by default, appears when a track is first played
-- Tracks load from Firebase `/content/music` or fallback to `thereiam-content.js`
+- Tracks load from Firebase `/content/music` — no static fallback for music
 - **Cross-page persistence**: saves `tr_playing` flag to localStorage when playing.
   On every page load, if that flag is set, audio auto-resumes from saved track + position.
 - Queue (▲) expands player into full track list. Shuffle randomizes next track.
@@ -123,17 +148,13 @@ hoodie-004IMG_1406.jpg
   "title": "Track Name",
   "artist": "ete",
   "filename": "filename.mp3",
-  "url": "https://site-url/music/filename.mp3",
+  "url": "https://res.cloudinary.com/.../track.mp3",
   "dur": "3:42",
   "project": "Project / Album Name",
   "favorite": true,
   "date": "2026-05-01"
 }
 ```
-
-**SPACESHIP** is hosted on Cloudinary:
-`https://res.cloudinary.com/dldobufsx/video/upload/v1776618818/thereiam/jkznpq2rdv26puuksgvx.mp3`
-Its metadata lives in Firebase at `/content/music`.
 
 ---
 
