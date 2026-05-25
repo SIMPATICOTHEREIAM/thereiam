@@ -12,7 +12,7 @@ Edit a file → upload it to GitHub → site updates in 60 seconds.
 
 ```
 / (root folder)          ← HTML, JS, CSS, font files live here
-/images/                 ← ALL photos live here (logos, hoodies, sightings)
+/ (root)                ← ALL files live here — code, fonts, AND all images
 ```
 
 To upload to a subfolder on GitHub:
@@ -63,15 +63,15 @@ To add a new hoodie: copy the template block at the bottom of that section.
   ink:      "Screen Print",
   desc:     "Description.",
   images: [
-    "images/photo-1.jpg",   ← must be in /images/ folder on GitHub
-    "images/photo-2.jpg",
-    "images/photo-3.jpg",
+    "photo-1.jpg",          ← must be uploaded to GitHub root
+    "photo-2.jpg",
+    "photo-3.jpg",
   ]
 },
 ```
 
 **For new hoodie photos:**
-1. Upload photos to `/images/` folder on GitHub
+1. Upload photos to GitHub root (same folder as index.html)
 2. List the filenames in the `images: []` array
 3. Upload updated `thereiam-content.js` to root
 
@@ -117,7 +117,7 @@ Upload `thereiam-content.js` → track plays on every page.
 ---
 
 ### ── ADD A SIGHTING (THEREIAM in the wild) ──
-**Step 1:** Upload the photo to `/images/` folder on GitHub
+**Step 1:** Upload the photo to GitHub root
 **Step 2:** Add to `thereiam-content.js` → `sightings: []` section
 
 ```js
@@ -126,7 +126,7 @@ Upload `thereiam-content.js` → track plays on every page.
   city:    "Los Angeles, CA",
   date:    "June 2026",
   caption: "THEREIAM on Melrose Ave",
-  url:     "images/sighting-la-001.jpg",
+  url:     "sighting-la-001.jpg",
 },
 ```
 
@@ -135,7 +135,7 @@ Upload `thereiam-content.js` → shows in Archive Photography tab + home grid.
 ---
 
 ### ── CHANGE LOGOS ──
-Upload new file to `/images/` on GitHub with the SAME filename:
+Upload the new file to GitHub root with the SAME filename:
 - **logo1.png** = the THEREIAM wordmark
 - **logo2.png** = the smiley face logo
 
@@ -167,7 +167,7 @@ Edit the specific HTML file in this folder, upload to GitHub root.
 
 1. Go to **github.com/SIMPATICOTHEREIAM/thereiam**
 2. If uploading to root: click **Add file → Upload files**
-3. If uploading to `/images/`: click `images` folder first, then **Add file → Upload files**
+3. All uploads go to root — just click **Add file → Upload files** from the main repo page
 4. Drag your file(s)
 5. Write a short commit message (e.g. "add new hoodie photo")
 6. Click **Commit changes**

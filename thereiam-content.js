@@ -13,7 +13,7 @@
  *    5. Sightings — THEREIAM in the wild
  *    6. Brand page photos
  *
- *  PHOTO RULE: All images go in the /images/ folder on GitHub
+ *  PHOTO RULE: Upload images directly to GitHub root (same folder as index.html)
  *  AUDIO RULE: Upload MP3 to Cloudinary → paste URL here
  * ═══════════════════════════════════════════════════════════
  */
@@ -34,7 +34,7 @@ const THEREIAM_CONTENT = {
   // ─────────────────────────────────────────────────────────
   // 2. HOODIES
   //    Add or edit pieces here.
-  //    Photos → upload to /images/ on GitHub, then list filenames.
+  //    Photos → upload to GitHub root, then list filenames here.
   //    tier: "I" | "II" | "III"
   //    material: short description for display
   //    price: number only (shown as $XX)
@@ -50,9 +50,9 @@ const THEREIAM_CONTENT = {
       ink:      "B&W Ink",
       desc:     "Where it started. The THEREIAM wordmark on a clean, no-frills heavyweight pull. Simple is the statement.",
       images: [
-        "images/hoodie-001IMG_1395.jpg",
-        "images/hoodie-001IMG_1396.jpg",
-        "images/hoodie-001IMG_1400.jpg",
+        "hoodie-001IMG_1395.jpg",
+        "hoodie-001IMG_1396.jpg",
+        "hoodie-001IMG_1400.jpg",
       ]
     },
 
@@ -65,9 +65,9 @@ const THEREIAM_CONTENT = {
       ink:      "B&W Ink",
       desc:     "A blank that speaks. The Canvas is a deliberate nod to the empty frame — the potential before the mark is made.",
       images: [
-        "images/hoodie-002IMG_1401.jpg",
-        "images/hoodie-002IMG_1402.jpg",
-        "images/hoodie-002IMG_1403.jpg",
+        "hoodie-002IMG_1401.jpg",
+        "hoodie-002IMG_1402.jpg",
+        "hoodie-002IMG_1403.jpg",
       ]
     },
 
@@ -80,9 +80,9 @@ const THEREIAM_CONTENT = {
       ink:      "Acid Dye · Art Frame",
       desc:     "Acid-dyed. Every piece comes out different. The process is the point — you can't replicate what water and time do together.",
       images: [
-        "images/hoodie-003IMG_1397.jpg",
-        "images/hoodie-003IMG_1398.jpg",
-        "images/hoodie-003IMG_1399.jpg",
+        "hoodie-003IMG_1397.jpg",
+        "hoodie-003IMG_1398.jpg",
+        "hoodie-003IMG_1399.jpg",
       ]
     },
 
@@ -95,14 +95,14 @@ const THEREIAM_CONTENT = {
       ink:      "Acid Dye · Art Frame",
       desc:     "Exists between seen and unseen. The Phantom is for those who move through rooms and leave something without saying a word.",
       images: [
-        "images/hoodie-004IMG_1404.jpg",
-        "images/hoodie-004IMG_1405.jpg",
-        "images/hoodie-004IMG_1406.jpg",
+        "hoodie-004IMG_1404.jpg",
+        "hoodie-004IMG_1405.jpg",
+        "hoodie-004IMG_1406.jpg",
       ]
     },
 
     // ── TO ADD A NEW HOODIE ──────────────────────────────
-    // Copy the block below, fill it in, add photos to /images/
+    // Copy the block below, fill it in, add photos to GitHub root
     //
     // {
     //   id:       "s5",           ← unique ID, keep incrementing
@@ -113,9 +113,9 @@ const THEREIAM_CONTENT = {
     //   ink:      "Screen Print",
     //   desc:     "Description of the piece.",
     //   images: [
-    //     "images/new-photo-1.jpg",
-    //     "images/new-photo-2.jpg",
-    //     "images/new-photo-3.jpg",
+    //     "new-photo-1.jpg",
+    //     "new-photo-2.jpg",
+    //     "new-photo-3.jpg",
     //   ]
     // },
 
@@ -209,8 +209,8 @@ const THEREIAM_CONTENT = {
 
   // ─────────────────────────────────────────────────────────
   // 5. SIGHTINGS — THEREIAM in the wild
-  //    Photo must be uploaded to /images/ on GitHub.
-  //    url: path to the image (in /images/ folder)
+  //    Photo must be uploaded to GitHub root.
+  //    url: just the filename (e.g. "sighting-001.jpg")
   //    If no photo yet, leave url as ""
   // ─────────────────────────────────────────────────────────
   sightings: [
@@ -220,25 +220,25 @@ const THEREIAM_CONTENT = {
       city:    "Atlanta, GA",
       date:    "April 2026",
       caption: "THEREIAM spotted in Atlanta",
-      url:     "images/logo1.png",
+      url:     "logo1.png",
     },
     {
       id:      "sg2",
       city:    "Brooklyn, NY",
       date:    "March 2026",
       caption: "THEREIAM spotted in Brooklyn",
-      url:     "images/logo2.png",
+      url:     "logo2.png",
     },
     {
       id:      "sg3",
       city:    "Chicago, IL",
       date:    "February 2026",
       caption: "THEREIAM spotted in Chicago",
-      url:     "images/logo2.png",
+      url:     "logo2.png",
     },
 
     // ── TO ADD A SIGHTING ────────────────────────────────
-    // 1. Upload the photo to /images/ on GitHub
+    // 1. Upload the photo to GitHub root
     // 2. Add an entry here with the filename
     //
     // {
@@ -246,7 +246,7 @@ const THEREIAM_CONTENT = {
     //   city:    "Los Angeles, CA",
     //   date:    "June 2026",
     //   caption: "THEREIAM on Melrose Ave",
-    //   url:     "images/sighting-la-001.jpg",
+    //   url:     "sighting-la-001.jpg",
     // },
 
   ],
@@ -255,21 +255,21 @@ const THEREIAM_CONTENT = {
   // ─────────────────────────────────────────────────────────
   // 6. BRAND PAGE PHOTOS
   //    Photos shown on the Brand page in flowing grid.
-  //    Just list filenames from /images/ — layout auto-adjusts.
+  //    Just list filenames — layout auto-adjusts.
   // ─────────────────────────────────────────────────────────
   brandPhotos: [
-    "images/hoodie-001IMG_1395.jpg",
-    "images/hoodie-002IMG_1401.jpg",
-    "images/hoodie-003IMG_1397.jpg",
-    "images/hoodie-004IMG_1404.jpg",
-    "images/hoodie-001IMG_1396.jpg",
-    "images/hoodie-004IMG_1405.jpg",
-    "images/hoodie-002IMG_1402.jpg",
-    "images/hoodie-001IMG_1400.jpg",
-    "images/hoodie-003IMG_1398.jpg",
-    "images/hoodie-002IMG_1403.jpg",
-    "images/hoodie-003IMG_1399.jpg",
-    "images/hoodie-004IMG_1406.jpg",
+    "hoodie-001IMG_1395.jpg",
+    "hoodie-002IMG_1401.jpg",
+    "hoodie-003IMG_1397.jpg",
+    "hoodie-004IMG_1404.jpg",
+    "hoodie-001IMG_1396.jpg",
+    "hoodie-004IMG_1405.jpg",
+    "hoodie-002IMG_1402.jpg",
+    "hoodie-001IMG_1400.jpg",
+    "hoodie-003IMG_1398.jpg",
+    "hoodie-002IMG_1403.jpg",
+    "hoodie-003IMG_1399.jpg",
+    "hoodie-004IMG_1406.jpg",
   ],
 
   instagram:    "@__thereiam",

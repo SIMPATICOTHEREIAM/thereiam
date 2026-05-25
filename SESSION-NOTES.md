@@ -1,5 +1,5 @@
 # THEREIAM — Session Notes
-*Last updated: May 24, 2026*
+*Last updated: May 25, 2026*
 
 ---
 
@@ -15,7 +15,7 @@
 **One master content file: `thereiam-content.js`**
 Edit this file for almost everything → upload to GitHub root → live in 60 seconds.
 
-**For photos:** upload to the `/images/` folder on GitHub (navigate into it first).
+**For photos:** upload directly to GitHub root (same place as all other files).
 
 **See `EDITING-GUIDE.md`** for step-by-step instructions on every content type.
 
@@ -23,20 +23,16 @@ Edit this file for almost everything → upload to GitHub root → live in 60 se
 
 ## GITHUB FOLDER STRUCTURE
 
+Everything lives in the **root folder** — no subfolders needed.
+
 ```
-/ (root)                ← all code files go here (HTML, JS, CSS, font)
-/images/                ← ALL photos go here (logos, hoodies, sightings)
+/ (root)   ← ALL files go here: HTML, JS, CSS, fonts, AND all images
 ```
 
-**How to upload to /images/:**
+**How to upload any file to GitHub:**
 1. github.com/SIMPATICOTHEREIAM/thereiam
-2. Click the `images` folder
-3. Add file → Upload files → drag photos → Commit
-
-**How to upload to root:**
-1. github.com/SIMPATICOTHEREIAM/thereiam
-2. Add file → Upload files (from main page, not inside a folder)
-3. Drag file(s) → Commit
+2. Add file → Upload files (from main page)
+3. Drag file(s) → Commit changes
 
 ---
 
@@ -47,11 +43,11 @@ Edit this file for almost everything → upload to GitHub root → live in 60 se
 | Vol / Month / Year header | `thereiam-content.js` → `publication:{}` | root |
 | Add/edit poem or spoken word | `thereiam-content.js` → `archive:[]` | root |
 | Add music track | `thereiam-content.js` → `music:[]` | root |
-| Add sighting photo | photo → `/images/`, then add to `sightings:[]` | images + root |
-| Add hoodie | photo(s) → `/images/`, then add to `hoodies:[]` | images + root |
+| Add sighting photo | upload photo to GitHub root, then add to `sightings:[]` | root |
+| Add hoodie | upload photo(s) to GitHub root, then add to `hoodies:[]` | root |
 | Edit hoodie price/name | `thereiam-content.js` → `hoodies:[]` | root |
 | Change brand page photos | `thereiam-content.js` → `brandPhotos:[]` | root |
-| Change logos | upload `logo1.png` or `logo2.png` | images |
+| Change logos | upload `logo1.png` or `logo2.png` to GitHub root | root |
 | Fix page layout/code | edit the `.html` file | root |
 
 ---
@@ -71,7 +67,7 @@ Edit this file for almost everything → upload to GitHub root → live in 60 se
 
 ## FULL FILE LIST — what should be on GitHub
 
-**Root folder files:**
+**All files in root folder — upload everything here:**
 ```
 index.html
 landing-preview.html
@@ -90,10 +86,6 @@ thereiam-media-db.js
 thereiam-submit.js
 North point.ttf
 EDITING-GUIDE.md
-```
-
-**Images folder (/images/):**
-```
 logo1.png
 logo2.png
 hoodie-001IMG_1395.jpg
@@ -130,9 +122,9 @@ thereiam-player.js      ← symbols fixed
 EDITING-GUIDE.md        ← new editing reference
 ```
 
-**Then create the images/ folder and upload all photos:**
-- Navigate into the `images` folder on GitHub
-- Upload all 14 images (logos + hoodie photos)
+**Images are already on the live server — just upload the code files above.**
+The 14 image files (logos + hoodie photos) are already deployed at root on Netlify.
+You only need to re-upload images if you're replacing them with new versions.
 
 **After both uploads go live:**
 - Site should look correct everywhere
