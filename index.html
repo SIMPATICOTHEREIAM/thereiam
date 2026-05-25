@@ -878,16 +878,21 @@
     /* ── responsive ── */
     @media (max-width: 900px) {
       .sound-inner { grid-template-columns: 1fr; }
-    }
       .pub-topbar, .pub-nameplate, .pub-tabs,
       .sightings-section, .submit-callout, .archive-section, .pub-footer
-      { padding-left: 24px; padding-right: 24px; }
-
+      { padding-left: 20px; padding-right: 20px; }
       .sightings-grid { grid-template-columns: 1fr; }
       .archive-section { grid-template-columns: 1fr; }
       .archive-sidebar { display: none; }
-      .pub-top-nav { gap: 16px; }
-      .sound-inner { grid-template-columns: 1fr; }
+      .pub-top-nav { gap: 10px; }
+      .pub-top-nav a.submit { display: none; }
+    }
+    @media (max-width: 600px) {
+      .pub-nameplate { flex-direction: column; gap: 4px; }
+      .pub-title { font-size: clamp(28px, 8vw, 46px); }
+      .pub-tabs { overflow-x: auto; white-space: nowrap; }
+      .pub-tabs::-webkit-scrollbar { display: none; }
+      .shop-drop-wrap { display: none; }
     }
 
     /* ── SHOP DROPDOWN ── */
@@ -927,7 +932,7 @@
             <a class="sd-item" href="page-hoodie-detail.html?id=s3"><div><div class="sd-name">Cipher</div><div class="sd-tier">Tier V</div></div><div class="sd-price">$400</div></a>
           </div>
         </div>
-        <button class="nav-gear" onclick="openAdminModal()" title="Admin">⚙</button>
+        <button class="nav-gear" onclick="openAdminModal()" title="Admin">&#9881;</button>
       </nav>
     </div>
 

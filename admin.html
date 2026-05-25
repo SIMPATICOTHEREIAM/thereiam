@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>THEREIAM — Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg:#0f0d0b; --surface:#1a1612; --surface2:#222018;
-      --border:rgba(255,255,255,0.08); --ink:#f5f2eb;
-      --ink-mid:#a09890; --ink-dim:#5c554c;
-      --ember:#c8a97e; --red:#d4432a; --green:#5cb85c;
+    :root{
+      --bg:#f5f2eb; --surface:#edeae1; --surface2:#e5e1d7;
+      --border:rgba(26,22,18,.1); --border-s:rgba(26,22,18,.2);
+      --ink:#1a1612; --ink-mid:#5c554c; --ink-dim:#a09890;
+      --ember:#c8a97e; --ember-d:#a8895a;
+      --red:#b54a3a; --green:#5a7a52;
     }
     *{box-sizing:border-box;margin:0;padding:0;}
     @font-face{font-family:'Northpoint';src:url('North point.ttf') format('truetype');}
@@ -19,502 +19,770 @@
 
     /* LOGIN */
     #login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px;}
-    .login-logo{font-family:'Northpoint',monospace;font-size:38px;letter-spacing:0.1em;margin-bottom:6px;}
-    .login-sub{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.45em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:52px;}
-    .login-card{background:var(--surface);border:1px solid var(--border);padding:36px;width:100%;max-width:440px;}
-    .login-card label{display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;}
-    .login-card input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:13px 16px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:20px;}
-    .login-card input:focus{border-color:var(--ember);}
-    #login-error{margin-top:14px;font-family:'Space Mono',monospace;font-size:9px;color:var(--red);letter-spacing:0.15em;display:none;}
+    .login-logo{font-family:'Northpoint',monospace;font-size:42px;letter-spacing:.1em;margin-bottom:6px;}
+    .login-eye{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:52px;}
+    .login-card{background:var(--surface);border:1px solid var(--border-s);padding:36px;width:100%;max-width:440px;}
+    #login-err{margin-top:14px;font-family:'Space Mono',monospace;font-size:9px;color:var(--red);letter-spacing:.15em;display:none;}
+
+    /* INPUTS */
+    .f-label{display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:8px;margin-top:18px;}
+    .f-label:first-child{margin-top:0;}
+    input[type=text],input[type=password],input[type=date],textarea,select{width:100%;background:var(--bg);border:1px solid var(--border-s);color:var(--ink);padding:11px 14px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;resize:vertical;}
+    input:focus,textarea:focus{border-color:var(--ember-d);}
+    textarea{min-height:160px;line-height:1.65;}
 
     /* BUTTONS */
-    .btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border:none;padding:12px 24px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;cursor:pointer;transition:opacity .2s;text-decoration:none;}
-    .btn:hover{opacity:.82;} .btn:disabled{opacity:.35;cursor:not-allowed;}
-    .btn-ghost{background:transparent;color:var(--ink-mid);border:1px solid var(--border);}
-    .btn-danger{background:transparent;color:var(--red);border:1px solid rgba(212,67,42,.3);}
-    .btn-ember{background:var(--ember);color:var(--bg);}
-    .btn-sm{padding:7px 14px;font-size:8px;}
+    .btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border:none;padding:11px 22px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;text-decoration:none;transition:opacity .2s;}
+    .btn:hover{opacity:.78;} .btn:disabled{opacity:.35;cursor:not-allowed;}
+    .btn-ghost{background:transparent;color:var(--ink-mid);border:1px solid var(--border-s);}
+    .btn-ghost:hover{color:var(--ink);}
+    .btn-danger{background:transparent;color:var(--red);border:1px solid rgba(181,74,58,.25);}
+    .btn-amber{background:var(--ember);color:var(--ink);}
+    .btn-sm{padding:7px 13px;font-size:7px;}
 
     /* SHELL */
     #admin-screen{display:none;}
-    .admin-header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:100;}
-    .admin-logo{font-family:'Northpoint',monospace;font-size:22px;letter-spacing:0.1em;}
-    .header-right{display:flex;align-items:center;gap:12px;}
-    .site-pill{display:flex;align-items:center;gap:7px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--ink-mid);text-transform:uppercase;}
-    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);}
-    .dot.spin{background:var(--ember);animation:pulse 1s infinite;}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .adm-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border-s);position:sticky;top:0;background:var(--bg);z-index:100;}
+    .adm-logo{font-family:'Northpoint',monospace;font-size:22px;letter-spacing:.1em;}
+    .hdr-r{display:flex;align-items:center;gap:10px;}
+    .s-pill{display:flex;align-items:center;gap:7px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mid);}
+    .s-dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+    .s-dot.busy{background:var(--ember);animation:blink 1s infinite;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
     /* TABS */
-    .tab-nav{display:flex;border-bottom:1px solid var(--border);padding:0 28px;}
-    .tab-btn{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--ink-dim);background:none;border:none;border-bottom:2px solid transparent;padding:15px 16px 12px;cursor:pointer;transition:color .2s;}
-    .tab-btn:hover{color:var(--ink-mid);} .tab-btn.active{color:var(--ink);border-bottom-color:var(--ember);}
-    .tab-panel{display:none;padding:28px;max-width:1100px;} .tab-panel.active{display:block;}
+    .tab-nav{display:flex;border-bottom:1px solid var(--border-s);padding:0 32px;overflow-x:auto;}
+    .tab-btn{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-dim);background:none;border:none;border-bottom:2px solid transparent;padding:14px 15px 11px;cursor:pointer;white-space:nowrap;transition:color .2s;}
+    .tab-btn:hover{color:var(--ink-mid);} .tab-btn.active{color:var(--ink);border-bottom-color:var(--ink);}
+    .tab-panel{display:none;padding:32px;max-width:1080px;} .tab-panel.active{display:block;}
 
-    /* SECTION */
-    .sec-label{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:14px;}
-    .sec-label.mt{margin-top:32px;}
+    /* SECTION ANATOMY */
+    .sec-eye{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:5px;}
+    .sec-head{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;margin-bottom:6px;}
+    .sec-desc{font-size:13px;color:var(--ink-mid);line-height:1.65;margin-bottom:24px;max-width:540px;}
+    .sec-rule{border:none;border-top:1px solid var(--border-s);margin:30px 0;}
+    .sec-sub{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:12px;}
+    .sec-sub.mt{margin-top:28px;}
 
-    /* UPLOAD ZONE */
-    .drop-zone{border:1px dashed rgba(255,255,255,0.12);padding:28px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:20px;position:relative;}
-    .drop-zone:hover,.drop-zone.over{border-color:var(--ember);background:rgba(200,169,126,.05);}
-    .drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-    .dz-icon{font-size:26px;margin-bottom:8px;opacity:.35;}
-    .dz-title{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:4px;}
-    .dz-sub{font-size:11px;color:var(--ink-dim);}
+    /* DROP ZONE */
+    .dz{border:1px dashed var(--border-s);padding:26px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:18px;position:relative;}
+    .dz:hover,.dz.over{border-color:var(--ember-d);background:rgba(168,137,90,.06);}
+    .dz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+    .dz-lbl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:4px;}
+    .dz-sub{font-size:12px;color:var(--ink-dim);}
 
     /* FILE GRID */
-    .file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:12px;}
+    .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;margin-bottom:10px;}
     .fcard{background:var(--surface);border:1px solid var(--border);overflow:hidden;position:relative;}
-    .fcard-thumb{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--surface2);}
-    .fcard-audio{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--surface2);}
-    .fcard-name{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.08em;color:var(--ink-mid);padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .fcard-name.staged{color:var(--ember);}
-    .fcard-del{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.75);border:none;color:var(--red);width:22px;height:22px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;}
+    .fcard img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--surface2);}
+    .fcard-aud{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--surface2);font-family:'Space Mono',monospace;font-size:8px;color:var(--ink-dim);padding:8px;text-align:center;word-break:break-all;}
+    .fcard-nm{font-family:'Space Mono',monospace;font-size:8px;color:var(--ink-mid);padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .fcard-nm.new{color:var(--ember-d);}
+    .fcard-del{position:absolute;top:5px;right:5px;background:rgba(245,242,235,.9);border:1px solid var(--border-s);color:var(--red);width:22px;height:22px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;}
     .fcard:hover .fcard-del{opacity:1;}
 
+    /* CONTENT LIST */
+    .c-list{display:flex;flex-direction:column;gap:1px;margin-bottom:10px;}
+    .c-row{display:flex;align-items:flex-start;gap:14px;background:var(--surface);border:1px solid var(--border);padding:16px 20px;}
+    .c-body{flex:1;min-width:0;}
+    .c-title{font-family:'Playfair Display',serif;font-size:16px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .c-meta{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);}
+    .c-actions{display:flex;gap:6px;flex-shrink:0;align-items:flex-start;}
+
     /* PAGES LIST */
-    .pages-list{display:flex;flex-direction:column;gap:8px;}
-    .prow{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);padding:13px 18px;gap:10px;}
-    .prow-name{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;flex:1;}
-    .prow-name.staged{color:var(--ember);}
-    .prow-size{font-family:'Space Mono',monospace;font-size:9px;color:var(--ink-dim);margin-right:8px;}
+    .p-list{display:flex;flex-direction:column;gap:1px;}
+    .p-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);padding:12px 20px;}
+    .p-name{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;flex:1;}
+    .p-name.new{color:var(--ember-d);}
+    .p-size{font-family:'Space Mono',monospace;font-size:8px;color:var(--ink-dim);}
 
-    /* DEPLOY BANNER */
-    #deploy-bar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--ember);padding:14px 28px;align-items:center;gap:14px;z-index:200;}
-    #deploy-bar.show{display:flex;}
-    .deploy-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;color:var(--ember);flex:1;}
+    /* MODAL */
+    .modal{display:none;position:fixed;inset:0;background:rgba(245,242,235,.93);z-index:500;align-items:center;justify-content:center;padding:20px;}
+    .modal.open{display:flex;}
+    .modal-box{background:var(--bg);border:1px solid var(--border-s);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:36px;}
+    .modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+    .modal-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;}
+    .modal-close{background:none;border:none;cursor:pointer;font-size:15px;color:var(--ink-dim);padding:4px 8px;}
+    .modal-close:hover{color:var(--ink);}
+    .modal-foot{display:flex;gap:10px;margin-top:22px;}
 
-    /* EMPTY */
-    .empty{text-align:center;padding:36px 20px;color:var(--ink-dim);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;}
+    /* DEPLOY BAR */
+    #dbar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--ink);padding:13px 32px;align-items:center;gap:12px;z-index:200;}
+    #dbar.on{display:flex;}
+    .dbar-lbl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;color:rgba(245,242,235,.65);flex:1;}
 
     /* TOAST */
-    #toast{display:none;position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border);padding:11px 20px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink);z-index:300;white-space:nowrap;}
+    #toast{display:none;position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;z-index:400;white-space:nowrap;}
 
-    .flex{display:flex;align-items:center;gap:10px;}
-    .spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--ember);border-radius:50%;animation:spin .7s linear infinite;}
+    /* MISC */
+    .empty{padding:32px;text-align:center;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);}
+    .spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(245,242,235,.25);border-top-color:var(--bg);border-radius:50%;animation:spin .7s linear infinite;}
     @keyframes spin{to{transform:rotate(360deg)}}
+    .row{display:flex;align-items:center;gap:10px;}
+    .mt{margin-top:28px;}
   </style>
 </head>
 <body>
 
-<!-- LOGIN SCREEN -->
+<!-- LOGIN -->
 <div id="login-screen">
   <div class="login-logo">THEREIAM</div>
-  <div class="login-sub">Admin Panel</div>
+  <div class="login-eye">Admin</div>
   <div class="login-card">
-    <label>Netlify Access Token</label>
-    <input type="password" id="token-input" placeholder="nfp_…" autocomplete="off"/>
-    <div class="flex">
-      <button class="btn" onclick="login()">Enter Admin →</button>
+    <label class="f-label">Netlify Access Token</label>
+    <input type="password" id="tok-in" placeholder="nfp_..." autocomplete="off"/>
+    <div class="row" style="margin-top:18px;">
+      <button class="btn" onclick="login()">Enter Admin</button>
     </div>
-    <div id="login-error">Invalid token — try again</div>
+    <div id="login-err">Invalid token — try again</div>
   </div>
 </div>
 
 <!-- ADMIN SHELL -->
 <div id="admin-screen">
-  <div class="admin-header">
-    <div class="admin-logo">THEREIAM</div>
-    <div class="header-right">
-      <div class="site-pill"><div class="dot" id="dot"></div><span id="status-txt">Live</span></div>
-      <a href="https://friendly-sunburst-a4c75d.netlify.app" target="_blank" class="btn btn-ghost btn-sm">View Site ↗</a>
+  <div class="adm-hdr">
+    <div class="adm-logo">THEREIAM</div>
+    <div class="hdr-r">
+      <div class="s-pill"><div class="s-dot" id="sdot"></div><span id="stxt">Live</span></div>
+      <a href="https://friendly-sunburst-a4c75d.netlify.app" target="_blank" class="btn btn-ghost btn-sm">View Site</a>
       <button class="btn btn-ghost btn-sm" onclick="logout()">Log Out</button>
     </div>
   </div>
 
   <div class="tab-nav">
-    <button class="tab-btn active" onclick="switchTab('images')">Images &amp; Logos</button>
-    <button class="tab-btn" onclick="switchTab('music')">Music</button>
-    <button class="tab-btn" onclick="switchTab('pages')">Pages</button>
-    <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+    <button class="tab-btn active" onclick="go('assets')">Assets</button>
+    <button class="tab-btn" onclick="go('poems')">Poems</button>
+    <button class="tab-btn" onclick="go('sightings')">Sightings</button>
+    <button class="tab-btn" onclick="go('music')">Music</button>
+    <button class="tab-btn" onclick="go('pages')">Pages</button>
+    <button class="tab-btn" onclick="go('settings')">Settings</button>
   </div>
 
-  <!-- IMAGES TAB -->
-  <div class="tab-panel active" id="tab-images">
-    <div class="sec-label">Brand Logos  (/logos)</div>
-    <div class="drop-zone" id="dz-logos"
-         ondragover="dzOver(event,'dz-logos')" ondragleave="dzLeave('dz-logos')" ondrop="dzDrop(event,'logos')">
-      <input type="file" accept="image/*" multiple onchange="fileInput(event,'logos')"/>
-      <div class="dz-icon">🖼</div>
-      <div class="dz-title">Drop logo files here or click to browse</div>
-      <div class="dz-sub">PNG, JPG, SVG — logo1.png and logo2.png used site-wide</div>
-    </div>
-    <div class="file-grid" id="grid-logos"></div>
+  <!-- ASSETS -->
+  <div class="tab-panel active" id="tab-assets">
+    <div class="sec-eye">Site Assets</div>
+    <div class="sec-head">Logos &amp; Photos</div>
+    <div class="sec-desc">Upload brand logos and hoodie photos. Staged files are pushed to Netlify on Deploy — they go live across every page. Use <strong>Select Folder</strong> to bulk-upload an entire folder at once.</div>
 
-    <div class="sec-label mt">Hoodie Photos  (/img)</div>
-    <div class="drop-zone" id="dz-img"
-         ondragover="dzOver(event,'dz-img')" ondragleave="dzLeave('dz-img')" ondrop="dzDrop(event,'img')">
-      <input type="file" accept="image/*" multiple onchange="fileInput(event,'img')"/>
-      <div class="dz-icon">📸</div>
-      <div class="dz-title">Drop hoodie photos here or click to browse</div>
-      <div class="dz-sub">JPG, PNG — used in gallery and detail pages</div>
+    <div class="sec-sub">Brand Logos — /logos</div>
+    <div class="dz" id="dz-logos" ondragover="dzO(event,'dz-logos')" ondragleave="dzL('dz-logos')" ondrop="dzD(event,'logos')">
+      <input type="file" accept="image/*" multiple onchange="fInp(event,'logos')" id="inp-logos"/>
+      <div class="dz-lbl">Drop logo files or click to browse</div>
+      <div class="dz-sub">logo1.png = header mark site-wide &nbsp;·&nbsp; logo2.png = smiley accent</div>
     </div>
-    <div class="file-grid" id="grid-img"></div>
+    <button class="btn-sm" style="margin-top:8px" onclick="document.getElementById('inp-logos-folder').click()">Select logos/ Folder</button>
+    <input type="file" id="inp-logos-folder" webkitdirectory multiple accept="image/*" style="display:none" onchange="fInpFolder(event,'logos')"/>
+    <div class="fgrid" id="grid-logos"></div>
+
+    <hr class="sec-rule">
+
+    <div class="sec-sub">Hoodie Photos — /img</div>
+    <div class="dz" id="dz-img" ondragover="dzO(event,'dz-img')" ondragleave="dzL('dz-img')" ondrop="dzD(event,'img')">
+      <input type="file" accept="image/*" multiple onchange="fInp(event,'img')" id="inp-img"/>
+      <div class="dz-lbl">Drop hoodie photos or click to browse</div>
+      <div class="dz-sub">Name as hoodie-001IMG_xxxx.jpg to match the detail page references</div>
+    </div>
+    <button class="btn-sm" style="margin-top:8px" onclick="document.getElementById('inp-img-folder').click()">Select img/ Folder</button>
+    <input type="file" id="inp-img-folder" webkitdirectory multiple accept="image/*" style="display:none" onchange="fInpFolder(event,'img')"/>
+    <div class="fgrid" id="grid-img"></div>
   </div>
 
-  <!-- MUSIC TAB -->
+  <!-- POEMS -->
+  <div class="tab-panel" id="tab-poems">
+    <div class="sec-eye">Written Work</div>
+    <div class="sec-head">Poems</div>
+    <div class="sec-desc">Add poems and written pieces. Each entry saves to the cloud and publishes to the Archive automatically. Edit or delete any time.</div>
+    <button class="btn" onclick="openPoem(null)">New Poem</button>
+    <hr class="sec-rule">
+    <div class="c-list" id="list-poems"></div>
+  </div>
+
+  <!-- SIGHTINGS -->
+  <div class="tab-panel" id="tab-sightings">
+    <div class="sec-eye">In the Wild</div>
+    <div class="sec-head">Sightings</div>
+    <div class="sec-desc">Document THEREIAM in the world — clothing spotted, logos, tags, graffiti. Each sighting goes to the Archive. The photo deploys to Netlify; the caption and location save to the cloud instantly.</div>
+    <button class="btn" onclick="openSighting(null)">New Sighting</button>
+    <hr class="sec-rule">
+    <div class="fgrid" id="grid-sightings"></div>
+  </div>
+
+  <!-- MUSIC -->
   <div class="tab-panel" id="tab-music">
-    <div class="sec-label">Music Files  (/music)</div>
-    <div class="drop-zone" id="dz-music"
-         ondragover="dzOver(event,'dz-music')" ondragleave="dzLeave('dz-music')" ondrop="dzDrop(event,'music')">
-      <input type="file" accept="audio/*" multiple onchange="fileInput(event,'music')"/>
-      <div class="dz-icon">🎵</div>
-      <div class="dz-title">Drop MP3s or audio files here</div>
-      <div class="dz-sub">Streams from Netlify — no Firebase needed for music</div>
+    <div class="sec-eye">Audio</div>
+    <div class="sec-head">Music</div>
+    <div class="sec-desc">Upload tracks. Files deploy to /music/ on the site. Title and metadata save to the cloud and appear in the Archive and brand page player.</div>
+    <div class="dz" id="dz-music" ondragover="dzO(event,'dz-music')" ondragleave="dzL('dz-music')" ondrop="dzD(event,'music')">
+      <input type="file" accept="audio/*" multiple onchange="fInp(event,'music')"/>
+      <div class="dz-lbl">Drop audio files or click to browse</div>
+      <div class="dz-sub">MP3 or WAV — deploy to publish</div>
     </div>
-    <div class="file-grid" id="grid-music"></div>
+    <div class="c-list" id="list-music"></div>
   </div>
 
-  <!-- PAGES TAB -->
+  <!-- PAGES -->
   <div class="tab-panel" id="tab-pages">
-    <div class="sec-label">HTML Pages &amp; Scripts</div>
-    <div class="drop-zone" id="dz-pages"
-         ondragover="dzOver(event,'dz-pages')" ondragleave="dzLeave('dz-pages')" ondrop="dzDrop(event,'')">
-      <input type="file" accept=".html,.css,.js,.ttf" multiple onchange="fileInput(event,'')"/>
-      <div class="dz-icon">📄</div>
-      <div class="dz-title">Drop updated HTML, CSS, or JS files here</div>
-      <div class="dz-sub">Matches by filename — replaces the existing version</div>
+    <div class="sec-eye">HTML Files</div>
+    <div class="sec-head">Pages</div>
+    <div class="sec-desc">Replace any page or script by dropping an updated file. Matched by filename. All current live pages are listed below — view, update, or remove.</div>
+    <div class="dz" id="dz-pages" ondragover="dzO(event,'dz-pages')" ondragleave="dzL('dz-pages')" ondrop="dzD(event,'')">
+      <input type="file" accept=".html,.css,.js,.ttf" multiple onchange="fInp(event,'')"/>
+      <div class="dz-lbl">Drop updated HTML, CSS, or JS files</div>
+      <div class="dz-sub">Replaces existing files by name on deploy</div>
     </div>
-    <div class="pages-list" id="list-pages"></div>
+    <div class="p-list" id="list-pages"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="sec-eye">Admin</div>
+    <div class="sec-head">Settings</div>
+
+    <div class="sec-sub mt">Site Password</div>
+    <div class="sec-desc">Required to open admin from the gear icon on any page. Default is THEREIAM.</div>
+    <div style="max-width:360px;">
+      <label class="f-label">Current Password</label>
+      <input type="password" id="pw-c" placeholder="Current password"/>
+      <label class="f-label">New Password</label>
+      <input type="password" id="pw-n" placeholder="New password"/>
+      <label class="f-label">Confirm</label>
+      <input type="password" id="pw-k" placeholder="Confirm new password"/>
+      <div id="pw-msg" style="font-family:'Space Mono',monospace;font-size:9px;height:16px;margin:12px 0;"></div>
+      <button class="btn" onclick="chPw()">Update Password</button>
+    </div>
+
+    <hr class="sec-rule">
+
+    <div class="sec-sub">Netlify Token</div>
+    <div class="sec-desc">Saved in this browser. Only re-enter if you switch browsers or generate a new one.</div>
+    <div style="max-width:360px;">
+      <label class="f-label">Replace Token</label>
+      <input type="password" id="tok-new" placeholder="nfp_..."/>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn" onclick="saveTok()">Save Token</button>
+        <button class="btn btn-ghost" onclick="rebuildCache()">Rebuild File Cache</button>
+      </div>
+    </div>
   </div>
 </div>
 
-
-  <!-- SETTINGS TAB -->
-  <div class="tab-panel" id="tab-settings">
-    <div class="sec-label">Site Password</div>
-    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:20px;line-height:1.6;">
-      This is the password visitors must enter when they click the ⚙ gear icon on your site to reach the admin.
-      It defaults to <span style="font-family:'Space Mono',monospace;color:var(--ember);">THEREIAM</span>.
-    </p>
-    <div style="max-width:380px;">
-      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Current Password</label>
-      <input type="password" id="pw-current" placeholder="Current password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:14px;"/>
-      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">New Password</label>
-      <input type="password" id="pw-new" placeholder="New password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:14px;"/>
-      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Confirm New Password</label>
-      <input type="password" id="pw-confirm" placeholder="Confirm password" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:20px;"/>
-      <div id="pw-msg" style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;height:16px;margin-bottom:14px;"></div>
-      <button class="btn" onclick="changePassword()">Update Password →</button>
+<!-- POEM MODAL -->
+<div class="modal" id="m-poem">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-title" id="poem-m-title">New Poem</div>
+      <button class="modal-close" onclick="closePoem()">Close</button>
     </div>
-
-    <div class="sec-label mt" style="margin-top:40px;">Netlify API Token</div>
-    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:20px;line-height:1.6;">
-      Your token is saved in this browser. You only ever need to re-enter it if you log out or switch browsers.
-    </p>
-    <div style="max-width:380px;">
-      <label style="display:block;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mid);margin-bottom:10px;">Replace Token</label>
-      <input type="password" id="new-token" placeholder="nfp_…" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--ink);padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;outline:none;margin-bottom:16px;"/>
-      <button class="btn btn-ghost" onclick="updateToken()">Save New Token →</button>
+    <input type="hidden" id="poem-id"/>
+    <label class="f-label">Title</label>
+    <input type="text" id="poem-title" placeholder="Untitled"/>
+    <label class="f-label">Date</label>
+    <input type="date" id="poem-date"/>
+    <label class="f-label">Body</label>
+    <textarea id="poem-body" placeholder="Write the poem here..."></textarea>
+    <div class="modal-foot">
+      <button class="btn" onclick="savePoem()">Save to Archive</button>
+      <button class="btn btn-ghost" onclick="closePoem()">Cancel</button>
     </div>
   </div>
+</div>
+
+<!-- SIGHTING MODAL -->
+<div class="modal" id="m-sight">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-title" id="sight-m-title">New Sighting</div>
+      <button class="modal-close" onclick="closeSight()">Close</button>
+    </div>
+    <input type="hidden" id="sight-id"/>
+    <label class="f-label">Photo</label>
+    <div class="dz" id="dz-si" ondragover="dzO(event,'dz-si')" ondragleave="dzL('dz-si')" ondrop="siDrop(event)">
+      <input type="file" accept="image/*" id="si-file" onchange="siFile(event)"/>
+      <div class="dz-lbl" id="si-dz-lbl">Drop photo or click to browse</div>
+      <div class="dz-sub" id="si-dz-sub">JPG, PNG</div>
+    </div>
+    <label class="f-label">Caption</label>
+    <input type="text" id="sight-cap" placeholder="What and where you saw it..."/>
+    <label class="f-label">Location (optional)</label>
+    <input type="text" id="sight-loc" placeholder="City, neighborhood..."/>
+    <label class="f-label">Date</label>
+    <input type="date" id="sight-date"/>
+    <div class="modal-foot">
+      <button class="btn" onclick="saveSight()">Save to Archive</button>
+      <button class="btn btn-ghost" onclick="closeSight()">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- DEPLOY BAR -->
-<div id="deploy-bar">
-  <div class="deploy-label" id="deploy-label">0 changes staged</div>
-  <button class="btn btn-ghost btn-sm" onclick="discardAll()">Discard</button>
-  <button class="btn btn-ember" onclick="deployNow()" id="deploy-btn">Deploy Live →</button>
+<div id="dbar">
+  <div class="dbar-lbl" id="dbar-lbl">Files staged — ready to deploy</div>
+  <button class="btn btn-ghost" onclick="discardAll()" style="border-color:rgba(245,242,235,.2);color:rgba(245,242,235,.5);">Discard</button>
+  <button class="btn btn-amber" onclick="deployNow()" id="dep-btn">Deploy Live</button>
 </div>
 
-<!-- TOAST -->
 <div id="toast"></div>
 
 <script>
-const SITE = 'b1467ceb-cb1a-470c-8b3e-82eed63a4d7c';
-const BASE = 'https://api.netlify.com/api/v1';
-const LIVE = 'https://friendly-sunburst-a4c75d.netlify.app';
+const SITE    = 'b1467ceb-cb1a-470c-8b3e-82eed63a4d7c';
+const NAPI    = 'https://api.netlify.com/api/v1';
+const LIVE    = 'https://friendly-sunburst-a4c75d.netlify.app';
+const FB      = 'https://thereiam-d3127-default-rtdb.firebaseio.com';
 
-let token = '';
-let liveFiles = {};   // path -> { sha, size }
-let staged = {};      // path -> { blob, objUrl, name } or { del: true }
+const KNOWN = [
+  '/index.html','/landing-preview.html','/page-hoodies.html',
+  '/page-archive.html','/page-brand.html','/page-mystery.html',
+  '/page-hoodie-detail.html','/admin.html',
+  '/thereiam-firebase.js','/thereiam-content.js','/thereiam-media-db.js',
+  '/thereiam-player.js','/thereiam-player.css','/thereiam-submit.js',
+  '/thereiam-ui.css','/North point.ttf'
+];
 
-// ────── UTILS ──────────────────────────────────────
-async function sha1(buf) {
-  const h = await crypto.subtle.digest('SHA-1', buf);
+let token    = '';
+let staged   = {};
+let manifest = null;
+let poems    = {};
+let sights   = {};
+let music    = {};
+let siBlob   = null, siObjUrl = null;
+
+// ── UTILS ──
+async function sha1(buf){
+  const h=await crypto.subtle.digest('SHA-1',buf);
   return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-function fmtSize(b) {
-  if (!b) return '—';
-  if (b < 1024) return b+'B';
-  if (b < 1048576) return (b/1024).toFixed(1)+'KB';
-  return (b/1048576).toFixed(1)+'MB';
+function fmtSz(b){if(!b)return'';if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+function fmtDt(s){if(!s)return'';return new Date(s).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+
+function toast(msg,dur=3500){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',dur);}
+function setSt(txt,busy=false){document.getElementById('stxt').textContent=txt;document.getElementById('sdot').className='s-dot'+(busy?' busy':'');}
+
+// ── NETLIFY ──
+async function nFetch(path,method='GET',body=null){
+  const o={method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
+  if(body)o.body=JSON.stringify(body);
+  const r=await fetch(NAPI+path,o);return r.json();
 }
-async function api(path, method='GET', body=null) {
-  const opts = { method, headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } };
-  if (body) opts.body = JSON.stringify(body);
-  const r = await fetch(BASE+path, opts);
-  return r.json();
-}
-async function apiPut(deployId, path, buf) {
-  const clean = path.startsWith('/') ? path : '/'+path;
-  return fetch(`${BASE}/deploys/${deployId}/files${clean}`, {
-    method:'PUT',
-    headers:{ 'Authorization':`Bearer ${token}`, 'Content-Type':'application/octet-stream' },
-    body: buf
-  });
-}
-function toast(msg, dur=3500) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.style.display = 'block';
-  clearTimeout(t._to);
-  t._to = setTimeout(() => t.style.display='none', dur);
-}
-function setStatus(txt, spinning=false) {
-  document.getElementById('status-txt').textContent = txt;
-  document.getElementById('dot').className = 'dot'+(spinning?' spin':'');
+async function nPut(depId,path,buf){
+  const p=path.startsWith('/')?path:'/'+path;
+  return fetch(NAPI+'/deploys/'+depId+'/files'+p,{method:'PUT',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/octet-stream'},body:buf});
 }
 
-// ────── AUTH ───────────────────────────────────────
-async function login() {
-  const t = document.getElementById('token-input').value.trim();
-  if (!t) return;
-  try {
-    const r = await fetch(`${BASE}/sites/${SITE}`, { headers:{'Authorization':`Bearer ${t}`} });
-    if (!r.ok) throw 0;
-    token = t;
-    localStorage.setItem('tr_tok', token);
-    document.getElementById('login-error').style.display = 'none';
-    bootAdmin();
-  } catch(e) {
-    document.getElementById('login-error').style.display = 'block';
-  }
+// ── FIREBASE ──
+async function fbGet(p){const r=await fetch(FB+p+'.json');return r.json();}
+async function fbPush(p,d){const r=await fetch(FB+p+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});return r.json();}
+async function fbSet(p,d){return fetch(FB+p+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+async function fbDel(p){return fetch(FB+p+'.json',{method:'DELETE'});}
+
+// ── AUTH ──
+async function login(){
+  const t=document.getElementById('tok-in').value.trim();if(!t)return;
+  const r=await fetch(NAPI+'/sites/'+SITE,{headers:{'Authorization':'Bearer '+t}});
+  if(!r.ok){document.getElementById('login-err').style.display='block';return;}
+  token=t;localStorage.setItem('tr_tok',t);
+  document.getElementById('login-err').style.display='none';
+  bootAdmin();
 }
-function logout() {
-  localStorage.removeItem('tr_tok');
-  token=''; liveFiles={}; staged={};
+function logout(){
+  localStorage.removeItem('tr_tok');token='';staged={};manifest=null;
   document.getElementById('admin-screen').style.display='none';
   document.getElementById('login-screen').style.display='flex';
-  document.getElementById('token-input').value='';
+  document.getElementById('tok-in').value='';
 }
 
-// ────── BOOT ───────────────────────────────────────
-async function bootAdmin() {
+// ── BOOT ──
+async function bootAdmin(){
   document.getElementById('login-screen').style.display='none';
   document.getElementById('admin-screen').style.display='block';
-  setStatus('Loading…', true);
-  await fetchFiles();
-  setStatus('Live');
-}
-async function fetchFiles() {
-  const deploys = await api(`/sites/${SITE}/deploys?per_page=1`);
-  if (!deploys||!deploys[0]) return;
-  const files = await api(`/deploys/${deploys[0].id}/files`);
-  liveFiles = {};
-  for (const f of (files||[])) liveFiles[f.path] = { sha:f.sha, size:f.size };
+  setSt('Loading',true);
+  await Promise.all([loadManifest(),loadFB()]);
   renderAll();
+  setSt('Live');
 }
 
-// ────── RENDER ─────────────────────────────────────
-function mergedFiles() {
-  const m = {...liveFiles};
-  for (const [p,s] of Object.entries(staged)) {
-    if (s.del) delete m[p];
-    else m[p] = { sha:'staged', size:s.blob.size, _obj:s.objUrl, _staged:true };
-  }
-  return m;
+// ── MANIFEST ──
+async function loadManifest(){
+  const c=localStorage.getItem('tr_manifest');
+  if(c){manifest=JSON.parse(c);return;}
+  await rebuildCache();
 }
-function renderAll() {
-  renderGrid('logos','/logos',false);
-  renderGrid('img','/img',false);
-  renderGrid('music','/music',true);
+async function rebuildCache(){
+  setSt('Building cache',true);
+  manifest={};
+  await Promise.all(KNOWN.map(async p=>{
+    try{
+      const r=await fetch(LIVE+p+'?v='+Date.now());
+      if(r.ok){const buf=await r.arrayBuffer();manifest[p]=await sha1(buf);}
+    }catch(e){}
+  }));
+  localStorage.setItem('tr_manifest',JSON.stringify(manifest));
+  setSt('Live',false);
+  toast('File cache rebuilt');
   renderPages();
 }
-function renderGrid(id, prefix, audio) {
-  const g = document.getElementById('grid-'+id);
-  g.innerHTML = '';
-  const files = Object.entries(mergedFiles()).filter(([p])=>p.startsWith(prefix+'/')).sort((a,b)=>a[0].localeCompare(b[0]));
-  if (!files.length) { g.innerHTML=`<div class="empty">No files yet — drop some above</div>`; return; }
-  for (const [path,info] of files) {
-    const name = path.split('/').pop();
-    const card = document.createElement('div'); card.className='fcard';
-    if (audio) {
-      const d=document.createElement('div'); d.className='fcard-audio'; d.textContent='🎵'; card.appendChild(d);
-    } else {
-      const img=document.createElement('img'); img.className='fcard-thumb';
-      img.src = info._obj || LIVE+path;
-      img.alt=name; img.onerror=()=>{img.style.opacity='.15';};
-      card.appendChild(img);
-    }
-    const nm=document.createElement('div'); nm.className='fcard-name'+(info._staged?' staged':''); nm.textContent=name; card.appendChild(nm);
-    const del=document.createElement('button'); del.className='fcard-del'; del.textContent='✕'; del.title='Remove';
-    del.onclick=()=>stageDelete(path); card.appendChild(del);
-    g.appendChild(card);
+
+// ── FIREBASE LOAD ──
+async function loadFB(){
+  const[p,s,m]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music')]);
+  poems=p||{};sights=s||{};music=m||{};
+}
+
+// ── RENDER ALL ──
+function renderAll(){
+  renderGrid('logos','/logos');
+  renderGrid('img','/img');
+  renderPoems();
+  renderSights();
+  renderMusic();
+  renderPages();
+}
+
+// ── GRID (logos, img) ──
+function renderGrid(id,prefix){
+  const el=document.getElementById('grid-'+id);
+  el.innerHTML='';
+  const files={};
+  if(manifest)for(const[p,sha]of Object.entries(manifest))if(p.startsWith(prefix+'/'))files[p]={sha};
+  for(const[p,s]of Object.entries(staged)){
+    if(!p.startsWith(prefix+'/'))continue;
+    if(s.del)delete files[p];
+    else files[p]={_new:true,_url:s.objUrl,_nm:s.name};
+  }
+  const entries=Object.entries(files).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!entries.length){el.innerHTML='<div class="empty">No files — drop some above</div>';return;}
+  for(const[path,info]of entries){
+    const name=path.split('/').pop();
+    const card=document.createElement('div');card.className='fcard';
+    const img=document.createElement('img');
+    img.src=info._url||(LIVE+path);img.alt=name;img.onerror=()=>{img.style.opacity='.15';};
+    card.appendChild(img);
+    const nm=document.createElement('div');nm.className='fcard-nm'+(info._new?' new':'');nm.textContent=name;card.appendChild(nm);
+    const del=document.createElement('button');del.className='fcard-del';del.textContent='x';del.onclick=()=>stDel(path);card.appendChild(del);
+    el.appendChild(card);
   }
 }
-function renderPages() {
-  const list = document.getElementById('list-pages');
-  list.innerHTML='';
-  const files = Object.entries(mergedFiles())
-    .filter(([p])=>p.endsWith('.html')||p.endsWith('.css')||p.endsWith('.js')||p.endsWith('.ttf'))
-    .sort((a,b)=>a[0].localeCompare(b[0]));
-  if (!files.length) { list.innerHTML='<div class="empty">No pages found</div>'; return; }
-  for (const [path,info] of files) {
-    const name=path.replace(/^\//,'');
-    const row=document.createElement('div'); row.className='prow';
-    const nm=document.createElement('div'); nm.className='prow-name'+(info._staged?' staged':''); nm.textContent=name; row.appendChild(nm);
-    const sz=document.createElement('div'); sz.className='prow-size'; sz.textContent=fmtSize(info.size); row.appendChild(sz);
-    const view=document.createElement('a'); view.className='btn btn-ghost btn-sm'; view.textContent='View ↗';
-    view.href=LIVE+path; view.target='_blank'; view.style.textDecoration='none'; row.appendChild(view);
-    const del=document.createElement('button'); del.className='btn btn-danger btn-sm'; del.textContent='✕ Remove';
-    del.onclick=()=>stageDelete(path); row.appendChild(del);
-    list.appendChild(row);
+
+// ── SIGHTINGS GRID ──
+function renderSights(){
+  const el=document.getElementById('grid-sightings');
+  el.innerHTML='';
+  const entries=Object.entries(sights).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  if(!entries.length){el.innerHTML='<div class="empty">No sightings yet</div>';return;}
+  for(const[id,s]of entries){
+    const card=document.createElement('div');card.className='fcard';
+    const img=document.createElement('img');
+    img.src=s.url||(LIVE+'/sightings/'+(s.filename||''));
+    img.alt=s.caption||'';img.onerror=()=>{img.style.opacity='.15';};
+    card.appendChild(img);
+    const nm=document.createElement('div');nm.className='fcard-nm';nm.textContent=s.caption||s.filename||'';nm.title=(s.location?s.location+' — ':'')+fmtDt(s.date);card.appendChild(nm);
+    const del=document.createElement('button');del.className='fcard-del';del.textContent='x';del.onclick=()=>delSight(id);card.appendChild(del);
+    el.appendChild(card);
   }
 }
 
-// ────── STAGING ────────────────────────────────────
-function stageFiles(files, folder) {
-  for (const f of files) {
-    const path = folder ? `/${folder}/${f.name}` : `/${f.name}`;
-    const old = staged[path];
-    if (old && old.objUrl) URL.revokeObjectURL(old.objUrl);
-    staged[path] = { blob:f, objUrl:URL.createObjectURL(f), name:f.name };
+// ── POEMS LIST ──
+function renderPoems(){
+  const el=document.getElementById('list-poems');el.innerHTML='';
+  const entries=Object.entries(poems).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  if(!entries.length){el.innerHTML='<div class="empty">No poems yet — write the first one</div>';return;}
+  for(const[id,p]of entries){
+    const row=document.createElement('div');row.className='c-row';
+    const body=document.createElement('div');body.className='c-body';
+    const title=document.createElement('div');title.className='c-title';title.textContent=p.title||'Untitled';body.appendChild(title);
+    const meta=document.createElement('div');meta.className='c-meta';
+    meta.textContent=fmtDt(p.date)+(p.body?' — '+p.body.slice(0,60)+(p.body.length>60?'...':''):'');
+    body.appendChild(meta);
+    const acts=document.createElement('div');acts.className='c-actions';
+    const eBtn=document.createElement('button');eBtn.className='btn btn-ghost btn-sm';eBtn.textContent='Edit';eBtn.onclick=()=>openPoem(id);acts.appendChild(eBtn);
+    const dBtn=document.createElement('button');dBtn.className='btn btn-danger btn-sm';dBtn.textContent='Delete';dBtn.onclick=()=>delPoem(id);acts.appendChild(dBtn);
+    row.appendChild(body);row.appendChild(acts);el.appendChild(row);
   }
-  updateBar(); renderAll();
-}
-function stageDelete(path) {
-  const s = staged[path];
-  if (s && !s.del) { URL.revokeObjectURL(s.objUrl); delete staged[path]; }
-  else staged[path] = { del:true };
-  updateBar(); renderAll();
-}
-function discardAll() {
-  for (const s of Object.values(staged)) if (s.objUrl) URL.revokeObjectURL(s.objUrl);
-  staged={}; updateBar(); renderAll();
-}
-function updateBar() {
-  const n = Object.keys(staged).length;
-  const bar = document.getElementById('deploy-bar');
-  bar.className = n ? 'show' : '';
-  document.getElementById('deploy-label').textContent = `${n} change${n!==1?'s':''} staged — ready to deploy`;
 }
 
-// ────── DEPLOY ─────────────────────────────────────
-async function deployNow() {
-  const changes = Object.keys(staged);
-  if (!changes.length) return;
-  const btn = document.getElementById('deploy-btn');
-  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Deploying…';
-  setStatus('Deploying…', true);
+// ── MUSIC LIST ──
+function renderMusic(){
+  const el=document.getElementById('list-music');el.innerHTML='';
+  const fbE=Object.entries(music).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const stE=Object.entries(staged).filter(([p])=>p.startsWith('/music/'));
+  if(!fbE.length&&!stE.length){el.innerHTML='<div class="empty">No tracks yet — drop files above</div>';return;}
+  for(const[path,s]of stE){
+    const row=document.createElement('div');row.className='c-row';
+    const body=document.createElement('div');body.className='c-body';
+    const title=document.createElement('div');title.className='c-title';title.style.color='var(--ember-d)';title.textContent=s.name;body.appendChild(title);
+    const meta=document.createElement('div');meta.className='c-meta';meta.textContent='Staged — deploy to publish';body.appendChild(meta);
+    const acts=document.createElement('div');acts.className='c-actions';
+    const rm=document.createElement('button');rm.className='btn btn-ghost btn-sm';rm.textContent='Remove';rm.onclick=()=>stDel(path);acts.appendChild(rm);
+    row.appendChild(body);row.appendChild(acts);el.appendChild(row);
+  }
+  for(const[id,m]of fbE){
+    const row=document.createElement('div');row.className='c-row';
+    const body=document.createElement('div');body.className='c-body';
+    const title=document.createElement('div');title.className='c-title';title.textContent=m.title||m.filename||'Untitled';body.appendChild(title);
+    const meta=document.createElement('div');meta.className='c-meta';meta.textContent=fmtDt(m.date);body.appendChild(meta);
+    const acts=document.createElement('div');acts.className='c-actions';
+    const dBtn=document.createElement('button');dBtn.className='btn btn-danger btn-sm';dBtn.textContent='Delete';dBtn.onclick=()=>delMusic(id);acts.appendChild(dBtn);
+    row.appendChild(body);row.appendChild(acts);el.appendChild(row);
+  }
+}
 
-  try {
-    // Build manifest
-    const manifest = {};
-    const uploads = {}; // sha -> { buf, path }
+// ── PAGES LIST ──
+function renderPages(){
+  const el=document.getElementById('list-pages');el.innerHTML='';
+  const files={};
+  if(manifest)for(const[p,sha]of Object.entries(manifest)){
+    if(!p.startsWith('/logos/')&&!p.startsWith('/img/')&&!p.startsWith('/sightings/')&&!p.startsWith('/music/'))
+      files[p]={sha};
+  }
+  for(const[p,s]of Object.entries(staged)){
+    if(p.startsWith('/logos/')||p.startsWith('/img/')||p.startsWith('/sightings/')||p.startsWith('/music/'))continue;
+    if(s.del)delete files[p];else files[p]={_new:true,size:s.blob?.size};
+  }
+  const entries=Object.entries(files).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!entries.length){el.innerHTML='<div class="empty">No pages cached — click Rebuild File Cache in Settings</div>';return;}
+  for(const[path,info]of entries){
+    const row=document.createElement('div');row.className='p-row';
+    const nm=document.createElement('div');nm.className='p-name'+(info._new?' new':'');nm.textContent=path.replace(/^\//,'');row.appendChild(nm);
+    const sz=document.createElement('div');sz.className='p-size';sz.textContent=fmtSz(info.size);row.appendChild(sz);
+    const view=document.createElement('a');view.className='btn btn-ghost btn-sm';view.textContent='View';view.href=LIVE+path;view.target='_blank';view.style.textDecoration='none';row.appendChild(view);
+    const del=document.createElement('button');del.className='btn btn-danger btn-sm';del.textContent='Remove';del.onclick=()=>stDel(path);row.appendChild(del);
+    el.appendChild(row);
+  }
+}
 
-    for (const [p,info] of Object.entries(liveFiles)) {
-      if (!staged[p]?.del) manifest[p] = info.sha;
+// ── STAGING ──
+function stFile(files,folder){
+  for(const f of files){
+    const path=folder?'/'+folder+'/'+f.name:'/'+f.name;
+    const old=staged[path];if(old?.objUrl)URL.revokeObjectURL(old.objUrl);
+    staged[path]={blob:f,objUrl:URL.createObjectURL(f),name:f.name};
+  }
+  updBar();renderAll();
+}
+function stDel(path){
+  const s=staged[path];
+  if(s&&!s.del){if(s.objUrl)URL.revokeObjectURL(s.objUrl);delete staged[path];}
+  else staged[path]={del:true};
+  updBar();renderAll();
+}
+function discardAll(){
+  for(const s of Object.values(staged))if(s.objUrl)URL.revokeObjectURL(s.objUrl);
+  staged={};updBar();renderAll();
+}
+function updBar(){
+  const n=Object.keys(staged).length;
+  document.getElementById('dbar').className=n?'on':'';
+  document.getElementById('dbar-lbl').textContent=n+' file'+(n!==1?'s':'')+' staged — click Deploy Live to push to Netlify';
+}
+
+// ── DEPLOY ──
+async function deployNow(){
+  if(!Object.keys(staged).length)return;
+  const btn=document.getElementById('dep-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Deploying';
+  setSt('Deploying',true);
+  try{
+    const m={...manifest};
+    const uploads={};
+    for(const[path,s]of Object.entries(staged)){
+      if(s.del){delete m[path];continue;}
+      const buf=await s.blob.arrayBuffer();
+      const hash=await sha1(buf);
+      m[path]=hash;uploads[hash]={buf,path};
     }
-    for (const [p,s] of Object.entries(staged)) {
-      if (!s.del) {
-        const buf = await s.blob.arrayBuffer();
-        const hash = await sha1(buf);
-        manifest[p] = hash;
-        uploads[hash] = { buf, path:p };
-      }
+    const deploy=await nFetch('/sites/'+SITE+'/deploys','POST',{files:m,async:false});
+    if(!deploy.id)throw new Error('Deploy creation failed — check your token');
+    const req=new Set(deploy.required||[]);
+    let done=0,total=Object.keys(uploads).length;
+    for(const[hash,{buf,path}]of Object.entries(uploads)){
+      if(req.has(hash)){setSt('Uploading '+(++done)+'/'+total,true);await nPut(deploy.id,path,buf);req.delete(hash);}
     }
-
-    // Create deploy
-    const deploy = await api(`/sites/${SITE}/deploys`, 'POST', { files:manifest, async:false });
-    if (!deploy.id) throw new Error('Deploy creation failed');
-
-    // Upload required
-    const req = new Set(deploy.required || []);
-    let done=0, total=Object.keys(uploads).length;
-    for (const [hash,{buf,path}] of Object.entries(uploads)) {
-      if (req.has(hash)) {
-        setStatus(`Uploading ${++done}/${total}…`, true);
-        await apiPut(deploy.id, path, buf);
-      }
+    if(req.size>0){
+      const s2p={};for(const[p,s]of Object.entries(m))s2p[s]=p;
+      for(const sha of req){const p=s2p[sha];if(p){const r=await fetch(LIVE+p);if(r.ok)await nPut(deploy.id,p,await r.arrayBuffer());}}
     }
-
-    // Wait for ready
-    setStatus('Finalizing…', true);
+    setSt('Finalizing',true);
     await waitReady(deploy.id);
-
-    for (const s of Object.values(staged)) if (s.objUrl) URL.revokeObjectURL(s.objUrl);
-    staged={};
-    await fetchFiles();
-    setStatus('Live');
-    updateBar();
-    toast('✓ Site updated — changes are live');
-  } catch(e) {
-    setStatus('Error', false);
-    toast('Deploy failed: '+e.message);
-    console.error(e);
-  }
-  btn.disabled=false; btn.textContent='Deploy Live →';
+    manifest=m;localStorage.setItem('tr_manifest',JSON.stringify(manifest));
+    for(const s of Object.values(staged))if(s.objUrl)URL.revokeObjectURL(s.objUrl);
+    staged={};updBar();renderAll();setSt('Live');
+    toast('Site updated — changes are live');
+  }catch(e){setSt('Deploy failed');toast('Error: '+e.message);console.error(e);}
+  btn.disabled=false;btn.textContent='Deploy Live';
 }
-async function waitReady(id, max=90000) {
+async function waitReady(id,max=90000){
   const t0=Date.now();
-  while (Date.now()-t0 < max) {
-    const d = await api(`/deploys/${id}`);
-    if (d.state==='ready') return;
-    if (d.state==='error') throw new Error('Netlify deploy errored');
+  while(Date.now()-t0<max){
+    const d=await nFetch('/deploys/'+id);
+    if(d.state==='ready')return;
+    if(d.state==='error')throw new Error('Netlify deploy errored');
     await new Promise(r=>setTimeout(r,2500));
   }
 }
 
-// ────── DRAG DROP ──────────────────────────────────
-function dzOver(e,id){ e.preventDefault(); document.getElementById(id).classList.add('over'); }
-function dzLeave(id){ document.getElementById(id).classList.remove('over'); }
-function dzDrop(e,folder){
-  e.preventDefault();
-  const map={'logos':'dz-logos','img':'dz-img','music':'dz-music','':'dz-pages'};
-  document.getElementById(map[folder]).classList.remove('over');
-  const files=Array.from(e.dataTransfer.files);
-  if (files.length) stageFiles(files,folder);
+// ── POEM MODAL ──
+function openPoem(id){
+  document.getElementById('poem-id').value=id||'';
+  document.getElementById('poem-m-title').textContent=id?'Edit Poem':'New Poem';
+  const p=id?poems[id]:{};
+  document.getElementById('poem-title').value=p.title||'';
+  document.getElementById('poem-date').value=p.date||new Date().toISOString().slice(0,10);
+  document.getElementById('poem-body').value=p.body||'';
+  document.getElementById('m-poem').classList.add('open');
 }
-function fileInput(e,folder){ const f=Array.from(e.target.files); if(f.length) stageFiles(f,folder); e.target.value=''; }
+function closePoem(){document.getElementById('m-poem').classList.remove('open');}
+async function savePoem(){
+  const id=document.getElementById('poem-id').value;
+  const title=document.getElementById('poem-title').value.trim()||'Untitled';
+  const date=document.getElementById('poem-date').value;
+  const body=document.getElementById('poem-body').value.trim();
+  if(!body){toast('Write something first');return;}
+  const data={title,date,body,published:true};
+  if(id){await fbSet('/poems/'+id,data);poems[id]=data;}
+  else{const res=await fbPush('/poems',data);poems[res.name]=data;}
+  closePoem();renderPoems();toast('Poem saved to archive');
+}
+async function delPoem(id){
+  if(!confirm('Delete this poem from the archive?'))return;
+  await fbDel('/poems/'+id);delete poems[id];renderPoems();toast('Poem deleted');
+}
 
-// ────── TABS ───────────────────────────────────────
-function switchTab(name){
-  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['images','music','pages','settings'][i]===name));
+// ── SIGHTING MODAL ──
+function openSighting(id){
+  siBlob=null;if(siObjUrl){URL.revokeObjectURL(siObjUrl);siObjUrl=null;}
+  document.getElementById('sight-id').value=id||'';
+  document.getElementById('sight-m-title').textContent=id?'Edit Sighting':'New Sighting';
+  const s=id?sights[id]:{};
+  document.getElementById('sight-cap').value=s.caption||'';
+  document.getElementById('sight-loc').value=s.location||'';
+  document.getElementById('sight-date').value=s.date||new Date().toISOString().slice(0,10);
+  document.getElementById('si-dz-lbl').textContent=s.filename?s.filename:'Drop photo or click to browse';
+  document.getElementById('si-dz-sub').textContent=s.url?'Replace with a new photo or leave as-is':'JPG, PNG';
+  document.getElementById('m-sight').classList.add('open');
+}
+function closeSight(){document.getElementById('m-sight').classList.remove('open');siBlob=null;if(siObjUrl){URL.revokeObjectURL(siObjUrl);siObjUrl=null;}}
+function siFile(e){
+  const f=e.target.files[0];if(!f)return;siBlob=f;
+  if(siObjUrl)URL.revokeObjectURL(siObjUrl);siObjUrl=URL.createObjectURL(f);
+  document.getElementById('si-dz-lbl').textContent=f.name;
+  document.getElementById('si-dz-sub').textContent=fmtSz(f.size);
+}
+function siDrop(e){
+  e.preventDefault();dzL('dz-si');
+  const f=e.dataTransfer.files[0];
+  if(f){document.getElementById('si-file').files=e.dataTransfer.files;siFile({target:{files:[f]}});}
+}
+async function saveSight(){
+  const id=document.getElementById('sight-id').value;
+  const cap=document.getElementById('sight-cap').value.trim();
+  const loc=document.getElementById('sight-loc').value.trim();
+  const date=document.getElementById('sight-date').value;
+  const ex=id?sights[id]:null;
+  if(!siBlob&&!ex){toast('Add a photo first');return;}
+  let filename=ex?.filename,url=ex?.url;
+  if(siBlob){
+    filename=uid()+'-'+siBlob.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const path='/sightings/'+filename;
+    const old=staged[path];if(old?.objUrl)URL.revokeObjectURL(old.objUrl);
+    staged[path]={blob:siBlob,objUrl:siObjUrl,name:filename};
+    siObjUrl=null;siBlob=null;
+    url=LIVE+path;updBar();
+  }
+  const data={caption:cap,location:loc,date,filename,url,published:true};
+  if(id){await fbSet('/sightings/'+id,data);sights[id]=data;}
+  else{const res=await fbPush('/sightings',data);sights[res.name]=data;}
+  closeSight();renderSights();toast('Sighting saved — deploy to publish photo');
+}
+async function delSight(id){
+  if(!confirm('Delete this sighting?'))return;
+  const s=sights[id];if(s?.filename)stDel('/sightings/'+s.filename);
+  await fbDel('/sightings/'+id);delete sights[id];renderSights();toast('Sighting deleted');
+}
+
+// ── MUSIC ──
+async function onMusicStaged(files){
+  for(const f of files){
+    const res=await fbPush('/music',{
+      title:f.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '),
+      filename:f.name,
+      url:LIVE+'/music/'+f.name,
+      date:new Date().toISOString().slice(0,10)
+    });
+    music[res.name]={title:f.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '),filename:f.name,url:LIVE+'/music/'+f.name,date:new Date().toISOString().slice(0,10)};
+  }
+  renderMusic();
+}
+async function delMusic(id){
+  if(!confirm('Delete this track?'))return;
+  const m=music[id];if(m?.filename)stDel('/music/'+m.filename);
+  await fbDel('/music/'+id);delete music[id];renderMusic();toast('Track removed');
+}
+
+// ── DRAG DROP ──
+function dzO(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
+function dzL(id){document.getElementById(id)?.classList.remove('over');}
+function dzD(e,folder){
+  e.preventDefault();
+  const m={logos:'dz-logos',img:'dz-img',music:'dz-music','':'dz-pages'};
+  if(m[folder])dzL(m[folder]);
+  const files=Array.from(e.dataTransfer.files);if(!files.length)return;
+  stFile(files,folder);
+  if(folder==='music')onMusicStaged(files);
+}
+function fInp(e,folder){
+  const files=Array.from(e.target.files);if(!files.length)return;
+  stFile(files,folder);
+  if(folder==='music')onMusicStaged(files);
+  e.target.value='';
+}
+function fInpFolder(e,folder){
+  const files=Array.from(e.target.files).filter(f=>f.type.startsWith('image/'));
+  if(!files.length){toast('No image files found in that folder');return;}
+  // Use only filename (strip subdirectory from webkitdirectory paths)
+  const cleaned=files.map(f=>new File([f],f.name.split('/').pop(),{type:f.type}));
+  stFile(cleaned,folder);
+  toast(cleaned.length+' file'+(cleaned.length!==1?'s':'')+' staged from folder — hit Deploy Live');
+  e.target.value='';
+}
+
+// ── TABS ──
+function go(name){
+  const names=['assets','poems','sightings','music','pages','settings'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',names[i]===name));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));
 }
 
-// ────── AUTO LOGIN ─────────────────────────────────
+// ── SETTINGS ──
+function chPw(){
+  const cur=document.getElementById('pw-c').value;
+  const nw=document.getElementById('pw-n').value;
+  const con=document.getElementById('pw-k').value;
+  const msg=document.getElementById('pw-msg');
+  const stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';
+  if(cur!==stored){msg.style.color='var(--red)';msg.textContent='Current password incorrect';return;}
+  if(!nw){msg.style.color='var(--red)';msg.textContent='New password cannot be empty';return;}
+  if(nw!==con){msg.style.color='var(--red)';msg.textContent='Passwords do not match';return;}
+  localStorage.setItem('tr_admin_pw',nw);
+  msg.style.color='var(--green)';msg.textContent='Password updated';
+  document.getElementById('pw-c').value='';document.getElementById('pw-n').value='';document.getElementById('pw-k').value='';
+}
+async function saveTok(){
+  const t=document.getElementById('tok-new').value.trim();if(!t)return;
+  const r=await fetch(NAPI+'/sites/'+SITE,{headers:{'Authorization':'Bearer '+t}});
+  if(r.ok){token=t;localStorage.setItem('tr_tok',t);document.getElementById('tok-new').value='';toast('Token saved');}
+  else toast('Invalid token');
+}
+
+// ── AUTOLOAD ──
 window.addEventListener('DOMContentLoaded',()=>{
-  document.getElementById('token-input').addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
+  document.getElementById('tok-in').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
   const saved=localStorage.getItem('tr_tok');
-  if (saved) {
+  if(saved){
     token=saved;
-    fetch(`${BASE}/sites/${SITE}`,{headers:{'Authorization':`Bearer ${saved}`}})
-      .then(r=>r.ok?bootAdmin():null)
-      .catch(()=>{});
+    fetch(NAPI+'/sites/'+SITE,{headers:{'Authorization':'Bearer '+saved}})
+      .then(r=>r.ok?bootAdmin():null).catch(()=>{});
   }
 });
-
-// ────── SETTINGS ───────────────────────────────────
-function changePassword() {
-  const cur = document.getElementById('pw-current').value;
-  const nw  = document.getElementById('pw-new').value;
-  const con = document.getElementById('pw-confirm').value;
-  const msg = document.getElementById('pw-msg');
-  const stored = localStorage.getItem('tr_admin_pw') || 'THEREIAM';
-  if (cur !== stored) { msg.style.color='var(--red)'; msg.textContent='Current password incorrect'; return; }
-  if (!nw)            { msg.style.color='var(--red)'; msg.textContent='New password cannot be empty'; return; }
-  if (nw !== con)     { msg.style.color='var(--red)'; msg.textContent='Passwords do not match'; return; }
-  localStorage.setItem('tr_admin_pw', nw);
-  msg.style.color='var(--green)'; msg.textContent='✓ Password updated';
-  document.getElementById('pw-current').value='';
-  document.getElementById('pw-new').value='';
-  document.getElementById('pw-confirm').value='';
-}
-function updateToken() {
-  const t = document.getElementById('new-token').value.trim();
-  if (!t) return;
-  fetch(BASE+'/sites/'+SITE, { headers:{'Authorization':'Bearer '+t} }).then(r => {
-    if (r.ok) {
-      token = t;
-      localStorage.setItem('tr_tok', t);
-      document.getElementById('new-token').value='';
-      toast('✓ Token updated and saved');
-    } else {
-      toast('Invalid token — not saved');
-    }
-  });
-}
 </script>
 </body>
 </html>

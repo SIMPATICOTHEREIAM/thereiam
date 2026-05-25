@@ -106,7 +106,15 @@
     .technique-toggle:hover{border-color:var(--ember);}
     .technique-toggle input[type=checkbox]{accent-color:var(--ember);cursor:pointer;}
     .technique-toggle.on{border-color:var(--ember);background:var(--ember-bg);color:var(--ink);}
+
+    @media(max-width:480px){
+      .color-check-group{grid-template-columns:1fr;}
+      .detail-panel{padding:20px 16px;}
+      .checkout-section{padding-top:20px;}
+      .photo-thumbs{gap:6px;}
+    }
   </style>
+  <link rel="stylesheet" href="thereiam-player.css"/>
 </head>
 <body>
 <div class="detail-wrap">
@@ -571,5 +579,8 @@ function toggleDetailColorCheck(label){
 }
 window.addEventListener('DOMContentLoaded', init);
 </script>
+  <div id="tr-player"></div>
+  <script src="thereiam-content.js"></script>
+  <script src="thereiam-player.js"></script>
 </body>
 </html>

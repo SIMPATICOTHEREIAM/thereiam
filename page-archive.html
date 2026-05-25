@@ -2,62 +2,133 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>THEREIAM — Archive</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
   <style>
     @font-face{font-family:'Northpoint';src:url('North point.ttf') format('truetype');}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-    :root{--bg:#f5f2eb;--surface:#edeae1;--ink:#1a1612;--ink-mid:#5c554c;--ink-dim:#a09890;--rule:rgba(26,22,18,0.1);--ember:#b8841f;--ember-bg:rgba(184,132,31,0.08);--void:#0e0b08;}
+    :root{
+      --bg:#f5f2eb;--surface:#edeae1;--surface2:#e5e1d7;
+      --ink:#1a1612;--ink-mid:#5c554c;--ink-dim:#a09890;
+      --rule:rgba(26,22,18,.1);--ember:#b8841f;--void:#0e0b08;
+    }
     html{scroll-behavior:smooth;}
-    body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;font-weight:300;min-height:100vh;}
-    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");background-size:300px;opacity:0.07;pointer-events:none;z-index:9000;}
+    body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+
+    /* HEADER */
     .pub-header{position:sticky;top:0;z-index:200;background:var(--bg);border-bottom:1px solid var(--rule);}
     .pub-topbar{border-bottom:1px solid var(--rule);padding:7px 48px;display:flex;align-items:center;justify-content:space-between;}
-    .pub-date{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:var(--ink-dim);}
+    .pub-date{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim);}
     .pub-top-nav{display:flex;align-items:center;gap:28px;}
-    .pub-top-nav a{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-mid);text-decoration:none;transition:color 0.2s;}
+    .pub-top-nav a{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mid);text-decoration:none;transition:color .2s;}
     .pub-top-nav a:hover,.pub-top-nav a.active{color:var(--ink);}
     .pub-top-nav a.active{border-bottom:1px solid var(--ink);padding-bottom:1px;}
+    .nav-gear{background:none;border:none;cursor:pointer;font-size:13px;color:var(--ink-dim);opacity:.4;padding:2px 4px;transition:opacity .2s;}
+    .nav-gear:hover{opacity:1;}
     .pub-nameplate{padding:18px 48px 14px;display:flex;align-items:center;justify-content:space-between;gap:24px;}
-    .pub-logo{height:32px;width:auto;opacity:0.9;}
-    .pub-tagline{font-family:'Playfair Display',Georgia,serif;font-size:13px;font-style:italic;color:var(--ink-mid);}
-    .pub-tabs{border-top:1px solid var(--rule);padding:0 48px;display:flex;gap:0;}
-    .pub-tab{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-dim);padding:10px 20px 10px 0;margin-right:20px;border-bottom:2px solid transparent;cursor:pointer;transition:all 0.2s;background:none;border-left:none;border-right:none;border-top:none;}
+    .pub-logo{height:30px;width:auto;opacity:.9;}
+    .pub-tagline{font-family:'Playfair Display',serif;font-size:13px;font-style:italic;color:var(--ink-mid);}
+    .pub-tabs{border-top:1px solid var(--rule);padding:0 48px;display:flex;gap:0;overflow-x:auto;}
+    .pub-tab{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);padding:10px 18px 10px 0;margin-right:16px;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;background:none;border-left:none;border-right:none;border-top:none;white-space:nowrap;}
     .pub-tab:hover{color:var(--ink);}
     .pub-tab.active{color:var(--ink);border-bottom-color:var(--ink);}
-    .nav-gear{background:none;border:none;cursor:pointer;font-size:13px;color:var(--ink-dim);opacity:0.4;padding:2px 4px;transition:opacity 0.2s;}
-    .nav-gear:hover{opacity:1;}
-    .section-header{max-width:1240px;margin:0 auto;padding:36px 48px 24px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--rule);}
-    .section-title{font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,3vw,32px);font-weight:700;color:var(--ink);}
-    .archive-section{max-width:1240px;margin:0 auto;padding:0 48px 80px;}
-    .archive-grid{columns:3;column-gap:1px;padding-top:1px;}
-    .archive-item{break-inside:avoid;margin-bottom:1px;position:relative;overflow:hidden;cursor:pointer;background:var(--void);}
-    .archive-item img{width:100%;display:block;transition:transform 0.5s ease,filter 0.3s;}
-    .archive-item:hover img{transform:scale(1.04);filter:brightness(0.85);}
-    .archive-item-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,11,8,0.7) 0%,transparent 50%);opacity:0;transition:opacity 0.3s;display:flex;align-items:flex-end;padding:16px;}
-    .archive-item:hover .archive-item-overlay{opacity:1;}
-    .archive-item-label{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(236,230,212,0.8);}
-    .archive-item-tag{position:absolute;top:12px;left:12px;font-family:'Space Mono',monospace;font-size:7px;letter-spacing:0.35em;text-transform:uppercase;color:rgba(236,230,212,0.5);background:rgba(14,11,8,0.45);padding:3px 7px;}
-    #lightbox{display:none;position:fixed;inset:0;background:rgba(14,11,8,0.96);z-index:8000;align-items:center;justify-content:center;flex-direction:column;}
-    #lightbox-img{max-width:90vw;max-height:85vh;object-fit:contain;display:block;}
-    #lightbox-close{position:fixed;top:20px;right:28px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:0.3em;color:rgba(236,230,212,0.4);background:none;border:none;cursor:pointer;text-transform:uppercase;}
-    #lightbox-close:hover{color:rgba(236,230,212,0.9);}
-    #lightbox-caption{margin-top:16px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(236,230,212,0.3);}
-    @media(max-width:768px){.pub-topbar,.pub-nameplate,.pub-tabs,.section-header,.archive-section{padding-left:20px;padding-right:20px;}.archive-grid{columns:2;}}
-    @media(max-width:480px){.archive-grid{columns:1;}}
+
+    /* MASTHEAD */
+    .masthead{max-width:1240px;margin:0 auto;padding:40px 48px 0;display:grid;grid-template-columns:2fr 1fr;gap:1px;border-bottom:2px solid var(--ink);}
+    .masthead-lead{padding-right:32px;padding-bottom:32px;border-right:1px solid var(--rule);}
+    .masthead-eye{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px;}
+    .masthead-title{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,58px);font-weight:400;line-height:1.05;margin-bottom:14px;color:var(--ink);}
+    .masthead-sub{font-size:14px;color:var(--ink-mid);line-height:1.65;max-width:480px;}
+    .masthead-side{padding-left:32px;padding-bottom:32px;display:flex;flex-direction:column;justify-content:flex-end;}
+    .masthead-count{font-family:'Playfair Display',serif;font-size:48px;font-weight:400;color:var(--ink);line-height:1;}
+    .masthead-count-lbl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-dim);margin-top:4px;}
+
+    /* SECTION WRAPPER */
+    .arc-wrap{max-width:1240px;margin:0 auto;padding:0 48px 80px;}
+
+    /* SECTION HEADING */
+    .arc-sec-hdr{display:flex;align-items:baseline;justify-content:space-between;padding:32px 0 20px;border-bottom:1px solid var(--rule);margin-bottom:24px;}
+    .arc-sec-name{font-family:'Playfair Display',serif;font-size:26px;font-weight:400;}
+    .arc-sec-count{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-dim);}
+
+    /* GRID SYSTEMS */
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;}
+    .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;}
+
+    /* PHOTO CARD (hoodies + sightings) */
+    .card-photo{position:relative;overflow:hidden;cursor:pointer;background:var(--void);aspect-ratio:3/4;}
+    .card-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease,filter .3s;}
+    .card-photo:hover img{transform:scale(1.04);filter:brightness(.85);}
+    .card-photo-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,11,8,.75) 0%,transparent 55%);opacity:0;transition:opacity .3s;display:flex;align-items:flex-end;padding:16px;}
+    .card-photo:hover .card-photo-overlay{opacity:1;}
+    .card-photo-label{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:rgba(236,230,212,.85);}
+    .card-tag{position:absolute;top:10px;left:10px;font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.35em;text-transform:uppercase;color:rgba(236,230,212,.55);background:rgba(14,11,8,.45);padding:3px 7px;}
+
+    /* TEXT CARD (poems) */
+    .card-poem{background:var(--surface);border:1px solid var(--rule);padding:28px 24px;display:flex;flex-direction:column;min-height:220px;cursor:pointer;transition:background .2s;}
+    .card-poem:hover{background:var(--surface2);}
+    .card-poem-eye{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px;}
+    .card-poem-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;line-height:1.2;color:var(--ink);margin-bottom:12px;}
+    .card-poem-body{font-size:13px;color:var(--ink-mid);line-height:1.7;flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;}
+    .card-poem-date{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--ink-dim);margin-top:14px;}
+
+    /* AUDIO CARD (music) */
+    .card-music{background:var(--void);padding:28px 24px;display:flex;flex-direction:column;min-height:180px;cursor:pointer;transition:background .2s;}
+    .card-music:hover{background:#1a1612;}
+    .card-music-eye{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.4em;text-transform:uppercase;color:rgba(236,230,212,.3);margin-bottom:10px;}
+    .card-music-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;color:rgba(236,230,212,.9);flex:1;}
+    .card-music-play{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:rgba(236,230,212,.4);margin-top:14px;}
+    audio.hidden-aud{display:none;}
+
+    /* EMPTY SECTION */
+    .sec-empty{padding:48px 0;text-align:center;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);}
+
+    /* LIGHTBOX */
+    #lightbox{display:none;position:fixed;inset:0;background:rgba(14,11,8,.97);z-index:8000;align-items:center;justify-content:center;flex-direction:column;}
+    #lb-img{max-width:90vw;max-height:82vh;object-fit:contain;display:block;}
+    #lb-close{position:fixed;top:20px;right:28px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.3em;color:rgba(236,230,212,.35);background:none;border:none;cursor:pointer;text-transform:uppercase;}
+    #lb-close:hover{color:rgba(236,230,212,.85);}
+    #lb-cap{margin-top:14px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:rgba(236,230,212,.28);}
+
+    /* POEM LIGHTBOX */
+    #poem-lb{display:none;position:fixed;inset:0;background:var(--bg);z-index:8000;overflow-y:auto;padding:60px 48px;}
+    #poem-lb-close{position:fixed;top:20px;right:28px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.3em;color:var(--ink-dim);background:none;border:none;cursor:pointer;text-transform:uppercase;}
+    #poem-lb-close:hover{color:var(--ink);}
+    .poem-full{max-width:640px;margin:0 auto;}
+    .poem-full-eye{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.4em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:16px;}
+    .poem-full-title{font-family:'Playfair Display',serif;font-size:clamp(26px,4vw,42px);font-weight:400;line-height:1.1;margin-bottom:8px;}
+    .poem-full-date{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;color:var(--ink-dim);margin-bottom:40px;padding-bottom:24px;border-bottom:1px solid var(--rule);}
+    .poem-full-body{font-family:'Playfair Display',serif;font-size:17px;line-height:1.95;white-space:pre-line;color:var(--ink);}
+
+    /* ADMIN MODAL */
+    #admin-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9500;align-items:center;justify-content:center;}
+    #admin-modal-box{background:#0e0b08;border:1px solid rgba(236,230,212,.1);padding:48px 40px;max-width:300px;width:90%;text-align:center;}
+
+    /* FOOTER */
+    footer{border-top:1px solid var(--rule);padding:24px 48px;display:flex;align-items:center;justify-content:space-between;}
+    footer span{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-dim);}
+
+    @media(max-width:900px){
+      .masthead{grid-template-columns:1fr;}.masthead-lead{border-right:none;padding-right:0;}.masthead-side{padding-left:0;border-top:1px solid var(--rule);}
+      .grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:repeat(2,1fr);}
+      .pub-topbar,.pub-nameplate,.pub-tabs,.masthead,.arc-wrap,footer{padding-left:20px;padding-right:20px;}
+    }
+    @media(max-width:520px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}}
   </style>
+  <link rel="stylesheet" href="thereiam-player.css"/>
 </head>
 <body>
+
 <header class="pub-header">
   <div class="pub-topbar">
     <span class="pub-date" id="pub-date-el">THEREIAM</span>
     <nav class="pub-top-nav">
       <a href="page-archive.html" class="active">Archive</a>
       <a href="page-hoodies.html">Hoodies</a>
-      
-      <a href="landing-preview.html" style="color:var(--ember);border:1px solid rgba(184,132,31,0.3);padding:3px 10px;">In Plain Sight</a>
-      <button class="nav-gear" onclick="openAdminModal()" title="Admin">⚙</button>
+      <a href="landing-preview.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">In Plain Sight</a>
+      <button class="nav-gear" onclick="openAdminModal()" title="Admin">&#9881;</button>
     </nav>
   </div>
   <div class="pub-nameplate">
@@ -65,92 +136,220 @@
     <span class="pub-tagline">The world wearing THEREIAM.</span>
   </div>
   <div class="pub-tabs">
-    <button class="pub-tab active" onclick="filterArchive('all',this)">All</button>
-    <button class="pub-tab" onclick="filterArchive('hoodie',this)">Hoodies</button>
-    <button class="pub-tab" onclick="filterArchive('sighting',this)">Sightings</button>
-    <button class="pub-tab" onclick="filterArchive('event',this)">Events</button>
-    <button class="pub-tab" onclick="filterArchive('art',this)">Art</button>
+    <button class="pub-tab active" onclick="setFilter('all',this)">All</button>
+    <button class="pub-tab" onclick="setFilter('hoodies',this)">Hoodies</button>
+    <button class="pub-tab" onclick="setFilter('poems',this)">Poems</button>
+    <button class="pub-tab" onclick="setFilter('sightings',this)">Sightings</button>
+    <button class="pub-tab" onclick="setFilter('music',this)">Music</button>
   </div>
 </header>
-<div class="section-header">
-  <div class="section-title">The Archive</div>
+
+<!-- MASTHEAD -->
+<div class="masthead">
+  <div class="masthead-lead">
+    <div class="masthead-eye">Community Archive</div>
+    <div class="masthead-title">THEREIAM<br>In the World</div>
+    <div class="masthead-sub">Every hoodie worn, every poem written, every sighting captured — collected here. The archive grows as the community does.</div>
   </div>
-<div class="archive-section">
-  <div class="archive-grid" id="archive-grid"></div>
+  <div class="masthead-side">
+    <div class="masthead-count" id="total-count">—</div>
+    <div class="masthead-count-lbl">Entries in the archive</div>
+  </div>
 </div>
-<div id="lightbox" onclick="if(event.target===this)closeLightbox()">
-  <button id="lightbox-close" onclick="closeLightbox()">✕ Close</button>
-  <img id="lightbox-img" src="" alt=""/>
-  <div id="lightbox-caption"></div>
+
+<!-- MAIN CONTENT -->
+<div class="arc-wrap" id="arc-wrap"></div>
+
+<!-- LIGHTBOX (photos) -->
+<div id="lightbox" onclick="if(event.target===this)closeLb()">
+  <button id="lb-close" onclick="closeLb()">Close</button>
+  <img id="lb-img" src="" alt=""/>
+  <div id="lb-cap"></div>
 </div>
-<div id="admin-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9500;align-items:center;justify-content:center;">
-  <div style="background:#0e0b08;border:1px solid rgba(236,230,212,0.1);padding:48px 40px;max-width:300px;width:90%;text-align:center;">
-    <div style="font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.5em;text-transform:uppercase;color:rgba(236,230,212,0.25);margin-bottom:28px;">Admin Access</div>
-    <input id="admin-pw-input" type="password" placeholder="· · · · · · · ·" style="width:100%;background:rgba(236,230,212,0.05);border:1px solid rgba(236,230,212,0.12);color:#ece6d4;font-family:'Space Mono',monospace;font-size:13px;letter-spacing:0.3em;padding:12px 14px;outline:none;margin-bottom:8px;" onkeydown="if(event.key==='Enter')checkAdminPw()"/>
+
+<!-- POEM LIGHTBOX -->
+<div id="poem-lb">
+  <button id="poem-lb-close" onclick="closePoemLb()">Close</button>
+  <div class="poem-full">
+    <div class="poem-full-eye">Poem — THEREIAM Archive</div>
+    <div class="poem-full-title" id="plb-title"></div>
+    <div class="poem-full-date" id="plb-date"></div>
+    <div class="poem-full-body" id="plb-body"></div>
+  </div>
+</div>
+
+<!-- ADMIN MODAL -->
+<div id="admin-modal" onclick="if(event.target===this)closeAdminModal()">
+  <div id="admin-modal-box">
+    <div style="font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.5em;text-transform:uppercase;color:rgba(236,230,212,.25);margin-bottom:28px;">Admin Access</div>
+    <input id="admin-pw-input" type="password" placeholder="· · · · · · · ·" style="width:100%;background:rgba(236,230,212,.05);border:1px solid rgba(236,230,212,.12);color:#ece6d4;font-family:'Space Mono',monospace;font-size:13px;letter-spacing:.3em;padding:12px 14px;outline:none;margin-bottom:8px;" onkeydown="if(event.key==='Enter')checkAdminPw()"/>
     <div id="admin-pw-err" style="font-family:'Space Mono',monospace;font-size:8px;color:#b54a3a;height:14px;margin-bottom:10px;"></div>
-    <button onclick="checkAdminPw()" style="width:100%;background:#1a4a8a;border:none;color:#ece6d4;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.4em;text-transform:uppercase;padding:12px;cursor:pointer;margin-bottom:8px;">Enter</button>
-    <button onclick="closeAdminModal()" style="background:none;border:none;color:rgba(236,230,212,0.25);font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.25em;text-transform:uppercase;cursor:pointer;">Cancel</button>
+    <button onclick="checkAdminPw()" style="width:100%;background:#2d6aad;border:none;color:#fff;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.4em;text-transform:uppercase;padding:13px;cursor:pointer;margin-bottom:10px;">Enter</button>
+    <button onclick="closeAdminModal()" style="background:none;border:none;color:rgba(236,230,212,.25);font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;">Cancel</button>
   </div>
 </div>
-<footer style="border-top:1px solid var(--rule);padding:24px 48px;display:flex;align-items:center;justify-content:space-between;">
-  <span style="font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--ink-dim);">© THEREIAM · Archive</span>
-  <span style="font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.3em;text-transform:uppercase;color:var(--ink-dim);">@__thereiam</span>
+
+<footer>
+  <span>&copy; THEREIAM &middot; Archive</span>
+  <span>@__thereiam</span>
 </footer>
-<script src="thereiam-firebase.js"></script>
+
 <script>
-var allItems=[];var curFilter='all';
-var d=new Date();var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-document.getElementById('pub-date-el').textContent='THEREIAM · '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
-var PLACEHOLDERS=[
-  {src:'img/hoodie-001IMG_1395.jpg',tag:'hoodie',label:'Origin 001'},{src:'img/hoodie-002IMG_1401.jpg',tag:'hoodie',label:'Canvas 002'},
-  {src:'img/hoodie-003IMG_1397.jpg',tag:'hoodie',label:'Cipher 003'},{src:'img/hoodie-004IMG_1404.jpg',tag:'hoodie',label:'Spectrum 004'},
-  {src:'img/hoodie-001IMG_1396.jpg',tag:'hoodie',label:'Origin 001'},{src:'img/hoodie-002IMG_1402.jpg',tag:'hoodie',label:'Canvas 002'},
-  {src:'img/hoodie-003IMG_1398.jpg',tag:'hoodie',label:'Cipher 003'},{src:'img/hoodie-004IMG_1405.jpg',tag:'hoodie',label:'Spectrum 004'},
-  {src:'img/hoodie-001IMG_1400.jpg',tag:'hoodie',label:'Origin 001'},{src:'img/hoodie-002IMG_1403.jpg',tag:'hoodie',label:'Canvas 002'},
-  {src:'img/hoodie-003IMG_1399.jpg',tag:'hoodie',label:'Cipher 003'},{src:'img/hoodie-004IMG_1406.jpg',tag:'hoodie',label:'Spectrum 004'},
+const FB = 'https://thereiam-d3127-default-rtdb.firebaseio.com';
+const LIVE = 'https://friendly-sunburst-a4c75d.netlify.app';
+
+const HOODIES = [
+  {id:'s1',label:'Origin — No. 001',src:'img/hoodie-001IMG_1395.jpg',src2:'img/hoodie-001IMG_1396.jpg',src3:'img/hoodie-001IMG_1400.jpg',href:'page-hoodie-detail.html?id=s1'},
+  {id:'s2',label:'Canvas — No. 002',src:'img/hoodie-002IMG_1401.jpg',src2:'img/hoodie-002IMG_1402.jpg',src3:'img/hoodie-002IMG_1403.jpg',href:'page-hoodie-detail.html?id=s2'},
+  {id:'s3',label:'Cipher — No. 003',src:'img/hoodie-003IMG_1397.jpg',src2:'img/hoodie-003IMG_1398.jpg',src3:'img/hoodie-003IMG_1399.jpg',href:'page-hoodie-detail.html?id=s3'},
+  {id:'s4',label:'Spectrum — No. 004',src:'img/hoodie-004IMG_1404.jpg',src2:'img/hoodie-004IMG_1405.jpg',src3:'img/hoodie-004IMG_1406.jpg',href:'page-hoodie-detail.html?id=s4'},
 ];
-function loadArchive(){
-  try{
-    var db=firebase.database();
-    db.ref('archive').on('value',function(snap){
-      var data=snap.val()||{};
-      allItems=Object.values(data).sort(function(a,b){return(b.ts||0)-(a.ts||0);});
-      renderGrid();
-    });
-  }catch(e){allItems=PLACEHOLDERS;renderGrid();}
+
+let data = { poems:{}, sightings:{}, music:{} };
+let filter = 'all';
+
+// DATE
+var d=new Date(),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+document.getElementById('pub-date-el').textContent='THEREIAM · '+mo[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+
+// FIREBASE LOAD
+async function fbGet(p){const r=await fetch(FB+p+'.json');return r.json();}
+async function loadAll(){
+  const[po,si,mu]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music')]);
+  data.poems=po||{};data.sightings=si||{};data.music=mu||{};
+  render();
 }
-function renderGrid(){
-  var filtered=curFilter==='all'?allItems:allItems.filter(function(i){return i.tag===curFilter;});
-  var grid=document.getElementById('archive-grid');
-  grid.innerHTML='';
-  filtered.forEach(function(item){
-    var div=document.createElement('div');div.className='archive-item';
-    div.innerHTML='<img src="'+item.src+'" alt="'+(item.label||'')+'" loading="lazy"/>'
-      +'<div class="archive-item-tag">'+(item.tag||'thereiam')+'</div>'
-      +'<div class="archive-item-overlay"><span class="archive-item-label">'+(item.label||'THEREIAM')+'</span></div>';
-    div.onclick=function(){openLightbox(item.src,item.label||'THEREIAM');};
-    grid.appendChild(div);
-  });
-}
-function filterArchive(tag,btn){
-  curFilter=tag;
-  document.querySelectorAll('.pub-tab').forEach(function(t){t.classList.remove('active');});
+
+function fmtDt(s){if(!s)return'';return new Date(s).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});}
+
+function setFilter(f,btn){
+  filter=f;
+  document.querySelectorAll('.pub-tab').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  renderGrid();
+  render();
 }
-function openLightbox(src,caption){
-  document.getElementById('lightbox-img').src=src;
-  document.getElementById('lightbox-caption').textContent=caption;
+
+function render(){
+  const wrap=document.getElementById('arc-wrap');
+  wrap.innerHTML='';
+  const po=Object.entries(data.poems).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const si=Object.entries(data.sightings).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const mu=Object.entries(data.music).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const hoodieImages=HOODIES.flatMap(h=>[{src:h.src,label:h.label,href:h.href},{src:h.src2,label:h.label,href:h.href},{src:h.src3,label:h.label,href:h.href}]);
+
+  let total=hoodieImages.length+po.length+si.length+mu.length;
+  document.getElementById('total-count').textContent=total;
+
+  if(filter==='all'||filter==='hoodies') renderSection(wrap,'The Collection','hoodies',hoodieImages.length,()=>buildPhotoGrid(wrap,hoodieImages,'hoodie','grid-4'));
+  if(filter==='all'||filter==='poems') renderSection(wrap,'Poems','poems',po.length,()=>buildPoemGrid(wrap,po));
+  if(filter==='all'||filter==='sightings') renderSection(wrap,'Sightings','sightings',si.length,()=>buildSightingGrid(wrap,si));
+  if(filter==='all'||filter==='music') renderSection(wrap,'Music','music',mu.length,()=>buildMusicList(wrap,mu));
+}
+
+function renderSection(wrap,title,key,count,builder){
+  const sec=document.createElement('div');
+  const hdr=document.createElement('div');hdr.className='arc-sec-hdr';
+  hdr.innerHTML='<div class="arc-sec-name">'+title+'</div><div class="arc-sec-count">'+count+' '+key+'</div>';
+  sec.appendChild(hdr);
+  wrap.appendChild(sec);
+  if(count===0){
+    const empty=document.createElement('div');empty.className='sec-empty';
+    empty.textContent='Nothing in the archive yet';sec.appendChild(empty);
+  } else {
+    builder();
+  }
+}
+
+function buildPhotoGrid(wrap,items,tag,cls){
+  const last=wrap.lastElementChild;
+  const grid=document.createElement('div');grid.className=cls;
+  items.forEach(item=>{
+    const c=document.createElement('div');c.className='card-photo';
+    c.innerHTML='<img src="'+item.src+'" alt="'+(item.label||'')+'" loading="lazy"/>'
+      +'<div class="card-tag">'+tag+'</div>'
+      +'<div class="card-photo-overlay"><span class="card-photo-label">'+(item.label||'THEREIAM')+'</span></div>';
+    if(item.href)c.onclick=()=>window.location.href=item.href;
+    else c.onclick=()=>openLb(item.src,item.label||'');
+    grid.appendChild(c);
+  });
+  last.appendChild(grid);
+}
+
+function buildPoemGrid(wrap,entries){
+  const last=wrap.lastElementChild;
+  const grid=document.createElement('div');grid.className='grid-3';
+  entries.forEach(([id,p])=>{
+    const c=document.createElement('div');c.className='card-poem';
+    c.innerHTML='<div class="card-poem-eye">Poem</div>'
+      +'<div class="card-poem-title">'+(p.title||'Untitled')+'</div>'
+      +'<div class="card-poem-body">'+(p.body||'')+'</div>'
+      +'<div class="card-poem-date">'+fmtDt(p.date)+'</div>';
+    c.onclick=()=>openPoemLb(p);
+    grid.appendChild(c);
+  });
+  last.appendChild(grid);
+}
+
+function buildSightingGrid(wrap,entries){
+  const items=entries.map(([id,s])=>({src:s.url||(LIVE+'/sightings/'+(s.filename||'')),label:s.caption||'',location:s.location||''}));
+  buildPhotoGrid(wrap,items,'sighting','grid-4');
+}
+
+function buildMusicList(wrap,entries){
+  const last=wrap.lastElementChild;
+  const grid=document.createElement('div');grid.className='grid-3';
+  entries.forEach(([id,m])=>{
+    const c=document.createElement('div');c.className='card-music';
+    const url=m.url||(LIVE+'/music/'+(m.filename||''));
+    c.innerHTML='<div class="card-music-eye">Track</div>'
+      +'<div class="card-music-title">'+(m.title||m.filename||'Untitled')+'</div>'
+      +'<div class="card-music-play">Play</div>'
+      +'<audio class="hidden-aud" src="'+url+'" preload="none"></audio>';
+    c.onclick=function(){
+      const aud=c.querySelector('audio');
+      if(aud.paused){aud.play();c.querySelector('.card-music-play').textContent='Pause';}
+      else{aud.pause();c.querySelector('.card-music-play').textContent='Play';}
+    };
+    grid.appendChild(c);
+  });
+  last.appendChild(grid);
+}
+
+// LIGHTBOXES
+function openLb(src,cap){
+  document.getElementById('lb-img').src=src;
+  document.getElementById('lb-cap').textContent=cap;
   document.getElementById('lightbox').style.display='flex';
   document.body.style.overflow='hidden';
 }
-function closeLightbox(){document.getElementById('lightbox').style.display='none';document.body.style.overflow='';}
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLightbox();});
-function openAdminModal(){var m=document.getElementById('admin-modal');m.style.display='flex';setTimeout(function(){document.getElementById('admin-pw-input').focus();},50);}
+function closeLb(){document.getElementById('lightbox').style.display='none';document.body.style.overflow='';}
+
+function openPoemLb(p){
+  document.getElementById('plb-title').textContent=p.title||'Untitled';
+  document.getElementById('plb-date').textContent=fmtDt(p.date);
+  document.getElementById('plb-body').textContent=p.body||'';
+  document.getElementById('poem-lb').style.display='block';
+  document.body.style.overflow='hidden';
+}
+function closePoemLb(){document.getElementById('poem-lb').style.display='none';document.body.style.overflow='';}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closePoemLb();}});
+
+// ADMIN MODAL
+function openAdminModal(){const m=document.getElementById('admin-modal');m.style.display='flex';setTimeout(()=>document.getElementById('admin-pw-input').focus(),50);}
 function closeAdminModal(){document.getElementById('admin-modal').style.display='none';}
-function checkAdminPw(){var pw=document.getElementById('admin-pw-input').value;var stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';if(pw===stored){window.location.href='admin.html';closeAdminModal();}else{document.getElementById('admin-pw-err').textContent='Incorrect.';}}
-document.getElementById('admin-modal').addEventListener('click',function(e){if(e.target===this)closeAdminModal();});
-window.addEventListener('DOMContentLoaded',loadArchive);
+function checkAdminPw(){
+  const pw=document.getElementById('admin-pw-input').value;
+  const stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';
+  if(pw===stored){window.location.href='admin.html';closeAdminModal();}
+  else{document.getElementById('admin-pw-err').textContent='Incorrect.';}
+}
+
+window.addEventListener('DOMContentLoaded',loadAll);
 </script>
+  <div id="tr-player"></div>
+  <script src="thereiam-content.js"></script>
+  <script src="thereiam-firebase.js"></script>
+  <script src="thereiam-player.js"></script>
 </body>
 </html>
