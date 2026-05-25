@@ -19,6 +19,9 @@ let TR_TRACKS = [];
 
 const TR_KEY_IDX = 'tr_idx';
 const TR_KEY_POS = 'tr_pos';
+const TR_KEY_PLAY = 'tr_playing';
+
+let trCurrentFilter = 'all';
 
 let trAudio        = null;
 let trIdx          = 0;
@@ -31,7 +34,7 @@ function trBuildHTML() {
     <!-- Expand-mode header (hidden in bar mode) -->
     <div id="tr-expand-header">
       <span class="tr-expand-label">In Plain Sight</span>
-      <button class="tr-btn tr-collapse-btn" onclick="trCollapsePlayer()" title="Back to bar">▼</button>
+      <button class="tr-btn tr-collapse-btn" onclick="trCollapsePlayer()" title="Back to bar">&#9660;&#xFE0E;</button>
     </div>
 
     <!-- Left: vinyl disc + track info -->
@@ -67,8 +70,8 @@ function trBuildHTML() {
     <!-- Right: brand label + queue arrow + close -->
     <div class="tr-right">
       <span class="tr-brand-label">In Plain Sight</span>
-      <button class="tr-btn tr-queue-btn" id="tr-queue-toggle" onclick="trToggleQueue()" title="Expand queue">▲</button>
-      <button class="tr-btn tr-close-btn" onclick="trHide()" title="Hide player">✕</button>
+      <button class="tr-btn tr-queue-btn" id="tr-queue-toggle" onclick="trToggleQueue()" title="Expand queue">&#9650;&#xFE0E;</button>
+      <button class="tr-btn tr-close-btn" onclick="trHide()" title="Hide player">&#10005;&#xFE0E;</button>
     </div>
 
     <!-- Queue panel -->
@@ -115,8 +118,8 @@ function trInit() {
 
   trAudio.addEventListener('timeupdate', trUpdateProgress);
   trAudio.addEventListener('ended',      () => trNext(true));
-  trAudio.addEventListener('play',       () => { trSetPlayUI(true);  trSpinVinyl(true);  });
-  trAudio.addEventListener('pause',      () => { trSetPlayUI(false); trSpinVinyl(false); });
+  trAudio.addEventListener('play',       () => { trSetPlayUI(true);  trSpinVinyl(true);  localStorage.setItem(TR_KEY_PLAY,'1'); });
+  trAudio.addEventListener('pause',      () => { trSetPlayUI(false); trSpinVinyl(false); localStorage.removeItem(TR_KEY_PLAY); });
 
   trSaveInterval = setInterval(() => {
     if (trAudio && !trAudio.paused) {
@@ -347,40 +350,115 @@ function trBuildQueue() {
 function trSyncSoundTab() {
   const list = document.getElementById('sound-tracklist');
   if (!list) return;
-  list.querySelectorAll('.sound-track').forEach((el, i) => {
-    el.classList.toggle('playing', i === trIdx && trAudio && !trAudio.paused);
-    const playIcon = el.querySelector('.st-play');
-    if (playIcon) playIcon.textContent = (i === trIdx && trAudio && !trAudio.paused) ? '•' : '○';
+  // Fast sync if rows match; otherwise full rebuild
+  var rows = list.querySelectorAll('.sound-track');
+  var tracks = trCurrentFilter === 'all' ? TR_TRACKS :
+    trCurrentFilter === 'favorites' ? TR_TRACKS.filter(t=>t.favorite) :
+    trCurrentFilter.startsWith('proj:') ? TR_TRACKS.filter(t=>t.project===trCurrentFilter.slice(5)) : TR_TRACKS;
+  if (rows.length !== tracks.length) { trBuildSoundSection(); return; }
+  rows.forEach(function(el, pos) {
+    var globalIdx = trCurrentFilter === 'all' ? pos :
+      TR_TRACKS.indexOf(tracks[pos]);
+    var isPlaying = globalIdx === trIdx && trAudio && !trAudio.paused;
+    el.classList.toggle('playing', isPlaying);
+    var playIcon = el.querySelector('.st-play');
+    if (playIcon) playIcon.textContent = isPlaying ? '•' : '○';
   });
+}
+
+function trSetSoundFilter(filter, btn) {
+  trCurrentFilter = filter;
+  document.querySelectorAll('.sound-subtab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  trBuildSoundSection();
 }
 
 function trBuildSoundSection() {
   const list    = document.getElementById('sound-tracklist');
   const counter = document.getElementById('tr-sound-count');
+  const tabsEl  = document.getElementById('sound-subtabs');
   if (!list) return;
-  if (counter) counter.textContent = TR_TRACKS.length + ' tracks';
+
+  // ── Inject project tabs dynamically
+  if (tabsEl) {
+    // Remove old project tabs (keep All + Favorites)
+    tabsEl.querySelectorAll('.sound-subtab[data-filter^="proj:"]').forEach(b => b.remove());
+
+    // Collect unique project names
+    var projects = [];
+    TR_TRACKS.forEach(t => {
+      if (t.project && !projects.includes(t.project)) projects.push(t.project);
+    });
+    projects.forEach(proj => {
+      var btn = document.createElement('button');
+      btn.className = 'sound-subtab' + (trCurrentFilter === 'proj:' + proj ? ' active' : '');
+      btn.dataset.filter = 'proj:' + proj;
+      btn.textContent = proj;
+      btn.onclick = function() { trSetSoundFilter('proj:' + proj, btn); };
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  // ── Filter tracks
+  var filtered;
+  if (trCurrentFilter === 'favorites') {
+    filtered = TR_TRACKS.map((t,i)=>({t,i})).filter(({t}) => t.favorite);
+  } else if (trCurrentFilter.startsWith('proj:')) {
+    var proj = trCurrentFilter.slice(5);
+    filtered = TR_TRACKS.map((t,i)=>({t,i})).filter(({t}) => t.project === proj);
+  } else {
+    filtered = TR_TRACKS.map((t,i) => ({t,i}));
+  }
+
+  if (counter) counter.textContent = filtered.length + ' track' + (filtered.length !== 1 ? 's' : '');
 
   if (TR_TRACKS.length === 0) {
-    list.innerHTML = `<p style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.25em;text-transform:uppercase;color:var(--ink-dim);padding:24px 0;">Music coming soon.</p>`;
+    list.innerHTML = '<div class="sound-empty">No tracks uploaded yet.</div>';
+    return;
+  }
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="sound-empty">Nothing here yet.</div>';
     return;
   }
 
-  list.innerHTML = TR_TRACKS.map((t, i) =>
-    `<div class="sound-track${i === trIdx ? ' playing' : ''}" onclick="trJump(${i})">
-      <span class="st-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="st-play">${i === trIdx && trAudio && !trAudio.paused ? '•' : '○'}</span>
-      <span class="st-title">${t.title}</span>
-      <span class="st-artist">${t.artist}</span>
-      <span class="st-dur">${t.dur}</span>
-    </div>`
+  list.innerHTML = filtered.map(({t, i}, pos) =>
+    '<div class="sound-track' + (i === trIdx ? ' playing' : '') + '" onclick="trJump(' + i + ')">' +
+      '<span class="st-num">' + String(pos + 1).padStart(2,'0') + '</span>' +
+      '<span class="st-play">' + (i === trIdx && trAudio && !trAudio.paused ? '•' : '○') + '</span>' +
+      '<span class="st-title">' + t.title + '</span>' +
+      (t.favorite ? '<span class="st-fav" title="Favorite" style="color:var(--ember);font-size:11px;margin-left:6px;">&#9829;</span>' : '') +
+      '<span class="st-artist">' + (t.artist||'') + '</span>' +
+      '<span class="st-dur">' + (t.dur||'—') + '</span>' +
+    '</div>'
   ).join('');
 }
 
 // ── Boot ───────────────────────────────────────────────
+function trCheckAutoResume() {
+  if (localStorage.getItem(TR_KEY_PLAY) === '1') {
+    // Page navigation counts as user gesture — safe to autoplay
+    var attempts = 0;
+    var try_ = function() {
+      if (!trAudio) return;
+      trReveal();
+      trAudio.play().then(function() {
+        // playing — nothing else needed
+      }).catch(function() {
+        // Browser blocked it — clear flag so we don't loop
+        localStorage.removeItem(TR_KEY_PLAY);
+      });
+    };
+    // Wait for audio to be ready
+    if (trAudio && trAudio.readyState >= 2) { try_(); }
+    else { setTimeout(try_, 600); }
+  }
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', trInit);
+  document.addEventListener('DOMContentLoaded', function() { trInit(); trCheckAutoResume(); });
 } else {
   trInit();
+  trCheckAutoResume();
 }
 
 // ── Re-init when Firebase cloud data arrives ────────────
@@ -392,9 +470,13 @@ document.addEventListener('thereiam:cloud-ready', function() {
   var newTracks = THEREIAM_CONTENT.music || [];
   // Only re-init if track list actually changed
   if (JSON.stringify(newTracks) !== JSON.stringify(TR_TRACKS)) {
+    var wasEmpty = TR_TRACKS.length === 0;
     TR_TRACKS = newTracks;
     var bar = document.getElementById('tr-player');
     if (bar) { bar.innerHTML = ''; bar.classList.remove('tr-hidden'); }
     trInit();
+    // If player was empty before (no static tracks), try auto-resume now that
+    // Firebase has delivered the real track list
+    if (wasEmpty) trCheckAutoResume();
   }
 });

@@ -83,7 +83,9 @@
 
     /* CONTENT LIST */
     .c-list{display:flex;flex-direction:column;gap:1px;margin-bottom:10px;}
-    .c-row{display:flex;align-items:flex-start;gap:14px;background:var(--surface);border:1px solid var(--border);padding:16px 20px;}
+    .inp-sm{font-family:inherit;font-size:11px;padding:4px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--fg);border-radius:3px;outline:none;}
+.inp-sm:focus{border-color:rgba(255,255,255,.3);}
+.c-row{display:flex;align-items:flex-start;gap:14px;background:var(--surface);border:1px solid var(--border);padding:16px 20px;}
     .c-body{flex:1;min-width:0;}
     .c-title{font-family:'Playfair Display',serif;font-size:16px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .c-meta{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);}
@@ -237,6 +239,16 @@
   <div class="tab-panel" id="tab-settings">
     <div class="sec-eye">Admin</div>
     <div class="sec-head">Settings</div>
+
+    <div class="sec-sub mt">Content Sync</div>
+    <div class="sec-desc">Push the poems, sightings, and music baked into your site files into Firebase so they appear in the Archive and can be edited or deleted from admin. Duplicate-safe — won't add items that already exist.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;margin-bottom:8px;">
+      <button class="btn" onclick="manualSeed()">&#8593; Seed Static Content to Firebase</button>
+      <button class="btn btn-ghost" onclick="scanStaticContent()">&#128269; Preview What Will Be Seeded</button>
+    </div>
+    <div id="seed-preview" style="font-size:11px;color:var(--fg-dim);background:rgba(255,255,255,.04);border-radius:4px;padding:12px 16px;margin-bottom:8px;display:none;white-space:pre;font-family:'Space Mono',monospace;line-height:1.8;"></div>
+
+    <hr class="sec-rule">
 
     <div class="sec-sub mt">Site Password</div>
     <div class="sec-desc">Required to open admin from the gear icon on any page. Default is THEREIAM.</div>
@@ -404,6 +416,7 @@ async function fbGet(p){const r=await fetch(FB+p+'.json');return r.json();}
 async function fbPush(p,d){const r=await fetch(FB+p+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});return r.json();}
 async function fbSet(p,d){return fetch(FB+p+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
 async function fbDel(p){return fetch(FB+p+'.json',{method:'DELETE'});}
+async function fbPatch(p,d){return fetch(FB+p+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
 
 // ── AUTH ──
 async function login(){
@@ -455,38 +468,74 @@ async function rebuildCache(){
 
 // ── FIREBASE LOAD ──
 async function loadFB(){
-  const[p,s,m,cfg]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music'),fbGet('/settings/publication')]);
+  const[p,s,m,cfg]=await Promise.all([fbGet('/content/archive'),fbGet('/content/sightings'),fbGet('/content/music'),fbGet('/settings/publication')]);
   poems=p||{};sights=s||{};music=m||{};
   if(cfg&&cfg.vol){pubCfg=cfg;}
   renderPubSettings();
 }
 // ── SEED EXISTING CONTENT (runs once if Firebase is empty) ──
-async function seedExistingContent(){
-  const src = (typeof THEREIAM_CONTENT !== 'undefined') ? THEREIAM_CONTENT : null;
-  if(!src) return;
-  let seeded = 0;
+async function seedExistingContent(manual){
+  const src=(typeof THEREIAM_CONTENT!=='undefined')?THEREIAM_CONTENT:null;
+  if(!src)return;
+  let seeded=0;
 
-  // Seed poems from static archive entries
-  if(!Object.keys(poems).length && (src.archive||[]).length){
-    for(const a of src.archive){
-      const data={title:a.title||'Untitled',date:a.date||'',body:a.excerpt||'',author:a.author||'',type:a.type||'Poetry',published:true};
-      const res=await fbPush('/poems',data);
-      poems[res.name]=data;
-      seeded++;
-    }
+  // Build dedup index from existing Firebase data (by title or city)
+  const existingTitles=new Set(Object.values(poems).map(p=>p.title||''));
+  const existingCities=new Set(Object.values(sights).map(s=>s.city||''));
+
+  // Seed poems
+  for(const a of (src.archive||[])){
+    if(existingTitles.has(a.title||''))continue;
+    const data={title:a.title||'Untitled',date:a.date||'',body:a.excerpt||'',
+      author:a.author||'',type:a.type||'Poetry',published:true};
+    const res=await fbPush('/content/archive',data);
+    poems[res.name]=data;
+    seeded++;
   }
 
-  // Seed sightings from static sightings entries
-  if(!Object.keys(sights).length && (src.sightings||[]).length){
-    for(const s of src.sightings){
-      const data={city:s.city||'',date:s.date||'',type:s.type||'',published:true};
-      const res=await fbPush('/sightings',data);
-      sights[res.name]=data;
-      seeded++;
-    }
+  // Seed sightings
+  for(const s of (src.sightings||[])){
+    if(existingCities.has(s.city||''))continue;
+    const data={city:s.city||'',date:s.date||'',type:s.type||'',
+      label:'THEREIAM in '+s.city,caption:'Spotted in '+s.city,published:true};
+    const res=await fbPush('/content/sightings',data);
+    sights[res.name]=data;
+    seeded++;
   }
 
-  if(seeded) toast(seeded+' existing entries loaded into archive');
+  if(seeded){
+    toast(seeded+' items seeded to Firebase — archive updated');
+    renderPoems();renderSights();
+  } else if(manual){
+    toast('Nothing new to seed — all content already in Firebase');
+  }
+}
+
+async function manualSeed(){
+  await loadFB();  // refresh Firebase data first
+  await seedExistingContent(true);
+}
+
+function scanStaticContent(){
+  const src=(typeof THEREIAM_CONTENT!=='undefined')?THEREIAM_CONTENT:null;
+  const el=document.getElementById('seed-preview');
+  if(!el)return;
+  if(!src){el.style.display='block';el.textContent='thereiam-content.js not loaded.';return;}
+  let out=[];
+  const poems_=(src.archive||[]);
+  const sights_=(src.sightings||[]);
+  if(poems_.length){
+    out.push('POEMS ('+poems_.length+'):');
+    poems_.forEach(p=>out.push('  • '+p.title+' ('+p.author+', '+p.date+')'));
+  }
+  if(sights_.length){
+    out.push('');
+    out.push('SIGHTINGS ('+sights_.length+'):');
+    sights_.forEach(s=>out.push('  • '+s.city+' — '+s.date+' ['+s.type+']'));
+  }
+  if(!poems_.length&&!sights_.length) out.push('No static content found in thereiam-content.js');
+  el.textContent=out.join('\n');
+  el.style.display='block';
 }
 
 // ── PUBLICATION SETTINGS ──
@@ -599,12 +648,47 @@ function renderMusic(){
     row.appendChild(body);row.appendChild(acts);el.appendChild(row);
   }
   for(const[id,m]of fbE){
-    const row=document.createElement('div');row.className='c-row';
-    const body=document.createElement('div');body.className='c-body';
+    const isFav=m.favorite||false;
+    const row=document.createElement('div');row.className='c-row';row.style.flexWrap='wrap';row.style.gap='6px';
+
+    // Top row: title + fav + delete
+    const body=document.createElement('div');body.className='c-body';body.style.flex='1';
     const title=document.createElement('div');title.className='c-title';title.textContent=m.title||m.filename||'Untitled';body.appendChild(title);
-    const meta=document.createElement('div');meta.className='c-meta';meta.textContent=fmtDt(m.date);body.appendChild(meta);
-    const acts=document.createElement('div');acts.className='c-actions';
-    const dBtn=document.createElement('button');dBtn.className='btn btn-danger btn-sm';dBtn.textContent='Delete';dBtn.onclick=()=>delMusic(id);acts.appendChild(dBtn);
+    const meta=document.createElement('div');meta.className='c-meta';meta.textContent=fmtDt(m.date)+(m.project?' · '+m.project:'')+(m.artist?' · '+m.artist:'');body.appendChild(meta);
+
+    // Inline edit row
+    const editRow=document.createElement('div');editRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;';
+
+    const tIn=document.createElement('input');tIn.className='inp-sm';tIn.value=m.title||'';tIn.placeholder='Title';tIn.style.flex='2';
+    tIn.onblur=async()=>{if(tIn.value!==m.title){m.title=tIn.value;await fbPatch('/content/music/'+id,{title:tIn.value});renderMusic();}};
+
+    const aIn=document.createElement('input');aIn.className='inp-sm';aIn.value=m.artist||'';aIn.placeholder='Artist';aIn.style.flex='1';
+    aIn.onblur=async()=>{if(aIn.value!==(m.artist||'')){m.artist=aIn.value;await fbPatch('/content/music/'+id,{artist:aIn.value});renderMusic();}};
+
+    const pIn=document.createElement('input');pIn.className='inp-sm';pIn.value=m.project||'';pIn.placeholder='Project / Album';pIn.style.flex='2';
+    pIn.onblur=async()=>{if(pIn.value!==(m.project||'')){m.project=pIn.value;await fbPatch('/content/music/'+id,{project:pIn.value});renderMusic();}};
+
+    editRow.appendChild(tIn);editRow.appendChild(aIn);editRow.appendChild(pIn);
+    body.appendChild(editRow);
+
+    const acts=document.createElement('div');acts.className='c-actions';acts.style.alignSelf='flex-start';
+
+    // Favorite toggle
+    const favBtn=document.createElement('button');
+    favBtn.className='btn btn-ghost btn-sm';
+    favBtn.innerHTML=isFav?'&#9829; Fav':'&#9825; Fav';
+    favBtn.title=isFav?'Remove from Favorites':'Add to Favorites';
+    favBtn.style.color=isFav?'var(--ember)':'';
+    favBtn.onclick=async()=>{
+      const nv=!isFav;
+      m.favorite=nv;
+      await fbPatch('/content/music/'+id,{favorite:nv});
+      renderMusic();
+      toast(nv?'Added to Favorites':'Removed from Favorites');
+    };
+
+    const dBtn=document.createElement('button');dBtn.className='btn btn-danger btn-sm';dBtn.textContent='Delete';dBtn.onclick=()=>delMusic(id);
+    acts.appendChild(favBtn);acts.appendChild(dBtn);
     row.appendChild(body);row.appendChild(acts);el.appendChild(row);
   }
 }
@@ -721,13 +805,13 @@ async function savePoem(){
   const body=document.getElementById('poem-body').value.trim();
   if(!body){toast('Write something first');return;}
   const data={title,date,body,published:true};
-  if(id){await fbSet('/poems/'+id,data);poems[id]=data;}
-  else{const res=await fbPush('/poems',data);poems[res.name]=data;}
+  if(id){await fbSet('/content/archive/'+id,data);poems[id]=data;}
+  else{const res=await fbPush('/content/archive',data);poems[res.name]=data;}
   closePoem();renderPoems();toast('Poem saved to archive');
 }
 async function delPoem(id){
   if(!confirm('Delete this poem from the archive?'))return;
-  await fbDel('/poems/'+id);delete poems[id];renderPoems();toast('Poem deleted');
+  await fbDel('/content/archive/'+id);delete poems[id];renderPoems();toast('Poem deleted');
 }
 
 // ── SIGHTING MODAL ──
@@ -772,20 +856,20 @@ async function saveSight(){
     url=LIVE+path;updBar();
   }
   const data={caption:cap,location:loc,date,filename,url,published:true};
-  if(id){await fbSet('/sightings/'+id,data);sights[id]=data;}
-  else{const res=await fbPush('/sightings',data);sights[res.name]=data;}
+  if(id){await fbSet('/content/sightings/'+id,data);sights[id]=data;}
+  else{const res=await fbPush('/content/sightings',data);sights[res.name]=data;}
   closeSight();renderSights();toast('Sighting saved — deploy to publish photo');
 }
 async function delSight(id){
   if(!confirm('Delete this sighting?'))return;
   const s=sights[id];if(s?.filename)stDel('/sightings/'+s.filename);
-  await fbDel('/sightings/'+id);delete sights[id];renderSights();toast('Sighting deleted');
+  await fbDel('/content/sightings/'+id);delete sights[id];renderSights();toast('Sighting deleted');
 }
 
 // ── MUSIC ──
 async function onMusicStaged(files){
   for(const f of files){
-    const res=await fbPush('/music',{
+    const res=await fbPush('/content/music',{
       title:f.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '),
       filename:f.name,
       url:LIVE+'/music/'+f.name,
@@ -798,7 +882,7 @@ async function onMusicStaged(files){
 async function delMusic(id){
   if(!confirm('Delete this track?'))return;
   const m=music[id];if(m?.filename)stDel('/music/'+m.filename);
-  await fbDel('/music/'+id);delete music[id];renderMusic();toast('Track removed');
+  await fbDel('/content/music/'+id);delete music[id];renderMusic();toast('Track removed');
 }
 
 // ── DRAG DROP ──

@@ -276,7 +276,7 @@
         style="width:100%;background:rgba(237,233,223,0.04);border:1px solid rgba(237,233,223,0.1);color:#ede9df;font-family:'Space Mono',monospace;font-size:14px;letter-spacing:0.3em;padding:13px 16px;text-align:center;outline:none;margin-bottom:10px;"
         onkeydown="if(event.key==='Enter') checkAdminPw()" />
       <div id="admin-pw-err" style="font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.2em;color:#b54a3a;height:16px;margin-bottom:12px;"></div>
-      <button onclick="checkAdminPw()" style="width:100%;background:#2d6aad;border:none;color:#fff;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.4em;text-transform:uppercase;padding:13px;cursor:pointer;margin-bottom:10px;">Enter →</button>
+      <button onclick="checkAdminPw()" style="width:100%;background:#2d6aad;border:none;color:#fff;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.4em;text-transform:uppercase;padding:13px;cursor:pointer;margin-bottom:10px;">Enter &#8594;&#xFE0E;</button>
       <button onclick="closeAdminModal()" style="background:none;border:none;color:rgba(237,233,223,0.2);font-family:'Space Mono',monospace;font-size:8px;letter-spacing:0.25em;text-transform:uppercase;cursor:pointer;padding:8px;">cancel</button>
     </div>
   </div>
@@ -295,9 +295,9 @@
   <!-- AUDIO PLAYER -->
   <div id="tr-player" class="tr-hidden">
     <div class="tr-left">
-      <button class="tr-btn" onclick="trPrev()">←</button>
-      <button class="tr-btn tr-play" id="tr-play" onclick="trToggle()">▶</button>
-      <button class="tr-btn" onclick="trNext(false)">→</button>
+      <button class="tr-btn" onclick="trPrev()">&#8592;&#xFE0E;</button>
+      <button class="tr-btn tr-play" id="tr-play" onclick="trToggle()">&#9654;&#xFE0E;</button>
+      <button class="tr-btn" onclick="trNext(false)">&#8594;&#xFE0E;</button>
       <div class="tr-progress-wrap" onclick="trSeek(event)" id="tr-bar">
         <div class="tr-progress-track">
           <div class="tr-progress-fill" id="tr-fill"></div>
@@ -311,7 +311,7 @@
     </div>
     <div class="tr-right">
       <span class="tr-time" id="tr-time">0:00</span>
-      <button class="tr-btn tr-queue-btn" id="tr-queue-toggle" onclick="trToggleQueue()">☰</button>
+      <button class="tr-btn tr-queue-btn" id="tr-queue-toggle" onclick="trToggleQueue()">&#9776;&#xFE0E;</button>
     </div>
     <div id="tr-queue-panel"></div>
   </div>

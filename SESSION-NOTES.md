@@ -1,86 +1,206 @@
 # THEREIAM — Session Notes
-*Last updated: April 19, 2026*
+*Last updated: May 24, 2026*
 
 ---
 
-## ⚡ UPLOAD CHEAT SHEET — READ THIS EVERY TIME
+## DEPLOYMENT
 
-```
-THEREIAM (Startup)/          ← YOUR FOLDER ON YOUR MAC
-│
-├── thereiam/                ← SUBFOLDER (admin.html lives here)
-│   └── admin.html           ← Upload this one for admin changes
-│
-├── index.html               ← Upload from ROOT for landing page
-├── landing-preview.html     ← Upload from ROOT
-├── page-archive.html        ← Upload from ROOT
-├── page-brand.html          ← Upload from ROOT
-├── page-hoodies.html        ← Upload from ROOT
-├── page-mystery.html        ← Upload from ROOT
-├── thereiam-content.js      ← Upload from ROOT
-├── thereiam-firebase.js     ← Upload from ROOT
-└── (all other .js/.css)     ← Upload from ROOT
-```
+- **Live URL**: https://friendly-sunburst-a4c75d.netlify.app
+- **GitHub**: https://github.com/SIMPATICOTHEREIAM/thereiam
+- **Netlify**: connected to GitHub, auto-deploys on every commit
+- **Firebase**: thereiam-d3127-default-rtdb.firebaseio.com
 
-**Rule: Everything from ROOT except admin.html (which comes from the thereiam/ subfolder)**
+---
 
-### How to upload:
+## HOW TO PUSH UPDATES TO GITHUB
+
 1. Go to **github.com/SIMPATICOTHEREIAM/thereiam**
 2. Click **Add file → Upload files**
-3. Drag the files from the correct location above
-4. Click **Commit changes**
-5. Vercel auto-deploys in ~30 seconds ✓
+3. Drag files directly from the `THEREIAM (Startup)` folder (root level only)
+4. Commit — Netlify auto-deploys in ~60 seconds
+
+**Important:** GitHub web upload does NOT pick up subfolders. Everything
+that needs to be live must be at the root of `THEREIAM (Startup)/`.
 
 ---
 
-## DEPLOYMENT STATUS
-- **Live URL**: https://thereiam.vercel.app
-- **GitHub**: https://github.com/SIMPATICOTHEREIAM/thereiam
-- **Vercel**: connected to GitHub, auto-deploys on every commit
-- **Firebase**: thereiam-d3127-default-rtdb.firebaseio.com (syncs admin content to all devices)
+## FIREBASE STRUCTURE (correct paths)
+
+All content lives under `/content/` prefix in Firebase Realtime DB:
+
+| Firebase Path | What it holds |
+|---|---|
+| `/content/archive` | Poems & written pieces |
+| `/content/sightings` | Photo sightings |
+| `/content/music` | Track metadata |
+| `/settings/publication` | Vol. number, month, year |
+
+**Admin and archive pages are now using the correct paths.**
 
 ---
 
-## HOW FIREBASE SYNC WORKS
-- Admin saves → writes music/hoodies/archive/sightings to Firebase cloud
-- Every visitor reads from Firebase on page load → sees latest content
-- brandPhotos (base64 images) are NOT synced via Firebase — too large, embedded directly in page-brand.html
-- If admin toast says "✓ Saved — live on all devices now" → Firebase write succeeded
+## IMAGE STRATEGY (as of May 2026)
+
+All images are at the **root level** of `THEREIAM (Startup)/` — no subfolders.
+HTML files reference them by filename only (e.g. `logo1.png`, `hoodie-001IMG_1395.jpg`).
+
+| File | What it is |
+|------|-----------|
+| logo1.png | THEREIAM wordmark |
+| logo2.png | Smiley face logo |
+| hoodie-001IMG_1395.jpg → hoodie-004IMG_1406.jpg | 12 hoodie photos |
+
+Upload all 14 image files to GitHub along with the HTML/JS files.
 
 ---
 
-## IMAGE STRATEGY
-All images are embedded as base64 data URIs — no external img/ folder needed on Vercel.
+## FULL FILE LIST — drag all of these to GitHub
 
-| File | What's embedded |
-|------|----------------|
-| index.html | logos |
-| landing-preview.html | logos |
-| page-hoodies.html | logos + all 12 hoodie JPGs (~2.6MB) |
-| page-brand.html | logos + all 12 brand JPGs (~3MB) |
-| page-archive.html | logos |
-| thereiam-content.js | paths only — do NOT embed images here (breaks JS) |
+```
+index.html
+landing-preview.html
+page-archive.html
+page-hoodies.html
+page-hoodie-detail.html
+page-mystery.html
+page-brand.html
+admin.html
+thereiam-content.js
+thereiam-firebase.js
+thereiam-player.js
+thereiam-player.css
+thereiam-ui.css
+thereiam-media-db.js
+thereiam-submit.js
+North point.ttf
+logo1.png
+logo2.png
+hoodie-001IMG_1395.jpg
+hoodie-001IMG_1396.jpg
+hoodie-001IMG_1400.jpg
+hoodie-002IMG_1401.jpg
+hoodie-002IMG_1402.jpg
+hoodie-002IMG_1403.jpg
+hoodie-003IMG_1397.jpg
+hoodie-003IMG_1398.jpg
+hoodie-003IMG_1399.jpg
+hoodie-004IMG_1404.jpg
+hoodie-004IMG_1405.jpg
+hoodie-004IMG_1406.jpg
+```
 
 ---
 
 ## ADMIN SYSTEM
-- Open admin.html from Vercel URL or directly from your Mac
-- Firebase syncs: music, hoodies, archive, sightings across all devices
-- brandPhotos: edit in page-brand.html directly (embedded base64)
-- Password protected
+
+- URL: `[live-url]/admin.html`
+- Password protected (default: THEREIAM, changeable in Settings tab)
+- Firebase syncs: music, poems, sightings, publication edition to all devices
+- Settings tab: change Vol. number, month, year for the publication header
+
+**Music tab fields:**
+- Title, Artist, Project/Album — editable inline, auto-saves to Firebase on blur
+- Heart (♥) Fav button — toggles favorite on/off in Firebase instantly
+- Favorites + project tabs appear on the Sound section of every page automatically
+
+**Content Sync (Settings tab):**
+- "Seed Static Content" — pushes static content.js data to Firebase (dedupes by title/city)
+- "Preview" — shows a count of what would be seeded
 
 ---
 
-## CURRENT STATUS (April 19, 2026)
-- ✓ Landing page working
-- ✓ Like system (localStorage, all-time, one like per post per session)
-- ✓ Corner popup after first like (Popover API, truly fixed to viewport)
-- ✓ Brand page images loading (base64 override fix)
-- ✓ Firebase cloud sync connected
-- ✓ Admin saves to cloud
+## MUSIC PLAYER
 
-## NEXT PRIORITIES
-1. Verify Firebase sync is working end-to-end
-2. Custom domain setup (thereiam.com)
-3. App planning — member app concept
-4. Media uploads (pictures, video, music) via Firebase Storage
+- Player bar is hidden by default, appears when a track is first played
+- Tracks load from Firebase `/content/music` or fallback to `thereiam-content.js`
+- **Cross-page persistence**: saves `tr_playing` flag to localStorage when playing.
+  On every page load, if that flag is set, audio auto-resumes from saved track + position.
+- Queue (▲) expands player into full track list. Shuffle randomizes next track.
+
+**Track fields in Firebase `/content/music/{id}`:**
+```json
+{
+  "title": "Track Name",
+  "artist": "ete",
+  "filename": "filename.mp3",
+  "url": "https://site-url/music/filename.mp3",
+  "dur": "3:42",
+  "project": "Project / Album Name",
+  "favorite": true,
+  "date": "2026-05-01"
+}
+```
+
+**SPACESHIP** is hosted on Cloudinary:
+`https://res.cloudinary.com/dldobufsx/video/upload/v1776618818/thereiam/jkznpq2rdv26puuksgvx.mp3`
+Its metadata lives in Firebase at `/content/music`.
+
+---
+
+## SOUND / MUSIC SUB-TABS
+
+Both `index.html` (Sounds tab) and `page-archive.html` (Music filter) have:
+
+- **All** — every track
+- **♥ Favorites** — tracks where `favorite: true`
+- **[Project Name]** — auto-appears when tracks have a `project` field set
+
+Set favorites and projects from the Music tab in admin.html.
+
+---
+
+## FIREBASE SYNC
+
+- Admin saves → writes to Firebase under `/content/`
+- Visitors read Firebase on page load → always see latest content
+- `thereiam-firebase.js` fetches `/content.json` + `/settings/publication.json`,
+  patches `THEREIAM_CONTENT`, then fires `thereiam:cloud-ready`
+- Player re-inits on `thereiam:cloud-ready` if track list changed
+
+---
+
+## MOBILE EMOJI / SYMBOL FIX (May 24, 2026)
+
+All Unicode symbols that render as color emoji on iOS have been converted to
+HTML entities + `&#xFE0E;` (Variation Selector-15) to force text rendering:
+
+| Symbol | Old | Fixed |
+|--------|-----|-------|
+| Warning | ⚠ | `&#9888;&#xFE0E;` |
+| Hamburger/Queue | ☰ | `&#9776;&#xFE0E;` |
+| Right arrow | → | `&#8594;&#xFE0E;` |
+| Down arrow | ↓ | `&#8595;&#xFE0E;` |
+| Left arrow | ← | `&#8592;&#xFE0E;` |
+| Play | ▶ | `&#9654;&#xFE0E;` |
+| Up triangle | ▲ | `&#9650;&#xFE0E;` |
+| Down triangle | ▼ | `&#9660;&#xFE0E;` |
+| Close X | ✕ | `&#10005;&#xFE0E;` |
+| Infinity | ∞ | `&#8734;&#xFE0E;` |
+
+Applied to: page-hoodies.html, page-brand.html, index.html, landing-preview.html,
+page-mystery.html, page-archive.html, thereiam-player.js
+
+---
+
+## STATUS (May 24, 2026)
+
+- ✓ All pages have persistent music player
+- ✓ Cross-page audio auto-resume via localStorage
+- ✓ Sound section sub-tabs: All / Favorites / Projects
+- ✓ Archive Music tab same sub-tab structure
+- ✓ Admin music: inline title/artist/project editing + favorite toggle
+- ✓ All images moved to root (no subfolders) — drag-and-drop uploadable to GitHub
+- ✓ Firebase fully connected: poems, sightings, music, publication edition
+- ✓ Firebase paths fixed: admin.html + page-archive.html now read/write to `/content/*`
+- ✓ Mobile emoji/symbol rendering fixed across all pages (VS-15 text selectors)
+- ✓ Mobile responsive across all pages
+
+---
+
+## NEXT UP
+
+1. Drag all files + images to GitHub → deploy fixes live
+2. Upload music files via admin Music tab (if needed beyond Spaceship/Cloudinary)
+3. Custom domain (thereiam.com)
+4. App concept: member QR access, live sightings feed, exclusive events
+5. LLC / EIN (external)

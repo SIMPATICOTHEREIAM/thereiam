@@ -80,6 +80,24 @@
     .card-music-eye{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.4em;text-transform:uppercase;color:rgba(236,230,212,.3);margin-bottom:10px;}
     .card-music-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;color:rgba(236,230,212,.9);flex:1;}
     .card-music-play{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:rgba(236,230,212,.4);margin-top:14px;}
+    /* MUSIC SUB-TABS */
+    .music-subtabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-bottom:24px;overflow-x:auto;}
+    .music-subtab{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);padding:10px 18px 10px 0;margin-right:16px;border:none;border-bottom:2px solid transparent;background:none;cursor:pointer;white-space:nowrap;transition:all .2s;margin-bottom:-1px;}
+    .music-subtab:hover{color:var(--ink);}
+    .music-subtab.active{color:var(--ink);border-bottom-color:var(--ink);}
+    /* MUSIC TRACK ROW (arc version) */
+    .arc-track{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--rule);cursor:pointer;transition:background .2s;}
+    .arc-track:hover{background:rgba(28,22,16,.03);}
+    .arc-track.playing .at-play{color:var(--ember);}
+    .arc-track.playing .at-title{color:var(--ink);}
+    .arc-track.playing .at-num{color:var(--ember);}
+    .at-num{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.22em;color:var(--ink-dim);width:22px;flex-shrink:0;}
+    .at-play{font-size:10px;color:var(--ink-dim);width:14px;flex-shrink:0;transition:color .2s;}
+    .at-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--ink);flex:1;}
+    .at-fav{color:var(--ember);font-size:11px;margin-left:4px;}
+    .at-artist{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mid);}
+    .at-dur{font-family:'Space Mono',monospace;font-size:9px;color:var(--ink-dim);flex-shrink:0;}
+    .arc-music-empty{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);padding:32px 0;}
     audio.hidden-aud{display:none;}
 
     /* EMPTY SECTION */
@@ -215,8 +233,31 @@ document.getElementById('pub-date-el').textContent='THEREIAM · '+mo[d.getMonth(
 // FIREBASE LOAD
 async function fbGet(p){const r=await fetch(FB+p+'.json');return r.json();}
 async function loadAll(){
-  const[po,si,mu]=await Promise.all([fbGet('/poems'),fbGet('/sightings'),fbGet('/music')]);
+  const[po,si,mu]=await Promise.all([fbGet('/content/archive'),fbGet('/content/sightings'),fbGet('/content/music')]);
   data.poems=po||{};data.sightings=si||{};data.music=mu||{};
+
+  // ── Fallback: if Firebase empty, use static content from thereiam-content.js
+  // This ensures archive always has content until Firebase is seeded via admin
+  if(typeof THEREIAM_CONTENT !== 'undefined'){
+    if(!Object.keys(data.poems).length && (THEREIAM_CONTENT.archive||[]).length){
+      THEREIAM_CONTENT.archive.forEach(function(a,i){
+        data.poems['static_'+i]={
+          title:a.title||'Untitled',date:a.date||'',
+          body:a.excerpt||'',author:a.author||'',
+          type:a.type||'Poetry',published:true,
+          _static:true
+        };
+      });
+    }
+    if(!Object.keys(data.sightings).length && (THEREIAM_CONTENT.sightings||[]).length){
+      THEREIAM_CONTENT.sightings.forEach(function(s,i){
+        data.sightings['static_'+i]={
+          city:s.city||'',date:s.date||'',type:s.type||'',
+          published:true,_static:true
+        };
+      });
+    }
+  }
   render();
 }
 
@@ -295,24 +336,95 @@ function buildSightingGrid(wrap,entries){
   buildPhotoGrid(wrap,items,'sighting','grid-4');
 }
 
-function buildMusicList(wrap,entries){
-  const last=wrap.lastElementChild;
-  const grid=document.createElement('div');grid.className='grid-3';
-  entries.forEach(([id,m])=>{
-    const c=document.createElement('div');c.className='card-music';
-    const url=m.url||(LIVE+'/music/'+(m.filename||''));
-    c.innerHTML='<div class="card-music-eye">Track</div>'
-      +'<div class="card-music-title">'+(m.title||m.filename||'Untitled')+'</div>'
-      +'<div class="card-music-play">Play</div>'
-      +'<audio class="hidden-aud" src="'+url+'" preload="none"></audio>';
-    c.onclick=function(){
-      const aud=c.querySelector('audio');
-      if(aud.paused){aud.play();c.querySelector('.card-music-play').textContent='Pause';}
-      else{aud.pause();c.querySelector('.card-music-play').textContent='Play';}
-    };
-    grid.appendChild(c);
+// ── Arc music filter state
+let arcMusicFilter = 'all';
+
+function arcSetMusicFilter(filter, btn) {
+  arcMusicFilter = filter;
+  document.querySelectorAll('.music-subtab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  arcRenderTracks();
+}
+
+function arcRenderTracks() {
+  const list = document.getElementById('arc-tracklist');
+  if (!list) return;
+
+  // Map Firebase entries to flat array (use TR_TRACKS from player if available)
+  var tracks = typeof TR_TRACKS !== 'undefined' && TR_TRACKS.length > 0
+    ? TR_TRACKS.map((t,i) => ({...t, _idx:i}))
+    : (window._arcMusicEntries||[]).map(([id,m],i)=>({
+        title: m.title||m.filename||'Untitled',
+        artist: m.artist||'ete',
+        dur: m.dur||'—',
+        file: m.url||(window.LIVE+'/music/'+(m.filename||'')),
+        favorite: m.favorite||false,
+        project: m.project||'',
+        _idx: i
+      }));
+
+  // Filter
+  var filtered;
+  if (arcMusicFilter === 'favorites') {
+    filtered = tracks.filter(t => t.favorite);
+  } else if (arcMusicFilter.startsWith('proj:')) {
+    var proj = arcMusicFilter.slice(5);
+    filtered = tracks.filter(t => t.project === proj);
+  } else {
+    filtered = tracks;
+  }
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="arc-music-empty">Nothing here yet.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map((t, pos) =>
+    '<div class="arc-track' + (typeof trIdx!=='undefined' && t._idx===trIdx ? ' playing':'') + '" onclick="typeof trJump!=='undefined'?trJump('+t._idx+'):void(0)">' +
+      '<span class="at-num">' + String(pos+1).padStart(2,'0') + '</span>' +
+      '<span class="at-play">' + (typeof trIdx!=='undefined' && t._idx===trIdx && typeof trAudio!=='undefined' && trAudio && !trAudio.paused ? '•':'○') + '</span>' +
+      '<span class="at-title">' + t.title + (t.favorite ? '<span class="at-fav">&#9829;</span>' : '') + '</span>' +
+      '<span class="at-artist">' + (t.artist||'') + '</span>' +
+      '<span class="at-dur">' + (t.dur||'—') + '</span>' +
+    '</div>'
+  ).join('');
+}
+
+function buildMusicList(wrap, entries) {
+  window._arcMusicEntries = entries;
+
+  const last = wrap.lastElementChild;
+  const container = document.createElement('div');
+  container.style.cssText = 'margin-top:8px;';
+
+  // Build sub-tabs
+  var subtabs = document.createElement('div');
+  subtabs.className = 'music-subtabs';
+  subtabs.id = 'arc-music-subtabs';
+
+  // Collect projects
+  var projects = [];
+  entries.forEach(([id,m]) => {
+    if (m.project && !projects.includes(m.project)) projects.push(m.project);
   });
-  last.appendChild(grid);
+
+  subtabs.innerHTML =
+    '<button class="music-subtab active" data-filter="all" onclick="arcSetMusicFilter('all',this)">All</button>' +
+    '<button class="music-subtab" data-filter="favorites" onclick="arcSetMusicFilter('favorites',this)">&#9829; Favorites</button>' +
+    projects.map(p =>
+      '<button class="music-subtab" data-filter="proj:'+p+'" onclick="arcSetMusicFilter('proj:'+p+'',this)">'+p+'</button>'
+    ).join('');
+
+  // Track list div
+  var listDiv = document.createElement('div');
+  listDiv.id = 'arc-tracklist';
+
+  container.appendChild(subtabs);
+  container.appendChild(listDiv);
+  last.appendChild(container);
+
+  arcMusicFilter = 'all';
+  arcRenderTracks();
 }
 
 // LIGHTBOXES
