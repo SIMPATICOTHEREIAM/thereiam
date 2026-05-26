@@ -181,6 +181,10 @@
       letter-spacing:0.18em;color:var(--ink-dim);opacity:0.55;
     }
   
+  
+  /* Page transitions */
+  body{opacity:0;transition:opacity 0.35s ease;}
+  body.loaded{opacity:1;}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <link rel="stylesheet" href="thereiam-player.css"/>
@@ -702,5 +706,20 @@ window.addEventListener('DOMContentLoaded', init);
   <div id="tr-player"></div>
   <script src="thereiam-content.js"></script>
   <script src="thereiam-player.js"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    requestAnimationFrame(function(){ document.body.classList.add('loaded'); });
+  });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[href]');
+    if(a && a.href && !a.href.startsWith('mailto') && !a.href.startsWith('#')){
+      e.preventDefault();
+      document.body.style.opacity = '0';
+      document.body.style.transition = 'opacity 0.25s ease';
+      setTimeout(function(){ window.location.href = a.href; }, 260);
+    }
+  });
+</script>
 </body>
 </html>
