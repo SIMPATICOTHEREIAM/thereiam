@@ -658,8 +658,6 @@ function submitDetailOrder(e){
       .catch(function(err){ console.warn('EmailJS error:', err); });
   }
 
-  // ── Mailto fallback (opens email client as backup) ──────────────
-  window.location.href = 'mailto:Simpaticothereiam@outlook.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 
   // ── Firebase (non-blocking) ─────────────────────────────────────
   try{
