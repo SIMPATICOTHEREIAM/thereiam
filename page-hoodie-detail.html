@@ -113,7 +113,76 @@
       .checkout-section{padding-top:20px;}
       .photo-thumbs{gap:6px;}
     }
+
+    /* ── THANK-YOU MODAL ─────────────────────────────────── */
+    .ty-overlay{
+      position:fixed;inset:0;z-index:8500;
+      background:rgba(14,11,8,0.88);
+      display:flex;align-items:center;justify-content:center;
+      opacity:0;pointer-events:none;
+      transition:opacity 0.35s ease;
+    }
+    .ty-overlay.open{opacity:1;pointer-events:all;}
+    .ty-modal{
+      background:var(--bg);
+      max-width:460px;width:90%;
+      padding:52px 44px 48px;
+      position:relative;text-align:center;
+      transform:translateY(22px);
+      transition:transform 0.38s cubic-bezier(0.22,1,0.36,1);
+    }
+    .ty-overlay.open .ty-modal{transform:translateY(0);}
+    .ty-close{
+      position:absolute;top:16px;right:16px;
+      background:none;border:none;
+      font-size:18px;color:var(--ink-dim);
+      cursor:pointer;padding:4px 8px;
+      transition:color 0.2s;
+    }
+    .ty-close:hover{color:var(--ink);}
+    .ty-logo{height:30px;width:auto;margin:0 auto 32px;display:block;opacity:0.9;}
+    .ty-rule{width:40px;height:1px;background:var(--rule);margin:0 auto 24px;}
+    .ty-headline{
+      font-family:'Playfair Display',Georgia,serif;
+      font-size:clamp(22px,5vw,30px);font-weight:700;
+      color:var(--ink);line-height:1.15;margin-bottom:10px;
+    }
+    .ty-piece{
+      font-family:'Space Mono',monospace;font-size:8px;
+      letter-spacing:0.45em;text-transform:uppercase;
+      color:var(--ember);margin-bottom:28px;
+    }
+    .ty-confirm{
+      font-family:'Space Mono',monospace;font-size:8px;
+      letter-spacing:0.12em;line-height:2;
+      color:var(--ink-mid);
+      padding:18px 20px;
+      border:1px solid rgba(28,22,16,0.12);
+      background:rgba(28,22,16,0.03);
+      margin-bottom:30px;
+    }
+    .ty-divider{
+      font-family:'Space Mono',monospace;font-size:7px;
+      letter-spacing:0.55em;text-transform:uppercase;
+      color:var(--ink-dim);margin-bottom:14px;opacity:0.6;
+    }
+    .ty-app-btn{
+      display:block;width:100%;
+      background:var(--ink);color:var(--bg);
+      font-family:'Space Mono',monospace;font-size:8px;
+      letter-spacing:0.4em;text-transform:uppercase;
+      padding:16px;border:none;
+      cursor:pointer;text-decoration:none;
+      transition:background 0.22s;margin-bottom:10px;
+    }
+    .ty-app-btn:hover{background:var(--ember);}
+    .ty-app-note{
+      font-family:'Space Mono',monospace;font-size:7px;
+      letter-spacing:0.18em;color:var(--ink-dim);opacity:0.55;
+    }
+  
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <link rel="stylesheet" href="thereiam-player.css"/>
 </head>
 <body>
@@ -303,6 +372,25 @@
       </div>
 
     </div>
+  </div>
+</div>
+
+
+<!-- ── THANK-YOU MODAL ─────────────────────────────────── -->
+<div class="ty-overlay" id="ty-overlay" onclick="handleOverlayClick(event)">
+  <div class="ty-modal" id="ty-modal">
+    <button class="ty-close" onclick="closeTyModal()" aria-label="Close">&#10005;</button>
+    <img src="logo1.png" alt="THEREIAM" class="ty-logo"/>
+    <div class="ty-rule"></div>
+    <div class="ty-headline">Thank you for<br/>shopping THEREIAM</div>
+    <div class="ty-piece" id="ty-piece-name"></div>
+    <div class="ty-confirm">
+      Our team will get back to you as soon as possible<br/>
+      with a <strong>text or email</strong> for product &amp; payment confirmation.
+    </div>
+    <div class="ty-divider">Join the community</div>
+    <a class="ty-app-btn" href="#" id="ty-app-btn">Download the THEREIAM App</a>
+    <div class="ty-app-note">App coming soon &mdash; members get first access</div>
   </div>
 </div>
 
@@ -545,9 +633,35 @@ function submitDetailOrder(e){
   if(request){ lines.push(''); lines.push('SPECIAL REQUEST:'); lines.push(request); }
 
   var body = lines.join('\n');
+  // ── EmailJS (sends order to THEREIAM inbox) ────────────────────
+  // ONE-TIME SETUP: replace the 3 placeholder strings below after
+  // creating your free EmailJS account at emailjs.com
+  var EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // e.g. 'service_abc123'
+  var EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // e.g. 'template_xyz789'
+  var EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // Account > API Keys
+
+  var templateParams = {
+    piece:    p.name + ' · ' + p.tier,
+    price:    '$' + p.price,
+    color:    color,
+    size:     size + (height ? ' / H: '+height : '') + (weight ? ' / W: '+weight : ''),
+    from_name:  name  || '—',
+    from_email: email || '—',
+    phone:    phone   || '—',
+    story:    story   || '—',
+    request:  request || '—',
+  };
+
+  if(EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY'){
+    emailjs.init({publicKey: EMAILJS_PUBLIC_KEY});
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
+      .catch(function(err){ console.warn('EmailJS error:', err); });
+  }
+
+  // ── Mailto fallback (opens email client as backup) ──────────────
   window.location.href = 'mailto:Simpaticothereiam@outlook.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 
-  // Firebase (non-blocking)
+  // ── Firebase (non-blocking) ─────────────────────────────────────
   try{
     var db = firebase.database();
     db.ref('orders/' + Date.now()).set({
@@ -557,14 +671,10 @@ function submitDetailOrder(e){
     });
   }catch(err){}
 
-  // Button feedback
-  var btn = document.getElementById('submit-btn');
-  btn.textContent = 'Email client opening… ✓';
-  btn.style.background = 'var(--ember)';
-  setTimeout(function(){
-    btn.innerHTML = 'Place Order Request &nbsp;→&nbsp; <span class="price-tag">— $'+p.price+'</span>';
-    btn.style.background = '';
-  }, 3500);
+  // ── Show thank-you modal ────────────────────────────────────────
+  var pieceName = document.getElementById('ty-piece-name');
+  if(pieceName) pieceName.textContent = p.name + ' · ' + p.tier + ' · $' + p.price;
+  openTyModal();
 }
 
 function toggleDetailColorCheck(label){
@@ -576,6 +686,18 @@ function toggleDetailColorCheck(label){
     var errEl = document.getElementById(group.id+'-err');
     if(errEl && group.querySelectorAll('input:checked').length >= 3) errEl.style.display='none';
   }
+}
+
+function openTyModal(){
+  var ov = document.getElementById('ty-overlay');
+  if(ov){ ov.classList.add('open'); document.body.style.overflow='hidden'; }
+}
+function closeTyModal(){
+  var ov = document.getElementById('ty-overlay');
+  if(ov){ ov.classList.remove('open'); document.body.style.overflow=''; }
+}
+function handleOverlayClick(e){
+  if(e.target === document.getElementById('ty-overlay')) closeTyModal();
 }
 window.addEventListener('DOMContentLoaded', init);
 </script>
