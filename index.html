@@ -1504,7 +1504,8 @@
         return e;
       }
 
-      var x = el('button','position:absolute;top:12px;right:14px;background:none;border:none;cursor:pointer;font-size:14px;color:rgba(26,22,18,0.35);padding:4px;','&#10005;&#xFE0E;');
+      var x = el('button','position:absolute;top:12px;right:14px;background:none;border:none;cursor:pointer;font-size:14px;color:rgba(26,22,18,0.35);padding:4px;','');
+      x.innerHTML = '&#10005;&#xFE0E;';
       x.onclick = closeToast;
 
       var eye = el('div','font-size:7px;letter-spacing:0.42em;text-transform:uppercase;color:rgba(26,22,18,0.35);margin-bottom:12px;','Custom Crafted By');
@@ -1525,7 +1526,7 @@
       b1.href = 'page-hoodies.html';
       b1.style.cssText = btnBase + 'color:#f5f2eb;background:rgba(26,22,18,0.88);';
       b1.style.fontFamily = 'Space Mono,monospace';
-      b1.textContent = 'Shop THEREIAM &#8594;&#xFE0E;';
+      b1.innerHTML = 'Shop THEREIAM &#8594;&#xFE0E;';
       row.appendChild(b1);
 
       t.appendChild(x); t.appendChild(eye); t.appendChild(head);
