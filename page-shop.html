@@ -253,7 +253,7 @@
           <div class="step-head"><div class="step-title"><small>03</small>Wordmark Color <span class="sub-l">THEREIAM</span></div><div class="step-cost" id="c-word">Included</div></div>
           <div class="swatches" id="sw-word"></div>
           <div class="sw-name mono" id="word-name"></div>
-          <p class="note">Standard ink is included. Each custom HTV color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
+          <p class="note">Standard ink is included. Colors are Siser EasyWeed Matte HTV. Each custom color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
         </div>
 
         <div class="step">
@@ -354,8 +354,8 @@
     {id:'grey',name:'Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-tag-detail.jpg']},
     {id:'black',name:'Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['ess-black-front.jpg','ess-black-back.jpg','ess-black-tag-detail.jpg']}
   ];
-  // Standard HTV / vinyl colors (matte)
-  var INKS=[{n:'White',c:'#e8e6e0'},{n:'Black',c:'#1f1f1f'},{n:'Red',c:'#a5333b'},{n:'Orange',c:'#c66a3d'},{n:'Yellow',c:'#d4b143'},{n:'Old Gold',c:'#a38c58'},{n:'Kelly Green',c:'#33704f'},{n:'Light Blue',c:'#86abc6'},{n:'Royal Blue',c:'#3a5290'},{n:'Navy',c:'#283149'},{n:'Purple',c:'#5d4477'},{n:'Pink',c:'#d496a8'}];
+  // Siser EasyWeed Matte HTV colors (screen approximations)
+  var INKS=[{n:'White',c:'#eeeeec'},{n:'Black',c:'#1c1c1d'},{n:'Gray',c:'#8b8d90'},{n:'Red',c:'#be1e2d'},{n:'Orange',c:'#e8622a'},{n:'Yellow',c:'#f2c12e'},{n:'Green',c:'#1f7a45'},{n:'Royal Blue',c:'#2346a0'},{n:'Navy Blue',c:'#1e2745'},{n:'Purple',c:'#573b85'},{n:'Pink',c:'#ec8fb0'}];
   var S={base:0,logo:-1,word:-1,tag:-2,size:null,photo:0};   // -1 = standard ink; tag -2 = same as wordmark
   var gal=document.getElementById('cr-gallery'), thb=document.getElementById('cr-thumbs');
   function logoInk(){ var b=BASES[S.base]; return S.logo<0 ? null : INKS[S.logo]; }
