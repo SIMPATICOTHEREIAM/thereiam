@@ -126,6 +126,7 @@
     .chip{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;background:none;border:1px solid var(--rule);color:var(--ink-mid);padding:8px 12px;cursor:pointer;margin-bottom:12px;transition:all .2s;}
     .chip:hover{border-color:var(--ink);}
     .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+    .sub-l{font-family:'Space Mono',monospace;font-weight:400;font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:var(--ink-dim);margin-left:8px;vertical-align:middle;}
     .sw-l{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.05em;color:#fff;mix-blend-mode:difference;}
 
     /* ONE OF ONES */
@@ -243,28 +244,35 @@
         </div>
 
         <div class="step">
-          <div class="step-head"><div class="step-title"><small>02</small>Logo Color</div><div class="step-cost" id="c-logo">Included</div></div>
+          <div class="step-head"><div class="step-title"><small>02</small>Logo Color <span class="sub-l">Smiley</span></div><div class="step-cost" id="c-logo">Included</div></div>
           <div class="swatches" id="sw-logo"></div>
           <div class="sw-name mono" id="logo-name"></div>
-          <p class="note">Standard ink is included. Any other HTV color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
         </div>
 
         <div class="step">
-          <div class="step-head"><div class="step-title"><small>03</small>Tag Color</div><div class="step-cost">Included</div></div>
-          <button class="chip on" id="tag-same">Same as logo</button>
+          <div class="step-head"><div class="step-title"><small>03</small>Wordmark Color <span class="sub-l">THEREIAM</span></div><div class="step-cost" id="c-word">Included</div></div>
+          <div class="swatches" id="sw-word"></div>
+          <div class="sw-name mono" id="word-name"></div>
+          <p class="note">Standard ink is included. Each custom HTV color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="step-title"><small>04</small>Tag Color</div><div class="step-cost">Included</div></div>
+          <button class="chip on" id="tag-same">Same as wordmark</button>
           <div class="swatches" id="sw-tag"></div>
           <div class="sw-name mono" id="tag-name"></div>
         </div>
 
         <div class="step">
-          <div class="step-head"><div class="step-title"><small>04</small>Size</div><div class="step-cost">Oversized fit</div></div>
+          <div class="step-head"><div class="step-title"><small>05</small>Size</div><div class="step-cost">Oversized fit</div></div>
           <div class="sizes" id="c-sizes"></div>
         </div>
 
         <div class="receipt">
           <div class="r-line"><span id="r-base-l">Hoodie · Ash</span><span>$50</span></div>
           <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
-          <div class="r-line"><span id="r-tag-l">Tag · Same as logo</span><span>$0</span></div>
+          <div class="r-line"><span id="r-word-l">Wordmark · Standard</span><span id="r-word">$0</span></div>
+          <div class="r-line"><span id="r-tag-l">Tag · Same as wordmark</span><span>$0</span></div>
           <div class="r-line total"><span>Total</span><span id="r-total">$50</span></div>
         </div>
         <button class="btn" id="c-order" style="margin-top:14px" disabled><span>Select a size</span><span id="c-order-price">$50</span></button>
@@ -295,7 +303,7 @@
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
   var SHOP = C.shop || {};
-  var SIZES = ['S','M','L','XL','2XL'];
+  var SIZES = ['L','XL','2XL','3XL'];
   var IG = 'https://instagram.com/__thereiam', EMAIL = 'martrell@thereiam.info';
 
   /* ── Tabs ── */
@@ -340,17 +348,18 @@
   });
 
   /* ── 03 Creator: real photos, recolored ink ── */
-  var LAYERS={"ess-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "ess-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "ess-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "ess-black-tag-detail.jpg": [{"kind": "tag", "src": "mask-black-tag-detail-tag.png", "l": 40.714, "t": 27.619, "w": 17.857, "h": 65.714}], "ess-grey-back.jpg": [{"kind": "logo", "src": "mask-grey-back-logo.png", "l": 11.429, "t": 38.571, "w": 76.786, "h": 28.095}], "ess-black-back.jpg": [{"kind": "logo", "src": "mask-black-back-logo.png", "l": 18.929, "t": 28.571, "w": 70.357, "h": 26.19}]};
+  var LAYERS={"ess-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "ess-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "ess-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "ess-black-tag-detail.jpg": [{"kind": "tag", "src": "mask-black-tag-detail-tag.png", "l": 40.714, "t": 27.619, "w": 17.857, "h": 65.714}], "ess-grey-back.jpg": [{"kind": "wordmark", "src": "mask-grey-back-logo.png", "l": 11.429, "t": 38.571, "w": 76.786, "h": 28.095}], "ess-black-back.jpg": [{"kind": "wordmark", "src": "mask-black-back-logo.png", "l": 18.929, "t": 28.571, "w": 70.357, "h": 26.19}]};
   var BASES=[
     {id:'ash',name:'Ash Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-tag-detail.jpg']},
     {id:'onyx',name:'Onyx Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['ess-black-front.jpg','ess-black-back.jpg','ess-black-tag-detail.jpg']}
   ];
   // Standard HTV / vinyl colors (matte)
   var INKS=[{n:'White',c:'#e8e6e0'},{n:'Black',c:'#1f1f1f'},{n:'Red',c:'#a5333b'},{n:'Orange',c:'#c66a3d'},{n:'Yellow',c:'#d4b143'},{n:'Old Gold',c:'#a38c58'},{n:'Kelly Green',c:'#33704f'},{n:'Light Blue',c:'#86abc6'},{n:'Royal Blue',c:'#3a5290'},{n:'Navy',c:'#283149'},{n:'Purple',c:'#5d4477'},{n:'Pink',c:'#d496a8'}];
-  var S={base:0,logo:-1,tag:-2,size:null,photo:0};   // logo -1 = standard; tag -2 = match logo, -1 = standard
+  var S={base:0,logo:-1,word:-1,tag:-2,size:null,photo:0};   // -1 = standard ink; tag -2 = same as wordmark
   var gal=document.getElementById('cr-gallery'), thb=document.getElementById('cr-thumbs');
   function logoInk(){ var b=BASES[S.base]; return S.logo<0 ? null : INKS[S.logo]; }
-  function tagInk(){ if(S.tag===-2) return logoInk(); return S.tag<0 ? null : INKS[S.tag]; }
+  function wordInk(){ return S.word<0 ? null : INKS[S.word]; }
+  function tagInk(){ if(S.tag===-2) return wordInk(); return S.tag<0 ? null : INKS[S.tag]; }
   function overlay(src,l){
     return '<div class="ink" data-kind="'+l.kind+'" style="left:'+l.l+'%;top:'+l.t+'%;width:'+l.w+'%;height:'+l.h+'%;-webkit-mask-image:url('+l.src+');mask-image:url('+l.src+')"><img src="'+l.src+'" alt=""/></div>';
   }
@@ -366,30 +375,35 @@
     paint();
   }
   function paint(){
-    var li=logoInk(), ti=tagInk();
+    var inks={logo:logoInk(),wordmark:wordInk(),tag:tagInk()};
     document.querySelectorAll('#p-creator .ink').forEach(function(el){
-      var ink=el.dataset.kind==='tag'?ti:li;
+      var ink=inks[el.dataset.kind];
       if(ink){el.style.backgroundColor=ink.c; el.classList.add('show');} else el.classList.remove('show');
     });
     update();
   }
   function update(){
-    var b=BASES[S.base], add=S.logo<0?0:10, total=50+add;
-    var ln=S.logo<0?'Standard ('+b.std.n+')':INKS[S.logo].n;
-    var tn=S.tag===-2?'Same as logo':(S.tag<0?'Standard ('+b.std.n+')':INKS[S.tag].n);
+    var b=BASES[S.base], addL=S.logo<0?0:10, addW=S.word<0?0:10, total=50+addL+addW;
+    var std='Standard ('+b.std.n+')';
+    var ln=S.logo<0?std:INKS[S.logo].n, wn=S.word<0?std:INKS[S.word].n;
+    var tn=S.tag===-2?'Same as wordmark':(S.tag<0?std:INKS[S.tag].n);
     document.getElementById('base-name').textContent=b.name;
     document.getElementById('logo-name').textContent=ln;
     document.getElementById('tag-name').textContent=tn;
-    document.getElementById('c-logo').textContent=add?'+$10':'Included';
-    document.getElementById('stage-name').textContent=b.name+' / '+ln;
+    document.getElementById('word-name').textContent=wn;
+    document.getElementById('c-logo').textContent=addL?'+$10':'Included';
+    document.getElementById('c-word').textContent=addW?'+$10':'Included';
+    document.getElementById('stage-name').textContent=b.name+' / '+ln.replace(/ \(.*\)/,'')+' + '+wn.replace(/ \(.*\)/,'');
     document.getElementById('r-base-l').textContent='Hoodie · '+b.name;
     document.getElementById('r-logo-l').textContent='Logo · '+ln;
-    document.getElementById('r-logo').textContent='$'+add;
+    document.getElementById('r-logo').textContent='$'+addL;
+    document.getElementById('r-word-l').textContent='Wordmark · '+wn;
+    document.getElementById('r-word').textContent='$'+addW;
     document.getElementById('r-tag-l').textContent='Tag · '+tn;
     document.getElementById('r-total').textContent='$'+total;
     document.getElementById('c-order-price').textContent='$'+total;
     var ob=document.getElementById('c-order'); ob.disabled=!S.size; ob.firstChild.textContent=S.size?'Order this build · '+S.size:'Select a size';
-    S.summary=['Creator build','Hoodie: '+b.name,'Logo color: '+ln,'Tag color: '+tn,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
+    S.summary=['Creator build','Hoodie: '+b.name,'Logo (smiley): '+ln,'Wordmark: '+wn,'Tag: '+tn,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
   }
   function swatchRow(id,items,key,after){
     var w=document.getElementById(id); w.innerHTML='';
@@ -404,8 +418,9 @@
   function inkItems(){ return INKS.map(function(k,i){return {v:i,n:k.n,bg:k.c};}).filter(function(o){return o.n!==dupe();}); }
   function stdSwatch(){ var b=BASES[S.base]; return {v:-1,n:'Standard ('+b.std.n+')',bg:b.std.c,label:'STD'}; }
   function renderSwatches(){
-    swatchRow('sw-base',BASES.map(function(b,i){return {v:i,n:b.name,bg:b.c};}),'base',function(){ if(S.logo>=0&&INKS[S.logo].n===dupe())S.logo=-1; if(S.tag>=0&&INKS[S.tag].n===dupe())S.tag=-1; buildGallery(); renderSwatches();});
+    swatchRow('sw-base',BASES.map(function(b,i){return {v:i,n:b.name,bg:b.c};}),'base',function(){ if(S.logo>=0&&INKS[S.logo].n===dupe())S.logo=-1; if(S.word>=0&&INKS[S.word].n===dupe())S.word=-1; if(S.tag>=0&&INKS[S.tag].n===dupe())S.tag=-1; buildGallery(); renderSwatches();});
     swatchRow('sw-logo',[stdSwatch()].concat(inkItems()),'logo',paint);
+    swatchRow('sw-word',[stdSwatch()].concat(inkItems()),'word',paint);
     swatchRow('sw-tag',[stdSwatch()].concat(inkItems()),'tag',function(){document.getElementById('tag-same').classList.toggle('on',S.tag===-2); paint();});
     document.getElementById('tag-same').classList.toggle('on',S.tag===-2);
   }
