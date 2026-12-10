@@ -156,6 +156,9 @@
     .m-sum{font-family:'Space Mono',monospace;font-size:10px;line-height:1.9;white-space:pre-line;color:var(--ink-mid);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0;margin:16px 0 18px;}
     .m-actions{display:flex;flex-direction:column;gap:8px;}
     .m-actions a,.m-actions button{text-align:center;justify-content:center;}
+    .m-actions .ghost{background:transparent;cursor:pointer;}
+    .m-actions .ghost span+span{display:none;}
+    .m-actions #m-pay{justify-content:space-between;}
     .m-close{background:none;border:none;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:var(--ink-dim);cursor:pointer;margin-top:10px;width:100%;padding:8px;}
     .m-fine{font-size:7.5px;color:var(--ink-dim);text-align:center;margin-top:12px;line-height:1.8;}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:12px 18px;opacity:0;transition:all .3s;z-index:120;pointer-events:none;}
@@ -289,10 +292,11 @@
     <h3 id="m-title">Order</h3>
     <div class="m-sum" id="m-sum"></div>
     <div class="m-actions">
+      <a class="btn" id="m-pay" href="#" style="display:none;text-decoration:none"><span>Checkout</span><span id="m-pay-price"></span></a>
       <button class="btn" id="m-dm"><span>Copy &amp; DM @__thereiam</span><span>→</span></button>
       <a class="ghost" id="m-mail" href="#">Email the order</a>
     </div>
-    <div class="m-fine mono">Secure card checkout is coming soon.<br/>Until then, orders are confirmed by DM or email.</div>
+    <div class="m-fine mono" id="m-fine">Secure card checkout is coming soon.<br/>Until then, orders are confirmed by DM or email.</div>
     <button class="m-close" onclick="closeOrder()">Close</button>
   </div>
 </div>
@@ -305,6 +309,10 @@
   var SHOP = C.shop || {};
   var SIZES = ['L','XL','2XL','3XL'];
   var IG = 'https://instagram.com/__thereiam', EMAIL = 'martrell@thereiam.info';
+  var CK = SHOP.checkout || {};
+  var PAY_ON = !!CK.live || /[?&]checkout=test\b/.test(location.search);
+  function code(parts){ return parts.join('_').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,200); }   // Stripe client_reference_id
+  function payUrl(link,ref){ return link ? link+'?client_reference_id='+encodeURIComponent(ref) : null; }
 
   /* ── Tabs ── */
   var tabs = document.querySelectorAll('.tab');
@@ -344,7 +352,10 @@
     th.forEach(function(b,i){b.onclick=function(){imgs.forEach(function(im,j){im.classList.toggle('on',i===j);}); th.forEach(function(x,j){x.classList.toggle('on',i===j);});};});
     var size=null, btn=card.querySelector('.btn');
     sizeRow(card.querySelector('.sizes'),function(s){size=s; btn.disabled=false; btn.firstChild.textContent='Order · '+s;});
-    btn.onclick=function(){ openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n')); };
+    btn.onclick=function(){
+      var color=p.name.split('·').pop().trim();
+      openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n'), payUrl(p.checkout, code(['ESS',color,size])), p.price);
+    };
   });
 
   /* ── 03 Creator: real photos, recolored ink ── */
@@ -403,6 +414,8 @@
     document.getElementById('r-total').textContent='$'+total;
     document.getElementById('c-order-price').textContent='$'+total;
     var ob=document.getElementById('c-order'); ob.disabled=!S.size; ob.firstChild.textContent=S.size?'Order this build · '+S.size:'Select a size';
+    S.total=total;
+    S.ref=code(['CR',b.name,'L-'+(S.logo<0?'STD':INKS[S.logo].n),'W-'+(S.word<0?'STD':INKS[S.word].n),'T-'+(S.tag===-2?'SAME':S.tag<0?'STD':INKS[S.tag].n),S.size||'']);
     S.summary=['Creator build','Hoodie: '+b.name,'Logo (smiley): '+ln,'Wordmark: '+wn,'Tag: '+tn,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
   }
   function swatchRow(id,items,key,after){
@@ -427,7 +440,7 @@
   document.getElementById('tag-same').onclick=function(){S.tag=-2; document.querySelectorAll('#sw-tag .sw').forEach(function(x){x.classList.remove('on');}); this.classList.add('on'); paint();};
   renderSwatches(); buildGallery();
   sizeRow(document.getElementById('c-sizes'),function(s){S.size=s; update();});
-  document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary);};
+  document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary,payUrl((CK.creator||{})[S.total],S.ref),S.total);};
 
   /* ── 02 One-of-Ones ── */
   var OOO=(C.shop&&C.shop.oneOfOnes)||[];
@@ -447,8 +460,17 @@
 
   /* ── Order modal ── */
   var modal=document.getElementById('modal'), cur='';
-  window.openOrder=function(title,sum){
+  window.openOrder=function(title,sum,url,price){
     cur='THEREIAM order\n'+sum;
+    var pay=document.getElementById('m-pay'), dm=document.getElementById('m-dm'), fine=document.getElementById('m-fine');
+    if(PAY_ON && url){
+      pay.href=url; pay.style.display=''; document.getElementById('m-pay-price').textContent='$'+price;
+      dm.className='ghost'; dm.style.width='100%';
+      fine.innerHTML='Secure checkout by Stripe.<br/>Price includes shipping and sales tax.';
+    } else {
+      pay.style.display='none'; dm.className='btn'; dm.style.width='';
+      fine.innerHTML='Secure card checkout is coming soon.<br/>Until then, orders are confirmed by DM or email.';
+    }
     document.getElementById('m-title').textContent=title;
     document.getElementById('m-sum').textContent=sum;
     document.getElementById('m-mail').href='mailto:'+EMAIL+'?subject='+encodeURIComponent('THEREIAM order · '+title)+'&body='+encodeURIComponent(cur+'\n\nName:\nShipping address:\n');

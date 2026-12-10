@@ -300,20 +300,36 @@ const THEREIAM_CONTENT = {
 
   // ─────────────────────────────────────────────────────────
   // 7. SHOP PAGE (page-shop.html)
-  //    essentials → the two $50 hoodies (tab 01)
-  //    oneOfOnes  → single pieces (tab 03). Empty list = "coming soon" message.
-  //    Creator prices (tab 02) live in page-shop.html.
+  //    essentials → the two $60 hoodies (tab 01)
+  //    oneOfOnes  → single pieces (tab 02). Empty list = "coming soon" message.
+  //    checkout   → Stripe payment links. Creator prices live in page-shop.html.
   // ─────────────────────────────────────────────────────────
   shop: {
+    // ── CARD CHECKOUT ──
+    //    live: false → orders go by DM/email (card button hidden).
+    //    live: true  → "Checkout" button sends buyers to Stripe.
+    //    Flip to true only after the Maryland sales tax license is added in Stripe Tax.
+    //    To test while off, open the shop with ?checkout=test at the end of the URL.
+    checkout: {
+      live: false,
+      creator: {
+        60: "https://buy.stripe.com/bJe7sLczU0tq4uU8ir3gk02",
+        70: "https://buy.stripe.com/5kQ28r2Zk6RO8LaeGP3gk03",
+        80: "https://buy.stripe.com/7sY6oH7fAb849Pe7en3gk04",
+      },
+    },
+
     essentials: [
       {
         id: "ess-ash", name: "Essential · Grey", price: 60,
         spec: "Grey heavy blend · Black logos",
+        checkout: "https://buy.stripe.com/eVq9ATfM6cc8gdC2Y73gk00",
         images: ["ess-grey-front.jpg","ess-grey-back.jpg","ess-grey-hood-side.jpg","ess-grey-tag-detail.jpg"],
       },
       {
         id: "ess-onyx", name: "Essential · Black", price: 60,
         spec: "Black heavy blend · White logos",
+        checkout: "https://buy.stripe.com/cNi3cv2Zk2Bye5u1U33gk01",
         images: ["ess-black-front.jpg","ess-black-back.jpg","ess-black-hood-side.jpg","ess-black-tag-detail.jpg"],
       },
     ],
