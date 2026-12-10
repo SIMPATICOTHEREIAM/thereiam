@@ -233,7 +233,7 @@
       <div class="cstage">
         <div class="gallery" id="cr-gallery"></div>
         <div class="thumbs" id="cr-thumbs"></div>
-        <div class="stage-foot mono"><span>Real photos · your colors</span><span id="stage-name">Ash / Standard</span></div>
+        <div class="stage-foot mono"><span>Real photos · your colors</span><span id="stage-name">Grey / Standard</span></div>
       </div>
 
       <div class="controls">
@@ -269,7 +269,7 @@
         </div>
 
         <div class="receipt">
-          <div class="r-line"><span id="r-base-l">Hoodie · Ash</span><span>$60</span></div>
+          <div class="r-line"><span id="r-base-l">Hoodie · Grey</span><span>$60</span></div>
           <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
           <div class="r-line"><span id="r-word-l">Wordmark · Standard</span><span id="r-word">$0</span></div>
           <div class="r-line"><span id="r-tag-l">Tag · Same as wordmark</span><span>$0</span></div>
@@ -328,8 +328,8 @@
 
   /* ── 01 Essentials ── */
   var ESS = SHOP.essentials || [
-    {id:'ess-ash', name:'Essential · Ash', price:60, spec:'Ash grey heavy blend · Black logos', images:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-hood-side.jpg','ess-grey-tag.jpg','ess-grey-tag-detail.jpg']},
-    {id:'ess-onyx', name:'Essential · Onyx', price:60, spec:'Black heavy blend · White logos', images:['ess-black-front.jpg','ess-black-back.jpg','ess-black-hood-side.jpg','ess-black-tag-detail.jpg']}
+    {id:'ess-ash', name:'Essential · Grey', price:60, spec:'Grey heavy blend · Black logos', images:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-hood-side.jpg','ess-grey-tag-detail.jpg']},
+    {id:'ess-onyx', name:'Essential · Black', price:60, spec:'Black heavy blend · White logos', images:['ess-black-front.jpg','ess-black-back.jpg','ess-black-hood-side.jpg','ess-black-tag-detail.jpg']}
   ];
   var grid=document.getElementById('ess-grid');
   ESS.forEach(function(p){
@@ -351,8 +351,8 @@
   /* ── 03 Creator: real photos, recolored ink ── */
   var LAYERS={"ess-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "ess-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "ess-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "ess-black-tag-detail.jpg": [{"kind": "tag", "src": "mask-black-tag-detail-tag.png", "l": 40.714, "t": 27.619, "w": 17.857, "h": 65.714}], "ess-grey-back.jpg": [{"kind": "wordmark", "src": "mask-grey-back-logo.png", "l": 11.429, "t": 38.571, "w": 76.786, "h": 28.095}], "ess-black-back.jpg": [{"kind": "wordmark", "src": "mask-black-back-logo.png", "l": 18.929, "t": 28.571, "w": 70.357, "h": 26.19}]};
   var BASES=[
-    {id:'ash',name:'Ash Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-tag-detail.jpg']},
-    {id:'onyx',name:'Onyx Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['ess-black-front.jpg','ess-black-back.jpg','ess-black-tag-detail.jpg']}
+    {id:'grey',name:'Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-tag-detail.jpg']},
+    {id:'black',name:'Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['ess-black-front.jpg','ess-black-back.jpg','ess-black-tag-detail.jpg']}
   ];
   // Standard HTV / vinyl colors (matte)
   var INKS=[{n:'White',c:'#e8e6e0'},{n:'Black',c:'#1f1f1f'},{n:'Red',c:'#a5333b'},{n:'Orange',c:'#c66a3d'},{n:'Yellow',c:'#d4b143'},{n:'Old Gold',c:'#a38c58'},{n:'Kelly Green',c:'#33704f'},{n:'Light Blue',c:'#86abc6'},{n:'Royal Blue',c:'#3a5290'},{n:'Navy',c:'#283149'},{n:'Purple',c:'#5d4477'},{n:'Pink',c:'#d496a8'}];
