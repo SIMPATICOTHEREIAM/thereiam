@@ -297,4 +297,40 @@ const THEREIAM_CONTENT = {
   instagram:    "@__thereiam",
   instagramUrl: "https://instagram.com/__thereiam",
 
+
+  // ─────────────────────────────────────────────────────────
+  // 7. SHOP PAGE (page-shop.html)
+  //    essentials → the two $50 hoodies (tab 01)
+  //    oneOfOnes  → single pieces (tab 03). Empty list = "coming soon" message.
+  //    Creator prices (tab 02) live in page-shop.html.
+  // ─────────────────────────────────────────────────────────
+  shop: {
+    essentials: [
+      {
+        id: "ess-ash", name: "Essential · Ash", price: 50,
+        spec: "Ash grey heavy blend · Black logos",
+        images: ["ess-grey-front.jpg","ess-grey-hood-l.jpg","ess-grey-hood-r.jpg","ess-grey-tag.jpg","ess-grey-tag-detail.jpg"],
+      },
+      {
+        id: "ess-onyx", name: "Essential · Onyx", price: 50,
+        spec: "Black heavy blend · White logos",
+        images: ["ess-black-front.jpg","ess-black-hood-l.jpg","ess-black-hood-r.jpg","ess-black-tag.jpg"],
+      },
+    ],
+
+    oneOfOnes: [
+      // ── TO ADD a one-of-one: copy this block, remove the // marks, fill it in.
+      //    Set sold: true once it sells — it stays up with a SOLD badge.
+      // {
+      //   name:      "Bleach Study 01",
+      //   price:     35,
+      //   size:      "L",
+      //   condition: "Worn, great shape",
+      //   note:      "First bleach test. Never made again.",
+      //   image:     "ooo-bleach-study-01.jpg",
+      //   sold:      false,
+      // },
+    ],
+  },
+
 };
