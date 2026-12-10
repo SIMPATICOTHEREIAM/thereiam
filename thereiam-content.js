@@ -309,12 +309,12 @@ const THEREIAM_CONTENT = {
       {
         id: "ess-ash", name: "Essential · Ash", price: 50,
         spec: "Ash grey heavy blend · Black logos",
-        images: ["ess-grey-front.jpg","ess-grey-hood-l.jpg","ess-grey-hood-r.jpg","ess-grey-tag.jpg","ess-grey-tag-detail.jpg"],
+        images: ["ess-grey-front.jpg","ess-grey-back.jpg","ess-grey-hood-side.jpg","ess-grey-tag.jpg","ess-grey-tag-detail.jpg"],
       },
       {
         id: "ess-onyx", name: "Essential · Onyx", price: 50,
         spec: "Black heavy blend · White logos",
-        images: ["ess-black-front.jpg","ess-black-hood-l.jpg","ess-black-hood-r.jpg","ess-black-tag.jpg"],
+        images: ["ess-black-front.jpg","ess-black-back.jpg","ess-black-hood-side.jpg","ess-black-tag-detail.jpg"],
       },
     ],
 
