@@ -92,8 +92,8 @@
     .step-title{font-family:'Playfair Display',serif;font-weight:700;font-size:19px;}
     .step-title small{font-family:'Space Mono',monospace;font-weight:400;font-size:8px;letter-spacing:.3em;color:var(--ink-dim);margin-right:10px;vertical-align:middle;}
     .step-cost{font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-mid);}
-    .swatches{display:flex;gap:10px;flex-wrap:wrap;}
-    .sw{width:38px;height:38px;border-radius:50%;border:1px solid rgba(28,22,16,.25);cursor:pointer;position:relative;transition:transform .2s;padding:0;}
+    .swatches{display:flex;gap:8px;flex-wrap:wrap;}
+    .sw{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(28,22,16,.25);cursor:pointer;position:relative;transition:transform .2s;padding:0;}
     .sw:hover{transform:scale(1.08);}
     .sw.on::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--ink);}
     .sw-name{font-size:8px;color:var(--ink-mid);margin-top:10px;min-height:12px;}
@@ -112,6 +112,18 @@
     .r-line{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:10px;padding:5px 0;color:var(--ink-mid);}
     .r-line.total{border-top:1px solid var(--rule);margin-top:8px;padding-top:12px;color:var(--ink);font-size:15px;}
     .r-line .zero{color:var(--ink-dim);}
+
+    /* CREATOR (photo-based) */
+    .cstage{position:sticky;top:84px;background:var(--paper);border:1px solid var(--rule);}
+    .cstage .gallery .ph{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;}
+    .cstage .gallery .ph.on{opacity:1;}
+    .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:1;transform:none;}
+    .ink{position:absolute;opacity:0;transition:opacity .35s ease,background-color .35s ease;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;}
+    .ink.show{opacity:1;}
+    .ink img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;}
+    .thumbs button .ph{position:relative;width:100%;height:100%;}
+    .sw{display:flex;align-items:center;justify-content:center;}
+    .sw-l{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.05em;color:#fff;mix-blend-mode:difference;}
 
     /* ONE OF ONES */
     .ooo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;}
@@ -153,7 +165,7 @@
       footer{padding:20px 16px;flex-direction:column;gap:6px;}
       .hero{padding:34px 0 18px;}
       .ess-grid,.creator{grid-template-columns:1fr;gap:28px;}
-      .stage{position:relative;top:0;}
+      .stage,.cstage{position:relative;top:0;}
       .ooo-grid{grid-template-columns:1fr 1fr;gap:14px;}
       .tab{min-width:150px;padding:14px 12px 12px;}
       .tab .t-name{font-size:17px;}
@@ -189,13 +201,13 @@
       <div class="hero-label mono">THEREIAM · The Shop</div>
       <h1 class="hero-title">THE SHOP</h1>
     </div>
-    <p class="hero-sub">Every piece printed by hand in Baltimore. Start with the essentials, build your own, or catch a one-of-one before it's gone.</p>
+    <p class="hero-sub">Every piece printed by hand in Baltimore. Start with the essentials, catch a one-of-one before it's gone, or make it yours in the creator.</p>
   </section>
 
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta">$50 · Ready to order</span></button>
-    <button class="tab" data-tab="creator" role="tab"><span class="t-num">02</span><span class="t-name">Creator</span><span class="t-meta">From $50 · Build your own</span></button>
-    <button class="tab" data-tab="ones" role="tab"><span class="t-num">03</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
+    <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
+    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta">From $50 · Your colors</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->
@@ -203,46 +215,41 @@
     <div class="ess-grid" id="ess-grid"></div>
   </section>
 
-  <!-- 02 CREATOR -->
+  <!-- 02 ONE OF ONES -->
+  <section class="panel" id="p-ones">
+    <div class="intro">
+      <p>Pieces made outside the system: experiments, samples, worn favorites and personal customs. One exists of each. When it sells, it's gone.</p>
+    </div>
+    <div id="ooo-wrap"></div>
+  </section>
+
+  <!-- 03 CREATOR -->
   <section class="panel" id="p-creator">
     <div class="creator">
-      <div class="stage">
-        <div class="stage-top">
-          <div class="view-toggle"><button class="on" data-view="front">Front</button><button data-view="hood">Back</button></div>
-          <div class="tier-badge mono" id="tier-badge">Tier I</div>
-        </div>
-        <svg id="hoodie" viewBox="0 0 600 620" aria-label="Hoodie preview"></svg>
-        <div class="stage-foot mono"><span>Preview · final piece is hand-printed</span><span id="stage-name">Ash / Standard</span></div>
+      <div class="cstage">
+        <div class="gallery" id="cr-gallery"></div>
+        <div class="thumbs" id="cr-thumbs"></div>
+        <div class="stage-foot mono"><span>Real photos · your colors</span><span id="stage-name">Ash / Standard</span></div>
       </div>
 
       <div class="controls">
         <div class="step">
-          <div class="step-head"><div class="step-title"><small>01</small>Print</div><div class="step-cost" id="c-print">Included</div></div>
-          <div class="opts" id="opt-print">
-            <button class="opt on" data-print="solid"><b>Solid</b><span>Tier I · +$0</span></button>
-            <button class="opt" data-print="acid"><b>Acid Dye</b><span>Tier II · +$50</span></button>
-            <button class="opt" data-print="camo"><b>Camo</b><span>Tier III · +$75</span></button>
-          </div>
-          <p class="note" id="print-note">Clean heavyweight blend. The base every THEREIAM piece starts from.</p>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>02</small><span id="base-title">Hoodie</span></div><div class="step-cost">Included</div></div>
+          <div class="step-head"><div class="step-title"><small>01</small>Hoodie</div><div class="step-cost">Included</div></div>
           <div class="swatches" id="sw-base"></div>
           <div class="sw-name mono" id="base-name"></div>
         </div>
 
         <div class="step">
-          <div class="step-head"><div class="step-title"><small>03</small>Logo Color</div><div class="step-cost" id="c-logo">Included</div></div>
-          <div class="opts two-col" id="opt-logo">
-            <button class="opt on" data-logo="standard"><b>Standard</b><span id="std-desc">Black ink · +$0</span></button>
-            <button class="opt" data-logo="custom"><b>Custom</b><span>Your color · +$10</span></button>
-          </div>
-          <div class="sub" id="logo-sub">
-            <div class="swatches" id="sw-logo"></div>
-            <div class="sw-name mono" id="logo-name"></div>
-          </div>
-          <p class="note">Smiley on the front, wordmark across the hood. Placement stays the same on every piece.</p>
+          <div class="step-head"><div class="step-title"><small>02</small>Logo Color</div><div class="step-cost" id="c-logo">Included</div></div>
+          <div class="swatches" id="sw-logo"></div>
+          <div class="sw-name mono" id="logo-name"></div>
+          <p class="note">Standard ink is included. Any other color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="step-title"><small>03</small>Tag Color</div><div class="step-cost">Included</div></div>
+          <div class="swatches" id="sw-tag"></div>
+          <div class="sw-name mono" id="tag-name"></div>
         </div>
 
         <div class="step">
@@ -251,22 +258,14 @@
         </div>
 
         <div class="receipt">
-          <div class="r-line"><span>Hoodie</span><span>$50</span></div>
-          <div class="r-line"><span id="r-print-l">Print · Solid</span><span id="r-print">$0</span></div>
+          <div class="r-line"><span id="r-base-l">Hoodie · Ash</span><span>$50</span></div>
           <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
-          <div class="r-line total"><span id="r-tier">Total · Tier I</span><span id="r-total">$50</span></div>
+          <div class="r-line"><span id="r-tag-l">Tag · Match logo</span><span>$0</span></div>
+          <div class="r-line total"><span>Total</span><span id="r-total">$50</span></div>
         </div>
-        <button class="btn" id="c-order" style="margin-top:14px"><span>Order this build</span><span id="c-order-price">$50</span></button>
+        <button class="btn" id="c-order" style="margin-top:14px" disabled><span>Select a size</span><span id="c-order-price">$50</span></button>
       </div>
     </div>
-  </section>
-
-  <!-- 03 ONE OF ONES -->
-  <section class="panel" id="p-ones">
-    <div class="intro">
-      <p>Pieces made outside the system: experiments, samples, worn favorites and personal customs. One exists of each. When it sells, it's gone.</p>
-    </div>
-    <div id="ooo-wrap"></div>
   </section>
 </main>
 
@@ -303,7 +302,7 @@
     try{history.replaceState(null,'','#'+id);}catch(e){}
   }
   tabs.forEach(function(t){t.addEventListener('click',function(){showTab(t.dataset.tab);});});
-  if(['essentials','creator','ones'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
+  if(['essentials','ones','creator'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
 
   function sizeRow(el, onPick){
     el.innerHTML='';
@@ -336,150 +335,79 @@
     btn.onclick=function(){ openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n')); };
   });
 
-  /* ── 02 Creator ── */
-  var BASES = {
-    solid:[{id:'ash',name:'Ash Grey',c:'#bdbcb8',std:'#141414'},{id:'onyx',name:'Onyx Black',c:'#1d1d1f',std:'#f4f1ea'}],
-    acid:[{id:'ash',name:'Ash Grey · Acid',c:'#b4b3ae',std:'#141414',blot:'#efebe3',deep:'#8a8883'},{id:'onyx',name:'Onyx Black · Acid',c:'#1f1e1f',std:'#f4f1ea',blot:'#a08f7c',deep:'#4a423b'}],
-    camo:[{id:'urban',name:'Urban Camo',c:'#a9aaa6',std:'#141414',k:['#7f817d','#55585a','#2d2f31']},{id:'woodland',name:'Woodland Camo',c:'#8b8458',std:'#141414',k:['#5f6a3c','#3c4529','#2a231c']},{id:'night',name:'Night Camo',c:'#4b4e53',std:'#f4f1ea',k:['#35383d','#24262a','#131416']}]
-  };
-  var LOGO_COLORS=[{n:'Bone',c:'#f4f1ea'},{n:'Jet',c:'#141414'},{n:'Ember Gold',c:'#c8922a'},{n:'Crimson',c:'#a3242b'},{n:'Royal',c:'#2747a8'},{n:'Forest',c:'#2f5a3a'},{n:'Rose',c:'#e59bb0'},{n:'Sky',c:'#8fc3e6'},{n:'Orange',c:'#e2672a'}];
-  var PRINT={solid:{name:'Solid',tier:'I',add:0,note:'Clean heavyweight blend. The base every THEREIAM piece starts from.'},
-             acid:{name:'Acid Dye',tier:'II',add:50,note:'Hand acid-dyed in small batches. No two come out the same. Yours will differ from the preview.'},
-             camo:{name:'Camo',tier:'III',add:75,note:'Hand-built camo, layered by hand. The slowest piece we make. Pattern placement is unique to each hoodie.'}};
-  var S={print:'solid',base:0,logo:'standard',logoColor:0,size:null,view:'front'};
-
-  var svg=document.getElementById('hoodie'), NS='http://www.w3.org/2000/svg';
-  var SMILEY='<path d="M878.06,325.87c56.25,42.8,119.08,157.49,127.18,227.28,10.65,91.84-37.94,221.5-91.35,295.34-55.12,76.21-141.35,133.66-234.8,162.15-16.31,4.97-48.01,7.35-67.03,10.29-68.33,10.57-186.43-40.93-227.88-97.2-31.06-42.18-68.86-117.64-74.53-169.84-2.4-22.13-1.78-38.44-5.33-61.7-2.51-16.41,9.1-73.03,13.49-91.94,14.29-61.6,47.05-115.37,78.66-168.85,11.5-19.45,36.21-67.67,49.35-81.43,39.91-41.78,113.17-68.53,167.16-83.63,23.39-6.54,97.1-12.24,112.78,6.85,3.28,4,5.2,12.6,8.88,14.49,2.35,1.21,4.19-2.9,7.84-2.75,41.13,1.76,102.57,15.8,135.59,40.92ZM603.19,319.77c-4.68-.77-8.26.27-12.64,1.51-70.59,20.05-104.27,48-144.57,108.12-97.91,146.04-145.91,282.47-47.43,444.45,42.13,69.29,153.14,111.6,231.56,100.69,73.37-10.21,142.52-51.64,194.87-101.61,26.64-25.42,58.12-60.34,74.34-91.2,32.75-62.29,66.56-168.14,53.76-238.29-7.92-43.4-73.67-162.36-109.2-189.74-71.42-55.05-190.74-35.53-263.6,8.87-14.56,8.87-25.51,27.52-44.09,26.78-3.12-19.65,17.5-27.75,25.65-42.64l41.35-26.94Z"/><path d="M642.6,769.14c12.66-10.92,27.73-25.93,37.93-40.69,30.72-44.49,26.03-62.52,32.1-112.28,1.29-10.56,6.3-19.89,8.45-30.21,1.71-8.2-1.59-28.89,7.63-31.3,9.17-1.44,15.49,15.02,18.09,22.41,20.17,57.46-.41,134.96-33.13,184.53-30.79,46.64-121.91,112.47-178.76,115.05-27.42,1.25-66.75-23.13-78.83-47.45-35.82-72.07-55.12-183.82-24.96-260,5.46-13.78,12.3-30.14,31.03-24.62,25.78,7.59.15,56.97-4.02,72.26-12.27,44.9-6.3,100.34,9.85,143.72,15.3,41.1,44.19,78.56,92.4,61.95,22.06-7.6,64.79-38.33,82.23-53.38Z"/><path d="M625.75,400.34c.77.75,10.15,17.91,10.27,18.99,1.86,16.23-16.52,27.1-24.15,38-6.09,8.71-19,29.19-22.15,38.47-7.22,21.29-8.95,48.74-14.19,70.88-17.47,19.94-36.8-7.71-39.08-26.75-5.31-44.49,13.13-85.5,38.48-120.24,9.22-12.64,35.98-33.74,50.82-19.35Z"/><path d="M723.6,397.87c7.59,6.41,7.55,29.02,4.76,38.06-1.09,3.53-7.94,11.57-10.78,15-7.21,8.72-21.21,19.15-27.77,28.85-13.93,20.58-22.87,57.81-33,83.26-.95,2.38.28,6.08-.02,6.41-8.15,9.04-15.91,3.24-20.23-5.9-10.26-21.72-7.51-59.07-2.14-82.35,5.32-23.08,34.62-68.84,54.02-82.63,10.24-7.28,24.97-9.31,35.16-.7Z"/>';
-  // hoodie geometry
-  var SH={
-    hoodBack:'M232,182 C214,118 244,44 300,38 C356,44 386,118 368,182 Z',
-    hoodOpen:'M256,176 C250,124 270,84 300,80 C330,84 350,124 344,176 C326,192 274,192 256,176 Z',
-    hoodFull:'M194,200 C176,116 224,22 300,18 C376,22 424,116 406,200 C370,222 230,222 194,200 Z',
-    body:'M172,168 C214,150 252,164 300,176 C348,164 386,150 428,168 L444,258 L448,556 L152,556 L156,258 Z',
-    slL:'M172,168 C136,184 108,236 94,304 L58,468 L110,488 L146,336 L158,258 Z',
-    slR:'M428,168 C464,184 492,236 506,304 L542,468 L490,488 L454,336 L442,258 Z',
-    cuffL:'M58,468 L110,488 L103,518 L51,498 Z',
-    cuffR:'M542,468 L490,488 L497,518 L549,498 Z',
-    band:'M152,556 L448,556 L445,594 L155,594 Z',
-    pocket:'M214,430 L386,430 L404,532 L196,532 Z'
-  };
-  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-
-  function defs(base){
-    var d=el('defs',{});
-    // fabric texture
-    var f=el('filter',{id:'fab',x:'0',y:'0',width:'100%',height:'100%'},d);
-    el('feTurbulence',{type:'fractalNoise',baseFrequency:'0.9',numOctaves:'2',seed:'3',result:'n'},f);
-    el('feColorMatrix',{type:'matrix',values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0'},f);
-    // pattern = noise mapped through a color table (camo: hard bands, acid: soft marbling)
-    function hex(c){return [1,3,5].map(function(i){return (parseInt(c.substr(i,2),16)/255).toFixed(3);});}
-    function noiseFill(id,type,freq,seed,oct,cols,mode){
-      var f=el('filter',{id:id,x:'0',y:'0',width:'100%',height:'100%','color-interpolation-filters':'sRGB'},d);
-      el('feTurbulence',{type:type,baseFrequency:freq,numOctaves:String(oct),seed:String(seed)},f);
-      el('feColorMatrix',{type:'matrix',values:'2.6 0 0 0 -0.8  2.6 0 0 0 -0.8  2.6 0 0 0 -0.8  0 0 0 0 1'},f);
-      var ct=el('feComponentTransfer',{},f), rgb=cols.map(hex);
-      ['feFuncR','feFuncG','feFuncB'].forEach(function(fn,ch){el(fn,{type:mode,tableValues:rgb.map(function(v){return v[ch];}).join(' ')},ct);});
-    }
-    if(S.print==='camo') noiseFill('pat','fractalNoise','0.011 0.009',27,3,[base.k[2],base.k[1],base.c,base.k[0],base.c,base.k[1]],'discrete');
-    if(S.print==='acid') noiseFill('pat','fractalNoise','0.012 0.02',11,5,[base.deep,base.c,base.c,base.c,base.blot,base.c],'table');
-    var cp=el('clipPath',{id:'hc'},d);
-    var parts = S.view==='front' ? ['hoodBack','body','slL','slR','cuffL','cuffR','band'] : ['hoodFull','body','slL','slR','cuffL','cuffR','band'];
-    parts.forEach(function(p){el('path',{d:SH[p]},cp);});
-    var cb=el('clipPath',{id:'bodyclip'},d); el('path',{d:SH.body},cb);
-    var lg=el('linearGradient',{id:'shade',x1:'0',x2:'1',y1:'0',y2:'0'},d);
-    [['0','#000','0.22'],['0.28','#000','0.02'],['0.5','#fff','0.06'],['0.72','#000','0.02'],['1','#000','0.24']].forEach(function(s){el('stop',{offset:s[0],'stop-color':s[1],'stop-opacity':s[2]},lg);});
-    var vg=el('linearGradient',{id:'vshade',x1:'0',x2:'0',y1:'0',y2:'1'},d);
-    [['0','#fff','0.05'],['0.6','#000','0'],['1','#000','0.18']].forEach(function(s){el('stop',{offset:s[0],'stop-color':s[1],'stop-opacity':s[2]},vg);});
-    var gr=el('radialGradient',{id:'floor',cx:'0.5',cy:'0.5',r:'0.5'},d);
-    el('stop',{offset:'0','stop-color':'#000','stop-opacity':'0.22'},gr); el('stop',{offset:'1','stop-color':'#000','stop-opacity':'0'},gr);
-    var m=el('mask',{id:'wm',style:'mask-type:alpha',maskUnits:'userSpaceOnUse',x:'0',y:'0',width:'600',height:'620'},d);
-    el('image',{href:'logo1.png',x:'214',y:'84',width:'172',height:'59',preserveAspectRatio:'xMidYMid meet'},m);
-    return d;
+  /* ── 03 Creator: real photos, recolored ink ── */
+  var LAYERS={"ess-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "ess-grey-tag.jpg": [{"kind": "tag", "src": "mask-grey-tag-tag.png", "l": 41.786, "t": 50.952, "w": 9.286, "h": 29.048}, {"kind": "logo", "src": "mask-grey-tag-logo.png", "l": 67.857, "t": 75.238, "w": 28.214, "h": 24.762}], "ess-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "ess-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "ess-black-tag.jpg": [{"kind": "tag", "src": "mask-black-tag-tag.png", "l": 42.857, "t": 22.381, "w": 8.214, "h": 43.333}, {"kind": "logo", "src": "mask-black-tag-logo.png", "l": 62.143, "t": 65.714, "w": 32.714, "h": 34.286}]};
+  var BASES=[
+    {id:'ash',name:'Ash Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['ess-grey-front.jpg','ess-grey-tag.jpg','ess-grey-tag-detail.jpg']},
+    {id:'onyx',name:'Onyx Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['ess-black-front.jpg','ess-black-tag.jpg']}
+  ];
+  var INKS=[{n:'Bone',c:'#efebe2'},{n:'Jet',c:'#161616'},{n:'Ember Gold',c:'#c8922a'},{n:'Crimson',c:'#b0262e'},{n:'Royal',c:'#2b4fbf'},{n:'Forest',c:'#2f6a40'},{n:'Rose',c:'#e89ab0'},{n:'Sky',c:'#8cc4ea'},{n:'Orange',c:'#e8682a'}];
+  var S={base:0,logo:-1,tag:-2,size:null,photo:0};   // logo -1 = standard; tag -2 = match logo, -1 = standard
+  var gal=document.getElementById('cr-gallery'), thb=document.getElementById('cr-thumbs');
+  function logoInk(){ var b=BASES[S.base]; return S.logo<0 ? null : INKS[S.logo]; }
+  function tagInk(){ if(S.tag===-2) return logoInk(); return S.tag<0 ? null : INKS[S.tag]; }
+  function overlay(src,l){
+    return '<div class="ink" data-kind="'+l.kind+'" style="left:'+l.l+'%;top:'+l.t+'%;width:'+l.w+'%;height:'+l.h+'%;-webkit-mask-image:url('+l.src+');mask-image:url('+l.src+')"><img src="'+l.src+'" alt=""/></div>';
   }
-
-  function render(){
-    var base=BASES[S.print][S.base];
-    var logoC = S.logo==='custom' ? LOGO_COLORS[S.logoColor].c : base.std;
-    svg.innerHTML='';
-    svg.appendChild(defs(base));
-    el('ellipse',{cx:'300',cy:'604',rx:'230',ry:'14',fill:'url(#floor)'},svg);
-    var g=el('g',{'clip-path':'url(#hc)'},svg);
-    el('rect',{x:'0',y:'0',width:'600',height:'620',fill:base.c},g);
-    if(S.print!=='solid') el('rect',{x:'0',y:'0',width:'600',height:'620',fill:'#000',filter:'url(#pat)'},g);
-    el('rect',{x:'0',y:'0',width:'600',height:'620',filter:'url(#fab)',opacity:'0.35'},g);
-    // ribbing darker
-    ['cuffL','cuffR','band'].forEach(function(p){el('path',{d:SH[p],fill:'#000',opacity:'0.08'},g);});
-    el('rect',{x:'0',y:'0',width:'600',height:'620',fill:'url(#shade)'},g);
-    el('rect',{x:'0',y:'0',width:'600',height:'620',fill:'url(#vshade)'},g);
-    var line={fill:'none',stroke:'#000','stroke-opacity':'0.28','stroke-width':'1.4','stroke-linejoin':'round'};
-    if(S.view==='front'){
-      el('path',Object.assign({d:SH.hoodOpen,fill:'#000','fill-opacity':'0.42'},{}),g);
-      el('path',{d:'M262,176 C258,132 276,98 300,95 C324,98 342,132 338,176',fill:'none',stroke:'#000','stroke-opacity':'0.25','stroke-width':'6'},g);
-      el('path',Object.assign({d:SH.pocket},line),g);
-      el('path',{d:'M286,186 C284,220 286,250 283,282 M314,186 C316,220 314,250 317,282',fill:'none',stroke:base.c,'stroke-width':'5','stroke-linecap':'round'},g);
-      el('path',{d:'M286,186 C284,220 286,250 283,282 M314,186 C316,220 314,250 317,282',fill:'none',stroke:'#000','stroke-opacity':'0.25','stroke-width':'5','stroke-linecap':'round'},g);
-      // smiley: lower right, wraps around the side
-      var sg=el('g',{'clip-path':'url(#bodyclip)'},g);
-      var sm=el('g',{transform:'translate(306,352) rotate(-12) scale(0.142)',fill:logoC},sg);
-      sm.innerHTML=SMILEY;
-    } else {
-      el('path',{d:'M300,30 C298,90 300,150 300,206',fill:'none',stroke:'#000','stroke-opacity':'0.2','stroke-width':'1.4'},g);
-      el('rect',{x:'0',y:'0',width:'600',height:'620',fill:logoC,mask:'url(#wm)'},g);
-    }
-    ['slL','slR'].forEach(function(p){el('path',Object.assign({d:SH[p]},line),g);});
-    ['cuffL','cuffR','band'].forEach(function(p){el('path',Object.assign({d:SH[p]},line),g);});
-    el('path',Object.assign({d:SH.body},line),svg).setAttribute('stroke-opacity','0.22');
-    el('path',Object.assign({d:S.view==='front'?SH.hoodBack:SH.hoodFull},line),svg);
-    update(base,logoC);
+  function buildGallery(){
+    var b=BASES[S.base]; S.photo=Math.min(S.photo,b.photos.length-1);
+    gal.innerHTML='<span class="g-tag mono">Your build</span>'+b.photos.map(function(src,i){
+      return '<div class="ph'+(i===S.photo?' on':'')+'"><img src="'+src+'" alt="'+b.name+' hoodie photo '+(i+1)+'"/>'+(LAYERS[src]||[]).map(function(l){return overlay(src,l);}).join('')+'</div>';
+    }).join('');
+    thb.innerHTML=b.photos.map(function(src,i){
+      return '<button class="'+(i===S.photo?'on':'')+'" aria-label="Photo '+(i+1)+'"><div class="ph on">'+'<img src="'+src+'" alt=""/>'+(LAYERS[src]||[]).map(function(l){return overlay(src,l);}).join('')+'</div></button>';
+    }).join('');
+    thb.querySelectorAll('button').forEach(function(btn,i){btn.onclick=function(){S.photo=i; gal.querySelectorAll('.ph').forEach(function(p,j){p.classList.toggle('on',i===j);}); thb.querySelectorAll('button').forEach(function(x,j){x.classList.toggle('on',i===j);});};});
+    paint();
   }
-
-  function update(base){
-    var pr=PRINT[S.print], logoAdd=S.logo==='custom'?10:0, total=50+pr.add+logoAdd;
-    document.getElementById('tier-badge').textContent='Tier '+pr.tier;
-    document.getElementById('c-print').textContent=pr.add?'+$'+pr.add:'Included';
-    document.getElementById('c-logo').textContent=logoAdd?'+$10':'Included';
-    document.getElementById('print-note').textContent=pr.note;
-    document.getElementById('base-title').textContent=S.print==='camo'?'Camo Colorway':'Hoodie';
-    document.getElementById('base-name').textContent=base.name;
-    document.getElementById('std-desc').textContent=(base.std==='#141414'?'Black':'White')+' ink · +$0';
-    var ln=S.logo==='custom'?LOGO_COLORS[S.logoColor].n:'Standard';
-    document.getElementById('logo-name').textContent=S.logo==='custom'?ln:'';
-    document.getElementById('stage-name').textContent=base.name+' / '+ln;
-    document.getElementById('r-print-l').textContent='Print · '+pr.name;
-    document.getElementById('r-print').textContent='$'+pr.add;
+  function paint(){
+    var li=logoInk(), ti=tagInk();
+    document.querySelectorAll('#p-creator .ink').forEach(function(el){
+      var ink=el.dataset.kind==='tag'?ti:li;
+      if(ink){el.style.backgroundColor=ink.c; el.classList.add('show');} else el.classList.remove('show');
+    });
+    update();
+  }
+  function update(){
+    var b=BASES[S.base], add=S.logo<0?0:10, total=50+add;
+    var ln=S.logo<0?'Standard ('+b.std.n+')':INKS[S.logo].n;
+    var tn=S.tag===-2?'Match logo':(S.tag<0?'Standard ('+b.std.n+')':INKS[S.tag].n);
+    document.getElementById('base-name').textContent=b.name;
+    document.getElementById('logo-name').textContent=ln;
+    document.getElementById('tag-name').textContent=tn;
+    document.getElementById('c-logo').textContent=add?'+$10':'Included';
+    document.getElementById('stage-name').textContent=b.name+' / '+ln;
+    document.getElementById('r-base-l').textContent='Hoodie · '+b.name;
     document.getElementById('r-logo-l').textContent='Logo · '+ln;
-    document.getElementById('r-logo').textContent='$'+logoAdd;
-    document.getElementById('r-tier').textContent='Total · Tier '+pr.tier;
+    document.getElementById('r-logo').textContent='$'+add;
+    document.getElementById('r-tag-l').textContent='Tag · '+tn;
     document.getElementById('r-total').textContent='$'+total;
     document.getElementById('c-order-price').textContent='$'+total;
-    var ob=document.getElementById('c-order');
-    ob.disabled=!S.size; ob.firstChild.textContent=S.size?'Order this build · '+S.size:'Select a size';
-    S.total=total; S.summary=['Creator build · Tier '+pr.tier,'Print: '+pr.name,'Hoodie: '+base.name,'Logo color: '+ln,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
+    var ob=document.getElementById('c-order'); ob.disabled=!S.size; ob.firstChild.textContent=S.size?'Order this build · '+S.size:'Select a size';
+    S.summary=['Creator build','Hoodie: '+b.name,'Logo color: '+ln,'Tag color: '+tn,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
   }
-
-  function swatches(id,list,key,onPick){
+  function swatchRow(id,items,key,after){
     var w=document.getElementById(id); w.innerHTML='';
-    list.forEach(function(o,i){
-      var b=document.createElement('button'); b.className='sw'+(S[key]===i?' on':''); b.title=o.name||o.n;
-      b.style.background=o.k?('linear-gradient(135deg,'+o.c+' 0 40%,'+o.k[0]+' 40% 60%,'+o.k[2]+' 60%)'):(o.blot?('radial-gradient(circle at 35% 35%,'+o.blot+' 0 22%,'+o.c+' 45%)'):o.c);
-      b.onclick=function(){S[key]=i; w.querySelectorAll('.sw').forEach(function(x,j){x.classList.toggle('on',i===j);}); onPick&&onPick(); render();};
+    items.forEach(function(o){
+      var b=document.createElement('button'); b.className='sw'+(o.v===S[key]?' on':''); b.title=o.n; b.setAttribute('aria-label',o.n);
+      b.style.background=o.bg; if(o.label){b.innerHTML='<span class="sw-l">'+o.label+'</span>';}
+      b.onclick=function(){S[key]=o.v; w.querySelectorAll('.sw').forEach(function(x){x.classList.toggle('on',x===b);}); after();};
       w.appendChild(b);
     });
   }
-  function opts(id,attr,onPick){
-    var w=document.getElementById(id);
-    w.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){w.querySelectorAll('.opt').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); onPick(b.dataset[attr]); render();};});
+  function dupe(){ return S.base===0?'Jet':'Bone'; }   // the standard ink already covers this color
+  function inkItems(){ return INKS.map(function(k,i){return {v:i,n:k.n,bg:k.c};}).filter(function(o){return o.n!==dupe();}); }
+  function stdSwatch(){ var b=BASES[S.base]; return {v:-1,n:'Standard ('+b.std.n+')',bg:b.std.c,label:'STD'}; }
+  function renderSwatches(){
+    swatchRow('sw-base',BASES.map(function(b,i){return {v:i,n:b.name,bg:b.c};}),'base',function(){ if(S.logo>=0&&INKS[S.logo].n===dupe())S.logo=-1; if(S.tag>=0&&INKS[S.tag].n===dupe())S.tag=-1; buildGallery(); renderSwatches();});
+    swatchRow('sw-logo',[stdSwatch()].concat(inkItems()),'logo',paint);
+    swatchRow('sw-tag',[{v:-2,n:'Match logo',bg:'conic-gradient(#c8922a,#b0262e,#2b4fbf,#2f6a40,#c8922a)',label:'='},stdSwatch()].concat(inkItems()),'tag',paint);
   }
-  opts('opt-print','print',function(v){S.print=v; S.base=0; swatches('sw-base',BASES[v],'base');});
-  opts('opt-logo','logo',function(v){S.logo=v; document.getElementById('logo-sub').classList.toggle('show',v==='custom');});
-  swatches('sw-base',BASES.solid,'base');
-  swatches('sw-logo',LOGO_COLORS,'logoColor');
-  sizeRow(document.getElementById('c-sizes'),function(s){S.size=s; update(BASES[S.print][S.base]);});
-  document.querySelectorAll('.view-toggle button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.view-toggle button').forEach(function(x){x.classList.toggle('on',x===b);}); S.view=b.dataset.view; render();};});
+  renderSwatches(); buildGallery();
+  sizeRow(document.getElementById('c-sizes'),function(s){S.size=s; update();});
   document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary);};
-  render();
 
-  /* ── 03 One-of-Ones ── */
+  /* ── 02 One-of-Ones ── */
   var OOO=(C.shop&&C.shop.oneOfOnes)||[];
   var ow=document.getElementById('ooo-wrap');
   if(!OOO.length){
