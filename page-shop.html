@@ -205,13 +205,13 @@
       <div class="hero-label mono">THEREIAM · The Shop</div>
       <h1 class="hero-title">THE SHOP</h1>
     </div>
-    <p class="hero-sub">Every piece printed by hand in Baltimore. Start with the essentials, catch a one-of-one before it's gone, or make it yours in the creator.</p>
+    <p class="hero-sub">Every piece printed by hand in Baltimore. Prices include shipping and sales tax. Start with the essentials, catch a one-of-one before it's gone, or make it yours in the creator.</p>
   </section>
 
   <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta">$50 · Ready to order</span></button>
+    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta">$60 · Ready to order</span></button>
     <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
-    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta">From $50 · Your colors</span></button>
+    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta">From $60 · Your colors</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->
@@ -269,13 +269,14 @@
         </div>
 
         <div class="receipt">
-          <div class="r-line"><span id="r-base-l">Hoodie · Ash</span><span>$50</span></div>
+          <div class="r-line"><span id="r-base-l">Hoodie · Ash</span><span>$60</span></div>
           <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
           <div class="r-line"><span id="r-word-l">Wordmark · Standard</span><span id="r-word">$0</span></div>
           <div class="r-line"><span id="r-tag-l">Tag · Same as wordmark</span><span>$0</span></div>
-          <div class="r-line total"><span>Total</span><span id="r-total">$50</span></div>
+          <div class="r-line"><span>Shipping &amp; sales tax</span><span>Included</span></div>
+          <div class="r-line total"><span>Total</span><span id="r-total">$60</span></div>
         </div>
-        <button class="btn" id="c-order" style="margin-top:14px" disabled><span>Select a size</span><span id="c-order-price">$50</span></button>
+        <button class="btn" id="c-order" style="margin-top:14px" disabled><span>Select a size</span><span id="c-order-price">$60</span></button>
       </div>
     </div>
   </section>
@@ -327,8 +328,8 @@
 
   /* ── 01 Essentials ── */
   var ESS = SHOP.essentials || [
-    {id:'ess-ash', name:'Essential · Ash', price:50, spec:'Ash grey heavy blend · Black logos', images:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-hood-side.jpg','ess-grey-tag.jpg','ess-grey-tag-detail.jpg']},
-    {id:'ess-onyx', name:'Essential · Onyx', price:50, spec:'Black heavy blend · White logos', images:['ess-black-front.jpg','ess-black-back.jpg','ess-black-hood-side.jpg','ess-black-tag-detail.jpg']}
+    {id:'ess-ash', name:'Essential · Ash', price:60, spec:'Ash grey heavy blend · Black logos', images:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-hood-side.jpg','ess-grey-tag.jpg','ess-grey-tag-detail.jpg']},
+    {id:'ess-onyx', name:'Essential · Onyx', price:60, spec:'Black heavy blend · White logos', images:['ess-black-front.jpg','ess-black-back.jpg','ess-black-hood-side.jpg','ess-black-tag-detail.jpg']}
   ];
   var grid=document.getElementById('ess-grid');
   ESS.forEach(function(p){
@@ -383,7 +384,7 @@
     update();
   }
   function update(){
-    var b=BASES[S.base], addL=S.logo<0?0:10, addW=S.word<0?0:10, total=50+addL+addW;
+    var b=BASES[S.base], addL=S.logo<0?0:10, addW=S.word<0?0:10, total=60+addL+addW;
     var std='Standard ('+b.std.n+')';
     var ln=S.logo<0?std:INKS[S.logo].n, wn=S.word<0?std:INKS[S.word].n;
     var tn=S.tag===-2?'Same as wordmark':(S.tag<0?std:INKS[S.tag].n);
