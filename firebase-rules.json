@@ -14,6 +14,13 @@
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
         ".validate": "newData.hasChildren(['name', 'email', 'category', 'createdAt'])"
       }
+    },
+    "smiles": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
+      }
     }
   }
 }

@@ -318,7 +318,7 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 var CFG = window.THEREIAM_CONFIG || {}, DB = CFG.db, SITE = window.SITE_FILE || {};
 var AUTH_KEY = 'ips_admin_auth', PW_OK = 'ips_admin_ok';
 var auth = null;
-var cloud = {}, subs = {}, pub = null;
+var cloud = {}, subs = {}, pub = null, smiles = {};
 var view = 'overview', subFilter = 'new', subSel = null, q = '';
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -490,6 +490,11 @@ function items(sec) {
 }
 function noPhoto(sec, d) { return sec === 'photography' && (!d.url || /(^|\/)logo[12]\.png$/.test(d.url)); }
 function isLive(d) { return d.published !== false; }
+function smilePill(sec, x) {
+  if (sec !== 'words' && sec !== 'photography') return '';
+  var n = smiles[(sec === 'words' ? 'p_' : 's_') + (x.d.id || x.id)] || 0;
+  return n ? '<span class="pill file" title="Smiles from visitors">☺ ' + n + '</span>' : '';
+}
 function counts(sec) { var a = items(sec), live = a.filter(function (x) { return isLive(x.d) && !noPhoto(sec, x.d); }).length; return { all: a.length, live: live, hid: a.length - live }; }
 
 // The site uses the cloud copy of a section once it exists. The first change to a section
@@ -617,7 +622,7 @@ function vSection(sec) {
     var L = lines(sec, x.d), live = isLive(x.d);
     h += '<div class="row' + (live ? '' : ' off') + '" data-id="' + esc(x.id) + '">' + thumb(sec, x.d) +
       '<div class="t" data-edit="' + esc(x.id) + '" style="cursor:pointer"><b>' + esc(L.t) + '</b><span>' + esc(L.s) + '</span>' + (L.e ? '<em>' + esc(L.e) + '</em>' : '') + '</div>' +
-      '<div class="pills">' + (noPhoto(sec, x.d) ? '<span class="pill file" title="Only entries with a real photo show on the site">No photo · not shown</span>' : '') + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
+      '<div class="pills">' + smilePill(sec, x) + (noPhoto(sec, x.d) ? '<span class="pill file" title="Only entries with a real photo show on the site">No photo · not shown</span>' : '') + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
         '<button class="pill ' + (live ? 'live' : 'hid') + '" data-toggle="' + esc(x.id) + '" title="' + (live ? 'Click to hide from the site' : 'Click to put back on the site') + '"><i></i>' + (live ? 'Live' : 'Hidden') + '</button></div>' +
       '<div class="acts"><button class="icon-btn" data-edit="' + esc(x.id) + '" title="Edit">' + ic('edit') + '</button><button class="icon-btn bad" data-del="' + esc(x.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
   });
@@ -885,9 +890,10 @@ async function load() {
   var res = await Promise.all([
     api('GET', '/content').catch(function () { return null; }),
     api('GET', '/submissions').catch(function (e) { subsErr = e.status === 401 || /denied/i.test(e.message) ? 'Submissions are locked. Sign in with your admin account to read them.' : 'Couldn’t load submissions (' + esc(e.message) + ').'; return {}; }),
-    api('GET', '/settings/publication').catch(function () { return null; })
+    api('GET', '/settings/publication').catch(function () { return null; }),
+    api('GET', '/smiles').catch(function () { return null; })
   ]);
-  cloud = res[0] || {}; subs = res[1] || {}; pub = res[2];
+  cloud = res[0] || {}; subs = res[1] || {}; pub = res[2]; smiles = res[3] || {};
   // old-format submissions used "timestamp"; keep them readable
 }
 async function start() {

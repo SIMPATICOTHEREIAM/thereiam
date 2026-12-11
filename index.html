@@ -1235,102 +1235,78 @@
 
     function applyTab(type) { if (window.IPS) IPS.show(type); }
 
-    // ── Smile mechanic — persistent all-time + one like per piece per visit ──
-    const SMILE_KEY  = 'tr_smiles_v1';   // all-time per-piece totals { s1:5, p2:3, ... }
-    const TOTAL_KEY  = 'tr_total_v1';    // all-time grand total
-    const LIKED_KEY  = 'tr_liked_sess';  // pieces liked THIS session (sessionStorage)
-
-    function loadSmiles()   { try { return JSON.parse(localStorage.getItem(SMILE_KEY) || '{}'); } catch(e) { return {}; } }
-    function saveSmiles(c)  { try { localStorage.setItem(SMILE_KEY, JSON.stringify(c)); } catch(e) {} }
-    function loadTotal()    { return parseInt(localStorage.getItem(TOTAL_KEY) || '0', 10); }
-    function saveTotal(n)   { try { localStorage.setItem(TOTAL_KEY, String(n)); } catch(e) {} }
-    function loadLiked()    { try { return JSON.parse(sessionStorage.getItem(LIKED_KEY) || '{}'); } catch(e) { return {}; } }
-    function saveLiked(o)   { try { sessionStorage.setItem(LIKED_KEY, JSON.stringify(o)); } catch(e) {} }
-
-    const counts = loadSmiles();
-    let totalSmiles = loadTotal();
-    const likedThisSession = loadLiked();
-
-    function updateCounter() {
-      const counter = document.getElementById('totalCounter');
-      if (!counter) return;
-      counter.textContent = totalSmiles + (totalSmiles === 1 ? ' smile' : ' smiles') + ' across the archive';
-      counter.classList.add('show');
+    // ── Smiles (likes) ──────────────────────────────────────────────
+    // Totals live in Firebase (/smiles/<piece id>) so every visitor sees the same number.
+    // Each device can smile a piece once; that memory is kept permanently in localStorage,
+    // so refreshing, closing the tab or coming back later can't add a second smile.
+    const LIKED_KEY = 'ips_liked_v2';
+    const SMILE_DB  = (window.THEREIAM_CONFIG && THEREIAM_CONFIG.db) || 'https://thereiam-d3127-default-rtdb.firebaseio.com';
+    function loadLiked() {
+      try {
+        const o = JSON.parse(localStorage.getItem(LIKED_KEY) || '{}');
+        // carry over likes from the old per-session system
+        const old = JSON.parse(sessionStorage.getItem('tr_liked_sess') || '{}');
+        Object.keys(old).forEach(k => { o[k] = 1; });
+        return o;
+      } catch (e) { return {}; }
     }
+    function saveLiked(o) { try { localStorage.setItem(LIKED_KEY, JSON.stringify(o)); } catch (e) {} }
+    const liked = loadLiked();
+    let counts = {};
+    const pending = {};   // smiles sent but not yet confirmed by the server
 
-    // Restore all button states (called after every render)
+    function fmtCount(piece, n) { return piece.startsWith('p') ? n + (n === 1 ? ' smile' : ' smiles') : String(n); }
+    function paintSmile(btn) {
+      const piece = btn.dataset.piece, n = (counts[piece] || 0) + (pending[piece] || 0);
+      const el = document.getElementById('count-' + piece);
+      if (el) { el.textContent = fmtCount(piece, n); el.classList.toggle('active', n > 0); }
+      const mine = !!liked[piece];
+      btn.classList.toggle('lit', mine);
+      btn.classList.toggle('used', mine);
+      btn.setAttribute('aria-pressed', mine ? 'true' : 'false');
+      btn.setAttribute('aria-label', mine ? 'You smiled at this' : 'Smile');
+      btn.title = mine ? 'You smiled at this' : 'Smile';
+      btn.style.cursor = mine ? 'default' : 'pointer';
+    }
+    // Called after every render of the archive
     function restoreSmiles() {
-      document.querySelectorAll('.smile-btn').forEach(btn => {
-        const piece = btn.dataset.piece;
-        const alreadyLiked = likedThisSession[piece];
-
-        // Show count if any all-time likes exist
-        if (counts[piece]) {
-          const countEl = document.getElementById('count-' + piece);
-          if (countEl) {
-            const n = counts[piece];
-            countEl.textContent = piece.startsWith('p') ? n + (n === 1 ? ' smile' : ' smiles') : n;
-            countEl.classList.add('active');
-          }
-        }
-
-        // Already liked this session — lock the button, show lit state
-        if (alreadyLiked) {
-          btn.classList.add('lit', 'used');
-          btn.setAttribute('aria-label', 'Already liked');
-          btn.style.cursor = 'default';
-          btn.style.opacity = '0.55';
-        }
-      });
-
-      if (totalSmiles > 0) updateCounter();
-      if (totalSmiles >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));
+      document.querySelectorAll('.smile-btn').forEach(paintSmile);
+      if (Object.keys(liked).length >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));
     }
     window.restoreSmiles = restoreSmiles;
 
+    function loadCounts() {
+      return fetch(SMILE_DB + '/smiles.json?t=' + Date.now())
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d && typeof d === 'object' && !d.error) { counts = {}; Object.keys(d).forEach(k => { if (typeof d[k] === 'number') counts[k] = d[k]; }); } restoreSmiles(); })
+        .catch(() => restoreSmiles());
+    }
+    loadCounts();
+    // refresh totals when the visitor comes back to the tab
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCounts(); });
+
     function smileIt(btn) {
       const piece = btn.dataset.piece;
+      if (!piece || liked[piece]) return;            // one smile per piece per device
+      liked[piece] = 1; saveLiked(liked);
+      pending[piece] = (pending[piece] || 0) + 1;
+      paintSmile(btn);
+      document.querySelectorAll('.smile-btn[data-piece="' + piece + '"]').forEach(paintSmile);
 
-      // One like per piece per session — ignore if already liked
-      if (likedThisSession[piece]) return;
-
-      // Record this like
-      likedThisSession[piece] = true;
-      saveLiked(likedThisSession);
-
-      counts[piece] = (counts[piece] || 0) + 1;
-      totalSmiles++;
-      saveSmiles(counts);
-      saveTotal(totalSmiles);
-
-      // Update per-piece count display
-      const countEl = document.getElementById('count-' + piece);
-      if (countEl) {
-        const n = counts[piece];
-        countEl.textContent = piece.startsWith('p') ? n + (n === 1 ? ' smile' : ' smiles') : n;
-        countEl.classList.add('active');
-      }
-
-      // Animate + lock the button
-      btn.classList.add('lit');
       btn.style.transform = 'scale(1.35) rotate(-8deg)';
-      setTimeout(() => {
-        btn.style.transform = '';
-        btn.classList.add('used');
-        btn.style.cursor = 'default';
-        btn.style.opacity = '0.55';
-        btn.setAttribute('aria-label', 'Already liked');
-      }, 220);
+      setTimeout(() => { btn.style.transform = ''; }, 220);
 
-      // Update grand total counter
-      updateCounter();
+      // atomic +1 on the server, so two people smiling at once both count
+      fetch(SMILE_DB + '/smiles/' + encodeURIComponent(piece) + '.json', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ '.sv': { increment: 1 } })
+      }).then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(n => { pending[piece] = Math.max(0, (pending[piece] || 1) - 1); if (typeof n === 'number') counts[piece] = n; else counts[piece] = (counts[piece] || 0) + 1; restoreSmiles(); })
+        .catch(() => { /* keep the optimistic count; it will sync on the next load */ });
 
-      // Glow all after 3 total all-time
-      if (totalSmiles >= 3) {
-        document.querySelectorAll('.smile-btn').forEach(b => { b.classList.remove('lit'); b.classList.add('glow'); });
-      }
+      if (Object.keys(liked).length >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));
 
-      // Corner popup — show on every new like, auto-dismiss after 4s
+      // Corner popup on each new smile
       clearTimeout(window._toastTimer);
       openToast();
       window._toastTimer = setTimeout(closeToast, 10000);
