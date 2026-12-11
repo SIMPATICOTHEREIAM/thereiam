@@ -252,7 +252,7 @@ function render() {
   document.querySelectorAll('.pub-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.f === filter); });
   document.getElementById('total-count').textContent = D.photos.length + D.words.length + D.music.length + D.pod.length;
   var all = filter === 'all';
-  if (all || filter === 'photography') section(wrap, 'In the World', D.photos.length, 'photo', function (sec) {
+  if (all || filter === 'photography') section(wrap, 'Photos', D.photos.length, 'photo', function (sec) {
     var g = document.createElement('div'); g.className = 'grid-4';
     D.photos.forEach(function (p) {
       var c = document.createElement('div'); c.className = 'card-photo';
