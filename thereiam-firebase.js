@@ -14,7 +14,7 @@ window.THEREIAM_CONFIG = {
   db:         'https://thereiam-d3127-default-rtdb.firebaseio.com',
   apiKey:     'AIzaSyBzxh0vBovaPRpW7umikJC_-QPot23eEMY',   // Firebase Web API Key (public by design)
   adminEmail: 'martrell@thereiam.info',
-  cloudinary: { cloud: 'dldobufsx', preset: '' }   // ← paste unsigned preset name here
+  cloudinary: { cloud: 'dldobufsx', preset: 'ips_uploads' }   // unsigned upload preset (folder: in-plain-sight)
 };
 
 const THEREIAM_DB = window.THEREIAM_CONFIG.db;
