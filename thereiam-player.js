@@ -62,7 +62,7 @@ var trCurrentFilter = 'all';
   function toArr(x) {
     if (!x) return [];
     if (Array.isArray(x)) return x.filter(Boolean);
-    return Object.keys(x).map(function (k) { var v = x[k] || {}; v._id = v._id || k; return v; })
+    return Object.keys(x).filter(function (k) { return k.charAt(0) !== '_' && x[k] && typeof x[k] === 'object'; }).map(function (k) { var v = x[k]; v._id = v._id || k; return v; })
       .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
   }
   function norm(t, kind) {

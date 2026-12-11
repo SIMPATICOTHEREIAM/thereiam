@@ -1,7 +1,9 @@
 /* ══════════════════════════════════════════════════════════════
    THEREIAM — Submission System
    Injects the "Submit Your Work" modal into any page.
-   Submissions are stored in localStorage key: tr_submissions
+   Submissions go to Firebase (/submissions) and show up in admin.html.
+   Photos are resized in the browser; audio/video go to Cloudinary when an
+   upload preset is set in thereiam-firebase.js, otherwise people paste a link.
 ══════════════════════════════════════════════════════════════ */
 
 (function () {
@@ -108,6 +110,11 @@
     }
 
     .sm-select option { background: #09080d; }
+    .sm-hint { font-family: 'Space Mono', monospace; font-size: 8px; letter-spacing: .12em; color: rgba(237,233,223,0.32); margin-top: 6px; line-height: 1.7; }
+    .sm-textarea.tall { min-height: 160px; font-family: 'Playfair Display', Georgia, serif; font-size: 15px; line-height: 1.6; }
+    .sm-progress { height: 2px; background: rgba(237,233,223,0.08); margin-top: 18px; overflow: hidden; display: none; }
+    .sm-progress i { display: block; height: 100%; width: 0; background: #c4962a; transition: width .3s; }
+    .sm-btn[disabled] { opacity: .45; cursor: default; }
 
     .sm-textarea { resize: vertical; min-height: 80px; }
 
@@ -275,7 +282,7 @@
         </div>
       </div>
 
-      <!-- STEP 2: category + note -->
+      <!-- STEP 2: what -->
       <div id="sm-step-2" style="display:none;">
         <div class="sm-title">Submit Your Work</div>
         <h2 class="sm-heading">What are you<br/>bringing?</h2>
@@ -287,20 +294,37 @@
 
         <div class="sm-field">
           <label class="sm-label">Category</label>
-          <select class="sm-select" id="sm-category">
+          <select class="sm-select" id="sm-category" onchange="trCatChanged()">
             <option value="">— select one —</option>
-            <option value="Poetry">Poetry</option>
-            <option value="Spoken Word">Spoken Word</option>
             <option value="Photography">Photography</option>
+            <option value="Sighting">THEREIAM sighting</option>
             <option value="Music">Music</option>
-            <option value="Sighting">THEREIAM</option>
-            <option value="Other">Other</option>
+            <option value="Podcast">Podcast</option>
+            <option value="Poetry">Words · Poetry</option>
+            <option value="Spoken Word">Words · Spoken Word</option>
+            <option value="Essay">Words · Essay</option>
+            <option value="Story">Words · Story</option>
           </select>
         </div>
 
         <div class="sm-field">
-          <label class="sm-label">Note / description <span style="opacity:0.5">(optional)</span></label>
-          <textarea class="sm-textarea" id="sm-note" placeholder="Tell us about it..."></textarea>
+          <label class="sm-label">Title</label>
+          <input class="sm-input" id="sm-title" type="text" placeholder="What's it called?" autocomplete="off" />
+        </div>
+
+        <div class="sm-field" id="sm-city-row" style="display:none;">
+          <label class="sm-label">Where was this? <span style="opacity:0.5">(city)</span></label>
+          <input class="sm-input" id="sm-city" type="text" placeholder="Baltimore, MD" autocomplete="off" />
+        </div>
+
+        <div class="sm-field" id="sm-text-row" style="display:none;">
+          <label class="sm-label">Your piece</label>
+          <textarea class="sm-textarea tall" id="sm-text" placeholder="Paste or write it here. Line breaks are kept."></textarea>
+        </div>
+
+        <div class="sm-field">
+          <label class="sm-label">Note <span style="opacity:0.5">(optional)</span></label>
+          <textarea class="sm-textarea" id="sm-note" placeholder="Anything we should know?"></textarea>
         </div>
 
         <div class="sm-err" id="sm-err-2"></div>
@@ -310,31 +334,36 @@
         </div>
       </div>
 
-      <!-- STEP 3: file upload -->
+      <!-- STEP 3: files / link -->
       <div id="sm-step-3" style="display:none;">
         <div class="sm-title">Submit Your Work</div>
-        <h2 class="sm-heading">Drop your<br/>files here.</h2>
+        <h2 class="sm-heading" id="sm-h3">Add your<br/>files.</h2>
         <div class="sm-steps">
           <div class="sm-step-dot"></div>
           <div class="sm-step-dot"></div>
           <div class="sm-step-dot active"></div>
         </div>
 
-        <div class="sm-field">
+        <div class="sm-field" id="sm-file-row">
           <div class="sm-upload-zone" id="sm-drop-zone">
-            <input type="file" id="sm-files" multiple
-              accept="image/*,audio/*,video/*,.pdf,.txt,.doc,.docx"
-              onchange="trFilesChosen(this)" />
+            <input type="file" id="sm-files" multiple onchange="trFilesChosen(this)" />
             <div class="sm-upload-icon">⬆</div>
-            <div class="sm-upload-label">Click or drag files<br/>Photos · Audio · Video · Docs</div>
+            <div class="sm-upload-label" id="sm-upload-label">Click or drag files</div>
           </div>
           <div class="sm-file-list" id="sm-file-list"></div>
         </div>
 
+        <div class="sm-field">
+          <label class="sm-label" id="sm-link-label">Link <span style="opacity:0.5">(optional)</span></label>
+          <input class="sm-input" id="sm-link" type="url" placeholder="SoundCloud, Spotify, YouTube, Drive, Dropbox…" autocomplete="off" />
+          <div class="sm-hint" id="sm-link-hint"></div>
+        </div>
+
         <div class="sm-err" id="sm-err-3"></div>
+        <div class="sm-progress" id="sm-progress"><i></i></div>
         <div class="sm-btn-row">
           <button class="sm-btn" onclick="trStepBack(2)">← Back</button>
-          <button class="sm-btn primary" onclick="trSubmit()">Submit →</button>
+          <button class="sm-btn primary" id="sm-send" onclick="trSubmit()">Submit →</button>
         </div>
       </div>
 
@@ -364,51 +393,56 @@
 })();
 
 /* ── public API ── */
+var TR_SUB_WORDS = ['Poetry', 'Spoken Word', 'Essay', 'Story'];
+function trCfg() { return window.THEREIAM_CONFIG || {}; }
+function trCanUpload() { var c = trCfg().cloudinary || {}; return !!(c.cloud && c.preset); }
+
 function trOpenSubmit() {
-  // reset
+  ['sm-step-2', 'sm-step-3', 'sm-success'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
   document.getElementById('sm-step-1').style.display = 'block';
-  document.getElementById('sm-step-2').style.display = 'none';
-  document.getElementById('sm-step-3').style.display = 'none';
-  document.getElementById('sm-success').style.display = 'none';
-  document.getElementById('sm-name').value    = '';
-  document.getElementById('sm-email').value   = '';
-  document.getElementById('sm-note').value    = '';
+  ['sm-name', 'sm-email', 'sm-note', 'sm-title', 'sm-city', 'sm-text', 'sm-link'].forEach(function (id) { document.getElementById(id).value = ''; });
   document.getElementById('sm-category').value = '';
   document.getElementById('sm-anon-check').checked = false;
   document.getElementById('sm-name').disabled = false;
   document.getElementById('sm-file-list').textContent = '';
-  document.getElementById('sm-err-1').textContent = '';
-  document.getElementById('sm-err-2').textContent = '';
-  document.getElementById('sm-err-3').textContent = '';
+  document.getElementById('sm-files').value = '';
+  ['sm-err-1', 'sm-err-2', 'sm-err-3'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+  document.getElementById('sm-progress').style.display = 'none';
+  document.getElementById('sm-send').disabled = false;
+  trCatChanged();
   window._smFiles = [];
-
-  const m = document.getElementById('submit-modal');
+  var m = document.getElementById('submit-modal');
+  if (m.parentNode !== document.body) document.body.appendChild(m);
   m.classList.add('open');
-  setTimeout(() => document.getElementById('sm-name').focus(), 60);
+  setTimeout(function () { document.getElementById('sm-name').focus(); }, 60);
 }
 
-function trCloseSubmit() {
-  document.getElementById('submit-modal').classList.remove('open');
-}
+function trCloseSubmit() { document.getElementById('submit-modal').classList.remove('open'); }
 
 function trAnonToggle() {
-  const checked = document.getElementById('sm-anon-check').checked;
-  const nameEl  = document.getElementById('sm-name');
-  if (checked) {
-    nameEl.value    = 'Anonymous';
-    nameEl.disabled = true;
-  } else {
-    nameEl.value    = '';
-    nameEl.disabled = false;
-    nameEl.focus();
-  }
+  var checked = document.getElementById('sm-anon-check').checked, nameEl = document.getElementById('sm-name');
+  nameEl.value = checked ? 'Anonymous' : '';
+  nameEl.disabled = checked;
+  if (!checked) nameEl.focus();
+}
+
+function trCatChanged() {
+  var cat = document.getElementById('sm-category').value;
+  var words = TR_SUB_WORDS.indexOf(cat) > -1, photo = cat === 'Photography' || cat === 'Sighting', audio = cat === 'Music' || cat === 'Podcast';
+  document.getElementById('sm-text-row').style.display = words ? '' : 'none';
+  document.getElementById('sm-city-row').style.display = photo ? '' : 'none';
+  var f = document.getElementById('sm-files');
+  f.accept = photo ? 'image/*' : audio ? 'audio/*,video/*' : words ? 'audio/*,.pdf,.txt,.doc,.docx' : 'image/*,audio/*,video/*,.pdf,.txt,.doc,.docx';
+  document.getElementById('sm-h3').innerHTML = photo ? 'Add your<br/>photos.' : audio ? 'Add your<br/>audio.' : 'Anything<br/>else?';
+  document.getElementById('sm-upload-label').innerHTML = photo ? 'Click or drag photos<br/>JPG · PNG · HEIC' : audio ? (trCanUpload() ? 'Click or drag audio<br/>MP3 · WAV · M4A' : 'Audio uploads open soon<br/>Paste a link below') : 'Optional: a recording or document';
+  document.getElementById('sm-file-row').style.display = audio && !trCanUpload() ? 'none' : '';
+  document.getElementById('sm-link-label').innerHTML = audio && !trCanUpload() ? 'Link to your audio' : 'Link <span style="opacity:0.5">(optional)</span>';
+  document.getElementById('sm-link-hint').textContent = audio ? 'SoundCloud, Spotify, YouTube, Drive or Dropbox. Make sure it is set to public.' : '';
 }
 
 function trStep1Next() {
-  const name  = document.getElementById('sm-name').value.trim();
-  const email = document.getElementById('sm-email').value.trim();
-  const err   = document.getElementById('sm-err-1');
-  if (!name)  { err.textContent = 'add a name or go anonymous'; return; }
+  var name = document.getElementById('sm-name').value.trim(), email = document.getElementById('sm-email').value.trim(), err = document.getElementById('sm-err-1');
+  if (!name) { err.textContent = 'add a name or go anonymous'; return; }
   if (!email) { err.textContent = 'email is required so we can reach you'; return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'valid email please'; return; }
   err.textContent = '';
@@ -417,78 +451,112 @@ function trStep1Next() {
 }
 
 function trStep2Next() {
-  const cat = document.getElementById('sm-category').value;
-  const err = document.getElementById('sm-err-2');
+  var cat = document.getElementById('sm-category').value, err = document.getElementById('sm-err-2');
   if (!cat) { err.textContent = 'choose a category'; return; }
+  if (TR_SUB_WORDS.indexOf(cat) > -1 && !document.getElementById('sm-text').value.trim()) { err.textContent = 'paste your piece in the box'; return; }
   err.textContent = '';
+  trCatChanged();
   document.getElementById('sm-step-2').style.display = 'none';
   document.getElementById('sm-step-3').style.display = 'block';
 }
 
 function trStepBack(to) {
-  [1,2,3].forEach(n => document.getElementById('sm-step-'+n).style.display = 'none');
-  document.getElementById('sm-step-'+to).style.display = 'block';
+  [1, 2, 3].forEach(function (n) { document.getElementById('sm-step-' + n).style.display = 'none'; });
+  document.getElementById('sm-step-' + to).style.display = 'block';
 }
 
 function trFilesChosen(input) {
-  window._smFiles = Array.from(input.files);
-  const list = document.getElementById('sm-file-list');
-  if (window._smFiles.length === 0) {
-    list.textContent = '';
-    return;
-  }
-  list.textContent = window._smFiles.map(f => `↳ ${f.name} (${(f.size/1024).toFixed(0)}kb)`).join('  ·  ');
+  window._smFiles = Array.from(input.files).slice(0, 6);
+  document.getElementById('sm-file-list').textContent = window._smFiles.map(function (f) { return '↳ ' + f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)'; }).join('  ·  ');
 }
 
-function trSubmit() {
-  const err = document.getElementById('sm-err-3');
-
-  const name     = document.getElementById('sm-name').value.trim();
-  const email    = document.getElementById('sm-email').value.trim();
-  const category = document.getElementById('sm-category').value;
-  const note     = document.getElementById('sm-note').value.trim();
-  const files    = window._smFiles || [];
-
-  // read files as base64 (images only — audio/video stored as metadata)
-  const MAX_B64 = 4 * 1024 * 1024; // 4MB per file max for b64 storage
-
-  const filePromises = files.map(f => new Promise(resolve => {
-    const isImage = f.type.startsWith('image/');
-    if (isImage && f.size <= MAX_B64) {
-      const reader = new FileReader();
-      reader.onload = e => resolve({ name: f.name, type: f.type, size: f.size, data: e.target.result });
-      reader.readAsDataURL(f);
-    } else {
-      resolve({ name: f.name, type: f.type, size: f.size, data: null });
-    }
-  }));
-
-  Promise.all(filePromises).then(fileData => {
-    const submission = {
-      id:        Date.now(),
-      name,
-      email,
-      category,
-      note,
-      timestamp: new Date().toISOString(),
-      files:     fileData
+/* resize a photo in the browser → JPEG data URL (keeps the database light) */
+function trShrink(file, max, q) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var r = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', q));
     };
-
-    const existing = JSON.parse(localStorage.getItem('tr_submissions') || '[]');
-    existing.unshift(submission);
-    try {
-      localStorage.setItem('tr_submissions', JSON.stringify(existing));
-    } catch(e) {
-      // if storage is full (large images), strip data and retry
-      submission.files = fileData.map(f => ({ name: f.name, type: f.type, size: f.size, data: null }));
-      existing[0] = submission;
-      localStorage.setItem('tr_submissions', JSON.stringify(existing));
-    }
-
-    // show success
-    [1,2,3].forEach(n => document.getElementById('sm-step-'+n).style.display = 'none');
-    document.getElementById('sm-success').style.display = 'block';
-  }).catch(() => {
-    err.textContent = 'something went wrong — try again';
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('unreadable image')); };
+    img.src = url;
   });
 }
+
+function trUpload(fileOrData, onProg) {
+  var c = trCfg().cloudinary || {};
+  return new Promise(function (resolve, reject) {
+    var fd = new FormData();
+    fd.append('file', fileOrData); fd.append('upload_preset', c.preset); fd.append('folder', 'submissions');
+    var x = new XMLHttpRequest();
+    x.open('POST', 'https://api.cloudinary.com/v1_1/' + c.cloud + '/auto/upload');
+    x.upload.onprogress = function (e) { if (e.lengthComputable && onProg) onProg(e.loaded / e.total); };
+    x.onload = function () { try { var j = JSON.parse(x.responseText); j.secure_url ? resolve(j.secure_url) : reject(new Error((j.error && j.error.message) || 'upload failed')); } catch (e) { reject(e); } };
+    x.onerror = function () { reject(new Error('network')); };
+    x.send(fd);
+  });
+}
+
+async function trSubmit() {
+  var err = document.getElementById('sm-err-3'), btn = document.getElementById('sm-send'), bar = document.getElementById('sm-progress');
+  var cat = document.getElementById('sm-category').value;
+  var audio = cat === 'Music' || cat === 'Podcast', photo = cat === 'Photography' || cat === 'Sighting';
+  var files = window._smFiles || [], link = document.getElementById('sm-link').value.trim();
+  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+  if (photo && !files.length) { err.textContent = 'add at least one photo'; return; }
+  if (audio && !files.length && !link) { err.textContent = trCanUpload() ? 'add your audio file or a link' : 'paste a link to your audio'; return; }
+  var big = files.filter(function (f) { return !f.type.startsWith('image/') && f.size > 100 * 1048576; });
+  if (big.length) { err.textContent = big[0].name + ' is over 100 MB. Paste a link instead.'; return; }
+  if (!files.every(function (f) { return f.type.startsWith('image/') || trCanUpload(); }) && !link) {
+    err.textContent = 'file uploads for this type open soon. Paste a link instead.'; return;
+  }
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'Sending…';
+  bar.style.display = 'block'; var fill = bar.firstElementChild; fill.style.width = '4%';
+  try {
+    var out = [], n = files.length || 1;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i], rec = { name: f.name, type: f.type || '', size: f.size };
+      var step = function (p) { fill.style.width = Math.round(((i + p) / n) * 92 + 4) + '%'; };
+      if (f.type.startsWith('image/')) {
+        var data = await trShrink(f, 1800, 0.84);
+        if (trCanUpload()) rec.url = await trUpload(data, step);
+        else rec.data = await trShrink(f, 1400, 0.8);
+      } else if (trCanUpload()) {
+        rec.url = await trUpload(f, step);
+      } else continue;
+      out.push(rec); step(1);
+    }
+    var sub = {
+      name: document.getElementById('sm-name').value.trim(),
+      email: document.getElementById('sm-email').value.trim(),
+      category: cat,
+      title: document.getElementById('sm-title').value.trim(),
+      city: document.getElementById('sm-city').value.trim(),
+      text: document.getElementById('sm-text').value.replace(/\s+$/, ''),
+      note: document.getElementById('sm-note').value.trim(),
+      link: link,
+      files: out,
+      status: 'new',
+      createdAt: new Date().toISOString(),
+      page: location.pathname
+    };
+    if (!window.THEREIAM_CLOUD || !THEREIAM_CLOUD.submit) throw new Error('offline');
+    await THEREIAM_CLOUD.submit(sub);
+    fill.style.width = '100%';
+    [1, 2, 3].forEach(function (k) { document.getElementById('sm-step-' + k).style.display = 'none'; });
+    document.getElementById('sm-success').style.display = 'block';
+  } catch (e) {
+    err.textContent = 'that didn’t go through. check your connection and try again.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Submit →';
+    setTimeout(function () { bar.style.display = 'none'; fill.style.width = '0'; }, 600);
+  }
+}
+
+document.addEventListener('keydown', function (e) {
+  var m = document.getElementById('submit-modal');
+  if (e.key === 'Escape' && m && m.classList.contains('open')) trCloseSubmit();
+});

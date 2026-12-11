@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "content": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
+    },
+    "submissions": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      "$id": {
+        ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
+        ".validate": "newData.hasChildren(['name', 'email', 'category', 'createdAt'])"
+      }
+    }
+  }
+}

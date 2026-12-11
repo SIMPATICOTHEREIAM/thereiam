@@ -1,42 +1,54 @@
 /**
  * THEREIAM — Cloud Sync via Firebase Realtime Database
  * Admin changes save here. Every visitor reads from here.
+ *
+ * SETUP (one time — see ADMIN-SETUP.md):
+ *   apiKey     → Firebase console → Project settings → General → Web API Key.
+ *                Turns on real sign-in for admin.html (email + password).
+ *   cloudinary → unsigned upload preset name. Turns on photo/audio uploads
+ *                in admin and in the public "Submit Your Work" form.
+ * Neither value is a secret; both are safe in a public file.
  */
 
-const THEREIAM_DB = 'https://thereiam-d3127-default-rtdb.firebaseio.com';
+window.THEREIAM_CONFIG = {
+  db:         'https://thereiam-d3127-default-rtdb.firebaseio.com',
+  apiKey:     '',                          // ← paste Web API Key here
+  adminEmail: 'martrell@thereiam.info',
+  cloudinary: { cloud: 'dldobufsx', preset: '' }   // ← paste unsigned preset name here
+};
+
+const THEREIAM_DB = window.THEREIAM_CONFIG.db;
 
 const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos'];
 
 window.THEREIAM_CLOUD = {
 
-  write: function(data) {
-    var payload = {};
-    CLOUD_KEYS.forEach(function(k) { if (data[k] != null) payload[k] = data[k]; });
-    return fetch(THEREIAM_DB + '/content.json', {
-      method: 'PUT',
+  // Public: anyone can add a new submission (they can't read or change others)
+  submit: function (sub) {
+    return fetch(THEREIAM_DB + '/submissions.json', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(result) {
-      if (result && result.error) throw new Error(result.error);
-      return result;
+      body: JSON.stringify(sub)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
     });
   },
 
-  read: function() {
+  read: function () {
     return fetch(THEREIAM_DB + '/content.json?t=' + Date.now())
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
         if (data && data.error) return null;
         return data;
       })
-      .catch(function() { return null; });
+      .catch(function () { return null; });
   }
 };
 
 // ── Auto-read content + publication settings on every page load ──
 (function() {
+  if (window.THEREIAM_NO_AUTOLOAD) return;
   var contentReq = fetch(THEREIAM_DB + '/content.json?t=' + Date.now())
     .then(function(r) { return r.json(); }).catch(function() { return null; });
   var pubReq = fetch(THEREIAM_DB + '/settings/publication.json?t=' + Date.now())
@@ -46,8 +58,8 @@ window.THEREIAM_CLOUD = {
     var data = results[0];
     var pub  = results[1];
 
-    // Patch THEREIAM_CONTENT with cloud data
-    if (data && typeof THEREIAM_CONTENT !== 'undefined') {
+    // Patch THEREIAM_CONTENT with cloud data (a cloud section replaces the file's section)
+    if (data && !data.error && typeof THEREIAM_CONTENT !== 'undefined') {
       CLOUD_KEYS.forEach(function(key) {
         if (data[key] != null) THEREIAM_CONTENT[key] = data[key];
       });
@@ -55,7 +67,7 @@ window.THEREIAM_CLOUD = {
 
     // Update Vol. / edition header if present on this page
     if (pub && pub.vol) {
-      var text = 'Vol. ' + pub.vol + ' · ' + pub.month + ' ' + pub.year;
+      var text = 'Vol. ' + pub.vol + ' · ' + pub.month + ' ' + pub.year;
       var el = document.getElementById('pub-edition');
       if (el) el.textContent = text;
     }

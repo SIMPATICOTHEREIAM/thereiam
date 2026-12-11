@@ -281,7 +281,7 @@
     </div>
   </div>
   <script>
-    function openAdminModal()  { const m=document.getElementById('admin-modal'); m.style.display='flex'; setTimeout(()=>document.getElementById('admin-pw-input').focus(),50); }
+    function openAdminModal()  { window.location.href = 'admin.html'; }
     function closeAdminModal() { document.getElementById('admin-modal').style.display='none'; document.getElementById('admin-pw-input').value=''; document.getElementById('admin-pw-err').textContent=''; }
     function checkAdminPw() {
       const pw = document.getElementById('admin-pw-input').value;

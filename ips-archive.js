@@ -20,7 +20,7 @@
   function toArr(x) {
     if (!x) return [];
     if (Array.isArray(x)) return x.filter(Boolean);
-    return Object.keys(x).map(function (k) { var v = x[k] || {}; v._id = v._id || k; return v; });
+    return Object.keys(x).filter(function (k) { return k.charAt(0) !== '_' && x[k] && typeof x[k] === 'object'; }).map(function (k) { var v = x[k]; v._id = v._id || k; return v; });
   }
   function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
   function when(d) { var t = Date.parse(d); if (!isNaN(t)) return t; t = Date.parse('1 ' + d); return isNaN(t) ? 0 : t; }
