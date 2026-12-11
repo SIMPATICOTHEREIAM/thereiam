@@ -138,8 +138,16 @@
     .ooo-card h3{font-family:'Playfair Display',serif;font-size:19px;}
     .ooo-card p{font-family:'Playfair Display',serif;font-style:italic;font-size:13px;color:var(--ink-mid);margin:8px 0 14px;line-height:1.5;}
     .ooo-badge{position:absolute;top:12px;left:12px;font-size:7.5px;background:var(--paper);border:1px solid var(--ink);padding:4px 8px;}
-    .ooo-card.sold .img{filter:grayscale(1) opacity(.55);}
+    .ooo-card.sold .img::before{content:'';position:absolute;inset:0;background:rgba(236,232,220,.5);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);}
     .ooo-card.sold .ooo-badge{background:var(--ink);color:var(--paper);}
+    .ooo-card .img{position:relative;cursor:pointer;transition:background-image .2s;}
+    .ooo-thumbs{display:flex;gap:6px;padding:8px 10px 0;}
+    .ooo-thumbs button{width:44px;height:44px;border:1px solid transparent;background:#ddd center/cover no-repeat;cursor:pointer;opacity:.55;padding:0;}
+    .ooo-thumbs button.on,.ooo-thumbs button:hover{opacity:1;border-color:var(--ink);}
+    .ess-card.soldout .gallery img{filter:grayscale(.6) opacity(.7);}
+    .ooo-card.sold .img::after{content:'SOLD';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-4deg);background:var(--ink);color:var(--paper);text-align:center;font-family:'Northpoint','Playfair Display',serif;font-size:30px;letter-spacing:.32em;padding:14px 0 12px .32em;box-shadow:0 10px 30px rgba(0,0,0,.25);}
+    .ess-card.soldout .gallery::after{content:'SOLD OUT';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--paper);text-align:center;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.4em;padding:12px 0;z-index:2;}
+    .g-tag:empty{display:none;}
     .empty{border:1px dashed rgba(28,22,16,.3);padding:70px 24px;text-align:center;}
     .empty h3{font-family:'Northpoint','Playfair Display',serif;font-size:38px;font-weight:400;letter-spacing:.04em;margin-bottom:12px;}
     .empty p{font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-mid);max-width:440px;margin:0 auto 22px;line-height:1.6;}
@@ -212,9 +220,9 @@
   </section>
 
   <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta">$60 · Ready to order</span></button>
+    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta" id="tm-ess">$60 · Ready to order</span></button>
     <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
-    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta">From $60 · Your colors</span></button>
+    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta" id="tm-cr">From $60 · Your colors</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->
@@ -256,7 +264,7 @@
           <div class="step-head"><div class="step-title"><small>03</small>Wordmark Color <span class="sub-l">THEREIAM</span></div><div class="step-cost" id="c-word">Included</div></div>
           <div class="swatches" id="sw-word"></div>
           <div class="sw-name mono" id="word-name"></div>
-          <p class="note">Standard color is included. Each custom color is +$10. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
+          <p class="note">Standard color is included. Each custom color is <span id="cr-addon-note">+$10</span>. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
         </div>
 
         <div class="step">
@@ -272,7 +280,7 @@
         </div>
 
         <div class="receipt">
-          <div class="r-line"><span id="r-base-l">Hoodie · Grey</span><span>$60</span></div>
+          <div class="r-line"><span id="r-base-l">Hoodie · Grey</span><span id="r-base">$60</span></div>
           <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
           <div class="r-line"><span id="r-word-l">Wordmark · Standard</span><span id="r-word">$0</span></div>
           <div class="r-line"><span id="r-tag-l">Tag · Same as wordmark</span><span>$0</span></div>
@@ -309,10 +317,30 @@
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
   var SHOP = C.shop || {};
+  /* Shop data: the admin's copy (Firebase: shopEssentials / shopOneOfOnes / shopSettings)
+     wins over thereiam-content.js once it exists. */
+  function toArr(x){ if(!x) return []; if(Array.isArray(x)) return x.filter(Boolean);
+    return Object.keys(x).filter(function(k){return k.charAt(0)!=='_'&&x[k]&&typeof x[k]==='object';}).map(function(k){var v=x[k]; v._id=v._id||k; return v;}); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function img(u,w){ return window.THEREIAM_IMG ? THEREIAM_IMG(u,w) : u; }
+  function pics(p){ return (p.images && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(Boolean); }
+  function essList(){
+    var a = C.shopEssentials ? toArr(C.shopEssentials).sort(function(x,y){return (x.order||0)-(y.order||0);}) : (SHOP.essentials||[]);
+    return a.filter(function(p){return p.published!==false;});
+  }
+  function oooList(){
+    var a = C.shopOneOfOnes ? toArr(C.shopOneOfOnes).sort(function(x,y){return String(y.createdAt||'').localeCompare(String(x.createdAt||''));}) : (SHOP.oneOfOnes||[]);
+    return a.filter(function(p){return p.published!==false;});
+  }
+  function settings(){
+    var st = C.shopSettings || {}, ck = SHOP.checkout || {};
+    return { base: +st.creatorBase || 60, addon: st.creatorAddon != null ? +st.creatorAddon : 10,
+             live: st.checkoutLive != null ? !!st.checkoutLive : !!ck.live, links: st.creatorLinks || ck.creator || {} };
+  }
   var SIZES = ['L','XL','2XL','3XL'];
   var IG = 'https://instagram.com/__thereiam', EMAIL = 'martrell@thereiam.info';
-  var CK = SHOP.checkout || {};
-  var PAY_ON = !!CK.live || /[?&]checkout=test\b/.test(location.search);
+  var SET = settings(), TEST = /[?&]checkout=test\b/.test(location.search);
+  var PAY_ON = SET.live || TEST;
   function code(parts){ return parts.join('_').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,200); }   // Stripe client_reference_id
   function payUrl(link,ref){ return link ? link+'?client_reference_id='+encodeURIComponent(ref) : null; }
 
@@ -336,29 +364,34 @@
   }
 
   /* ── 01 Essentials ── */
-  var ESS = SHOP.essentials || [
-    {id:'ess-ash', name:'Essential · Grey', price:60, spec:'Grey heavy blend · Black logos', images:['ess-grey-front.jpg','ess-grey-back.jpg','ess-grey-hood-side.jpg','ess-grey-tag-detail.jpg']},
-    {id:'ess-onyx', name:'Essential · Black', price:60, spec:'Black heavy blend · White logos', images:['ess-black-front.jpg','ess-black-back.jpg','ess-black-hood-side.jpg','ess-black-tag-detail.jpg']}
-  ];
   var grid=document.getElementById('ess-grid');
-  ESS.forEach(function(p){
-    var card=document.createElement('article'); card.className='ess-card';
-    card.innerHTML='<div class="gallery"><span class="g-tag mono">Tier I</span>'+p.images.map(function(src,i){return '<img src="'+src+'" alt="'+p.name+' photo '+(i+1)+'" loading="'+(i?'lazy':'eager')+'" class="'+(i?'':'on')+'"/>';}).join('')+'</div>'+
-      '<div class="thumbs">'+p.images.map(function(src,i){return '<button class="'+(i?'':'on')+'" aria-label="Photo '+(i+1)+'"><img src="'+src+'" alt="" loading="lazy"/></button>';}).join('')+'</div>'+
-      '<div class="ess-body"><div class="ess-head"><h2 class="ess-name">'+p.name+'</h2><span class="price">$'+p.price+'</span></div>'+
-      '<div class="spec mono">'+p.spec+'<br/>Smiley front · Wordmark on hood · Kraft hang tag</div>'+
-      '<div><span class="label mono">Size</span><div class="sizes"></div></div>'+
-      '<button class="btn" disabled><span>Select a size</span><span>$'+p.price+'</span></button></div>';
-    grid.appendChild(card);
-    var imgs=card.querySelectorAll('.gallery img'), th=card.querySelectorAll('.thumbs button');
-    th.forEach(function(b,i){b.onclick=function(){imgs.forEach(function(im,j){im.classList.toggle('on',i===j);}); th.forEach(function(x,j){x.classList.toggle('on',i===j);});};});
-    var size=null, btn=card.querySelector('.btn');
-    sizeRow(card.querySelector('.sizes'),function(s){size=s; btn.disabled=false; btn.firstChild.textContent='Order · '+s;});
-    btn.onclick=function(){
-      var color=p.name.split('·').pop().trim();
-      openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n'), payUrl(p.checkout, code(['ESS',color,size])), p.price);
-    };
-  });
+  function renderEss(){
+    var ESS=essList(); grid.innerHTML='';
+    if(!ESS.length){ grid.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>BACK SOON.</h3><p>The essentials are being restocked.</p></div>'; return; }
+    var low=Math.min.apply(null,ESS.map(function(p){return +p.price||0;}));
+    var tm=document.getElementById('tm-ess'); if(tm) tm.textContent='$'+low+' · Ready to order';
+    ESS.forEach(function(p){
+      var P=pics(p), out=!!p.soldOut;
+      var card=document.createElement('article'); card.className='ess-card'+(out?' soldout':'');
+      card.innerHTML='<div class="gallery"><span class="g-tag mono">'+(out?'Sold out':'')+'</span>'+P.map(function(src,i){return '<img src="'+esc(img(src,1400))+'" alt="'+esc(p.name)+' photo '+(i+1)+'" loading="'+(i?'lazy':'eager')+'" class="'+(i?'':'on')+'"/>';}).join('')+'</div>'+
+        (P.length>1?'<div class="thumbs">'+P.map(function(src,i){return '<button class="'+(i?'':'on')+'" aria-label="Photo '+(i+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>';}).join('')+'</div>':'')+
+        '<div class="ess-body"><div class="ess-head"><h2 class="ess-name">'+esc(p.name)+'</h2><span class="price">$'+esc(p.price)+'</span></div>'+
+        '<div class="spec mono">'+esc(p.spec||'')+(p.spec?'<br/>':'')+esc(p.details||'Smiley front · Wordmark on hood · Kraft hang tag')+'</div>'+
+        '<div><span class="label mono">Size</span><div class="sizes"></div></div>'+
+        '<button class="btn" disabled><span>'+(out?'Sold out':'Select a size')+'</span><span>$'+esc(p.price)+'</span></button></div>';
+      grid.appendChild(card);
+      var imgs=card.querySelectorAll('.gallery img'), th=card.querySelectorAll('.thumbs button');
+      th.forEach(function(b,i){b.onclick=function(){imgs.forEach(function(im,j){im.classList.toggle('on',i===j);}); th.forEach(function(x,j){x.classList.toggle('on',i===j);});};});
+      var size=null, btn=card.querySelector('.btn');
+      if(out){ card.querySelector('.sizes').parentNode.style.opacity='.4'; return; }
+      sizeRow(card.querySelector('.sizes'),function(s){size=s; btn.disabled=false; btn.firstChild.textContent='Order · '+s;});
+      btn.onclick=function(){
+        var color=String(p.name).split('·').pop().trim();
+        openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n'), payUrl(p.checkout, code(['ESS',color,size])), p.price);
+      };
+    });
+  }
+  renderEss();
 
   /* ── 03 Creator: real photos, recolored ink ── */
   var LAYERS={"ess-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "ess-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "ess-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "ess-black-tag-detail.jpg": [{"kind": "tag", "src": "mask-black-tag-detail-tag.png", "l": 40.714, "t": 27.619, "w": 17.857, "h": 65.714}], "ess-grey-back.jpg": [{"kind": "wordmark", "src": "mask-grey-back-logo.png", "l": 11.429, "t": 38.571, "w": 76.786, "h": 28.095}], "ess-black-back.jpg": [{"kind": "wordmark", "src": "mask-black-back-logo.png", "l": 17.5, "t": 28.571, "w": 71.786, "h": 26.19}]};
@@ -396,7 +429,7 @@
     update();
   }
   function update(){
-    var b=BASES[S.base], addL=S.logo<0?0:10, addW=S.word<0?0:10, total=60+addL+addW;
+    var b=BASES[S.base], addL=S.logo<0?0:SET.addon, addW=S.word<0?0:SET.addon, total=SET.base+addL+addW;
     var std='Standard ('+b.std.n+')';
     var ln=S.logo<0?std:INKS[S.logo].n, wn=S.word<0?std:INKS[S.word].n;
     var tn=S.tag===-2?'Same as wordmark':(S.tag<0?std:INKS[S.tag].n);
@@ -404,8 +437,11 @@
     document.getElementById('logo-name').textContent=ln;
     document.getElementById('tag-name').textContent=tn;
     document.getElementById('word-name').textContent=wn;
-    document.getElementById('c-logo').textContent=addL?'+$10':'Included';
-    document.getElementById('c-word').textContent=addW?'+$10':'Included';
+    document.getElementById('c-logo').textContent=addL?'+$'+addL:'Included';
+    document.getElementById('c-word').textContent=addW?'+$'+addW:'Included';
+    document.getElementById('r-base').textContent='$'+SET.base;
+    document.getElementById('cr-addon-note').textContent='+$'+SET.addon;
+    var tc=document.getElementById('tm-cr'); if(tc) tc.textContent='From $'+SET.base+' · Your colors';
     document.getElementById('stage-name').textContent=b.name+' / '+ln.replace(/ \(.*\)/,'')+' + '+wn.replace(/ \(.*\)/,'');
     document.getElementById('r-base-l').textContent='Hoodie · '+b.name;
     document.getElementById('r-logo-l').textContent='Logo · '+ln;
@@ -442,23 +478,42 @@
   document.getElementById('tag-same').onclick=function(){S.tag=-2; document.querySelectorAll('#sw-tag .sw').forEach(function(x){x.classList.remove('on');}); this.classList.add('on'); paint();};
   renderSwatches(); buildGallery();
   sizeRow(document.getElementById('c-sizes'),function(s){S.size=s; update();});
-  document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary,payUrl((CK.creator||{})[S.total],S.ref),S.total);};
+  document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary,payUrl((SET.links||{})[S.total],S.ref),S.total);};
 
   /* ── 02 One-of-Ones ── */
-  var OOO=(C.shop&&C.shop.oneOfOnes)||[];
   var ow=document.getElementById('ooo-wrap');
-  if(!OOO.length){
-    ow.innerHTML='<div class="empty"><h3>NOTHING HERE. YET.</h3><p>One-of-ones drop without warning. Follow along so you see them before anyone else does.</p><a class="ghost" href="'+IG+'" target="_blank" rel="noopener">Follow @__thereiam</a></div>';
-  } else {
+  function renderOOO(){
+    var OOO=oooList(); ow.innerHTML='';
+    if(!OOO.length){
+      ow.innerHTML='<div class="empty"><h3>NOTHING HERE. YET.</h3><p>One-of-ones drop without warning. Follow along so you see them before anyone else does.</p><a class="ghost" href="'+IG+'" target="_blank" rel="noopener">Follow @__thereiam</a></div>';
+      return;
+    }
     var gg=document.createElement('div'); gg.className='ooo-grid';
     OOO.forEach(function(p){
+      var P=pics(p), cur=0;
       var c=document.createElement('article'); c.className='ooo-card'+(p.sold?' sold':'');
-      c.innerHTML='<span class="ooo-badge mono">'+(p.sold?'Sold':'1 of 1')+'</span><div class="img" style="background-image:url(\''+p.image+'\')"></div><div class="body"><div class="row"><h3>'+p.name+'</h3><span class="price">$'+p.price+'</span></div><p>'+(p.note||'')+'</p><div class="spec mono" style="margin-bottom:14px">'+(p.size?'Size '+p.size:'')+(p.condition?' · '+p.condition:'')+'</div><button class="btn"'+(p.sold?' disabled':'')+'><span>'+(p.sold?'Sold':'Claim it')+'</span><span>$'+p.price+'</span></button></div>';
-      if(!p.sold) c.querySelector('.btn').onclick=function(){openOrder(p.name,[p.name+' (1 of 1)','Size: '+(p.size||'—'),'Price: $'+p.price].join('\n'));};
+      c.innerHTML='<span class="ooo-badge mono">'+(p.sold?'Sold':'1 of 1')+'</span><div class="img" style="background-image:url(\''+esc(img(P[0]||'logo2.png',1000))+'\')"></div>'+
+        (P.length>1?'<div class="ooo-thumbs">'+P.map(function(src,i){return '<button class="'+(i?'':'on')+'" aria-label="Photo '+(i+1)+'" style="background-image:url(\''+esc(img(src,160))+'\')"></button>';}).join('')+'</div>':'')+
+        '<div class="body"><div class="row"><h3>'+esc(p.name)+'</h3><span class="price">$'+esc(p.price)+'</span></div><p>'+esc(p.note||'')+'</p>'+
+        '<div class="spec mono" style="margin-bottom:14px">'+(p.size?'Size '+esc(p.size):'')+(p.condition?(p.size?' · ':'')+esc(p.condition):'')+'</div>'+
+        '<button class="btn"'+(p.sold?' disabled':'')+'><span>'+(p.sold?'Sold':'Claim it')+'</span><span>$'+esc(p.price)+'</span></button></div>';
+      var box=c.querySelector('.img'), th=c.querySelectorAll('.ooo-thumbs button');
+      function show(i){ cur=i; box.style.backgroundImage="url('"+img(P[i],1000)+"')"; th.forEach(function(x,j){x.classList.toggle('on',j===i);}); }
+      th.forEach(function(b,i){ b.onclick=function(){ show(i); }; });
+      if(P.length>1) box.onclick=function(){ show((cur+1)%P.length); };
+      if(!p.sold) c.querySelector('.btn').onclick=function(){openOrder(p.name,[p.name+' (1 of 1)','Size: '+(p.size||'—'),'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['OOO',p.name,p.size||''])),p.price);};
       gg.appendChild(c);
     });
     ow.appendChild(gg);
   }
+  renderOOO();
+
+  // Admin changes arrive from Firebase a moment after load
+  document.addEventListener('thereiam:cloud-ready', function(){
+    C = window.THEREIAM_CONTENT || C; SHOP = C.shop || SHOP;
+    SET = settings(); PAY_ON = SET.live || TEST;
+    renderEss(); renderOOO(); update();
+  });
 
   /* ── Order modal ── */
   var modal=document.getElementById('modal'), cur='';

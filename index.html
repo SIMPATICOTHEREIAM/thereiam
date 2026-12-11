@@ -1210,6 +1210,15 @@
   <script src="thereiam-player.js"></script>
   <script src="thereiam-submit.js"></script>
   <script src="ips-archive.js"></script>
+  <script>
+    // Keep the Shop dropdown's Essentials price in sync with the admin
+    document.addEventListener('thereiam:cloud-ready', function () {
+      var C = typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}, x = C.shopEssentials, el = document.querySelector('#shop-dropdown .sd-price');
+      if (!x || !el) return;
+      var prices = Object.keys(x).filter(function (k) { return k.charAt(0) !== '_' && x[k] && x[k].published !== false; }).map(function (k) { return +x[k].price; }).filter(function (n) { return n > 0; });
+      if (prices.length) el.textContent = '$' + Math.min.apply(null, prices);
+    });
+  </script>
 
   <script>
 

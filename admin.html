@@ -213,6 +213,19 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 .sw input:checked+span{background:var(--ok)}
 .sw input:checked+span::after{transform:translateX(18px)}
 
+/* ── shop fields ── */
+.money{position:relative}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);font-weight:500}.money .inp{padding-left:26px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.g-it{position:relative;aspect-ratio:1;border-radius:9px;background:#e7e0cf center/cover;border:1px solid var(--rule);overflow:hidden}
+.g-it.cover{outline:2px solid var(--ink);outline-offset:1px}
+.g-cov{position:absolute;left:6px;top:6px;background:var(--ink);color:#fbfaf6;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:20px}
+.g-acts{position:absolute;inset:auto 0 0 0;display:flex;justify-content:flex-end;gap:2px;padding:5px;background:linear-gradient(transparent,rgba(20,16,12,.55));opacity:0;transition:opacity .15s}
+.g-it:hover .g-acts{opacity:1}
+@media (hover:none){.g-acts{opacity:1}}
+.g-acts button{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.g-acts svg{width:14px;height:14px}
+.g-empty{grid-column:1/-1;padding:22px;text-align:center;border:1px dashed var(--rule2);border-radius:10px;color:var(--dim);font-size:13px}
+
 /* ── modal / toast / lightbox ── */
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:80;background:rgba(20,16,12,.38);opacity:0;pointer-events:none;transition:opacity .2s}
 .modal.on{opacity:1;pointer-events:auto}
@@ -316,6 +329,8 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 (function () {
 'use strict';
 var CFG = window.THEREIAM_CONFIG || {}, DB = CFG.db, SITE = window.SITE_FILE || {};
+SITE.shopEssentials = (SITE.shop || {}).essentials || [];
+SITE.shopOneOfOnes = (SITE.shop || {}).oneOfOnes || [];
 var AUTH_KEY = 'ips_admin_auth', PW_OK = 'ips_admin_ok';
 var auth = null;
 var cloud = {}, subs = {}, pub = null, smiles = {};
@@ -348,7 +363,12 @@ var IC = {
   send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   archive: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  shirt: '<path d="M20.4 6.6 16 4a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.4 1.3l1.6 3.2a1 1 0 0 0 1.2.5L8 11v9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-9l2 .6a1 1 0 0 0 1.2-.5l1.6-3.2a1 1 0 0 0-.4-1.3z"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>'
 };
 function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg>'; }
 
@@ -392,7 +412,29 @@ var SECTIONS = {
       { k: 'audio', label: 'Recording (optional)', type: 'audio', hint: 'Adds a Listen button to the piece.' }
     ] }
 };
+SECTIONS.essentials = { key: 'shopEssentials', label: 'Essentials', one: 'hoodie', icon: 'shirt', shop: true, orderable: true, blurb: 'The ready-to-order hoodies on the first shop tab. Use the arrows to set their order.',
+  fields: [
+    { k: 'images', label: 'Photos', type: 'gallery', req: true, hint: 'The first photo is the cover. Use the arrows on a photo to reorder.' },
+    { k: 'name', label: 'Name', req: true, ph: 'Essential · Grey' },
+    { k: 'price', label: 'Price (all-in)', type: 'money', req: true, half: true },
+    { k: 'checkout', label: 'Stripe payment link', ph: 'https://buy.stripe.com/…', half: true },
+    { k: 'spec', label: 'Short spec', ph: 'Grey heavy blend · Black logos' },
+    { k: 'details', label: 'Details line', ph: 'Smiley front · Wordmark on hood · Kraft hang tag' },
+    { k: 'soldOut', label: 'Sold out (keeps it on the page, turns off ordering)', type: 'check' }
+  ] };
+SECTIONS.ones = { key: 'shopOneOfOnes', label: 'One-of-Ones', one: 'piece', icon: 'star', shop: true, blurb: 'Single pieces. Mark one Sold and it stays up with a SOLD banner.',
+  fields: [
+    { k: 'images', label: 'Photos', type: 'gallery', req: true, hint: 'The first photo is the cover. Shoppers can tap through the rest.' },
+    { k: 'name', label: 'Name', req: true, ph: 'Bleach Study 01' },
+    { k: 'price', label: 'Price (all-in)', type: 'money', req: true, half: true },
+    { k: 'size', label: 'Size', type: 'select', options: ['L', 'XL', '2XL', '3XL', 'M', 'S', 'One size'], half: true },
+    { k: 'condition', label: 'Condition', ph: 'New · Worn, great shape · Sample' },
+    { k: 'note', label: 'Story', type: 'textarea', ph: 'What makes this one different. One or two sentences.' },
+    { k: 'checkout', label: 'Stripe payment link (optional)', ph: 'https://buy.stripe.com/…', hint: 'Without a link, buyers order by DM or email. Stripe charges whatever price is on the link.' },
+    { k: 'sold', label: 'Sold — show the SOLD banner and turn off ordering', type: 'check' }
+  ] };
 var SEC_ORDER = ['photography', 'words', 'music', 'podcasts'];
+var SHOP_ORDER = ['essentials', 'ones'];
 function secForCategory(c) { if (c === 'Photography' || c === 'Sighting') return 'photography'; if (c === 'Music') return 'music'; if (c === 'Podcast') return 'podcasts'; return 'words'; }
 
 /* ── network ── */
@@ -478,6 +520,7 @@ function normItem(sec, it) {
   if (sec === 'words') { o.body = o.body || o.text || o.excerpt || ''; delete o.excerpt; delete o.text; o.type = o.type || 'Poetry'; }
   if (sec === 'photography') { o.city = o.city || o.location || ''; }
   if (sec === 'music' || sec === 'podcasts') { o.url = o.url || o.file || ''; if (o.dur === '—') o.dur = ''; }
+  if (SECTIONS[sec].shop) { o.images = (o.images && o.images.length ? o.images : (o.image ? [o.image] : [])).filter(Boolean); delete o.image; if (o.price != null && o.price !== '') o.price = +o.price; }
   Object.keys(o).forEach(function (k) { if (o[k] === undefined || k === '_id') delete o[k]; });
   return o;
 }
@@ -487,10 +530,16 @@ function items(sec) {
   else out = (Array.isArray(SITE[key]) ? SITE[key] : []).map(function (it, i) { return { id: 'file' + i, d: normItem(sec, it), file: true }; });
   out.forEach(function (x, i) { x.order = i; });
   if (sec === 'music' && fromFile(sec)) return out;
+  if (SECTIONS[sec].orderable) return out.sort(function (a, b) { return (a.d.order != null ? a.d.order : a.order) - (b.d.order != null ? b.d.order : b.order) || a.order - b.order; });
   return out.sort(function (a, b) { return (when(b.d.createdAt) || when(b.d.date)) - (when(a.d.createdAt) || when(a.d.date)) || a.order - b.order; });
 }
 function noPhoto(sec, d) { return sec === 'photography' && (!d.url || /(^|\/)logo[12]\.png$/.test(d.url)); }
 function isLive(d) { return d.published !== false; }
+function shopPill(sec, x) {
+  if (sec === 'ones') return '<button class="pill ' + (x.d.sold ? 'hid' : 'file') + '" data-flag="sold" data-fid="' + esc(x.id) + '" title="Click to mark ' + (x.d.sold ? 'available' : 'sold') + '">' + (x.d.sold ? 'Sold' : 'Available') + '</button>';
+  if (sec === 'essentials' && x.d.soldOut) return '<button class="pill hid" data-flag="soldOut" data-fid="' + esc(x.id) + '" title="Click to put back in stock">Sold out</button>';
+  return '';
+}
 function smilePill(sec, x) {
   if (sec !== 'words' && sec !== 'photography') return '';
   var n = smiles[(sec === 'words' ? 'p_' : 's_') + (x.d.id || x.id)] || 0;
@@ -506,6 +555,7 @@ async function ensureCloud(sec) {
   var obj = { _keep: true };
   (Array.isArray(SITE[key]) ? SITE[key] : []).forEach(function (it, i) {
     var d = normItem(sec, it); d.createdAt = d.createdAt || new Date(Date.now() - (i + 1) * 60000).toISOString();
+    if (SECTIONS[sec].orderable && d.order == null) d.order = i;
     obj['file' + i] = d;
   });
   await api('PUT', '/content/' + key, obj);
@@ -561,6 +611,9 @@ function navHTML() {
     '<a href="#submissions" data-view="submissions">' + ic('inbox') + 'Submissions' + (newN ? '<span class="badge">' + newN + '</span>' : '') + '</a>' +
     '<div class="nav-l">Live on the site</div>';
   SEC_ORDER.forEach(function (s) { html += '<a href="#' + s + '" data-view="' + s + '">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '<span class="cnt">' + counts(s).live + '</span></a>'; });
+  html += '<div class="nav-l">Shop</div>';
+  SHOP_ORDER.forEach(function (s) { html += '<a href="#' + s + '" data-view="' + s + '">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '<span class="cnt">' + (s === 'ones' ? items(s).filter(function (x) { return isLive(x.d) && !x.d.sold; }).length : counts(s).live) + '</span></a>'; });
+  html += '<a href="#checkout" data-view="checkout">' + ic('card') + 'Creator &amp; checkout</a>';
   $('nav').innerHTML = html;
   document.querySelectorAll('.nav a[data-view]').forEach(function (a) { a.classList.toggle('on', a.dataset.view === view); a.onclick = function () { $('side').classList.remove('on'); }; });
   $('lock').className = 'lock ' + (locked() ? 'on' : 'off');
@@ -575,10 +628,11 @@ function render() {
   if (view === 'overview') m.innerHTML = vOverview();
   else if (view === 'submissions') m.innerHTML = vSubs();
   else if (view === 'settings') m.innerHTML = vSettings();
+  else if (view === 'checkout') m.innerHTML = vCheckout();
   else if (SECTIONS[view]) m.innerHTML = vSection(view);
   wire();
 }
-function route() { var h = location.hash.slice(1); view = (h === 'overview' || h === 'submissions' || h === 'settings' || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
+function route() { var h = location.hash.slice(1); view = (h === 'overview' || h === 'submissions' || h === 'settings' || h === 'checkout' || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 $('menu').onclick = function () { $('side').classList.toggle('on'); };
 
@@ -592,20 +646,24 @@ function vOverview() {
   var latest = subList('all').slice(0, 6);
   h += latest.length ? latest.map(subRow).join('') : '<div class="empty"><b>No submissions yet</b>When someone uses Submit Your Work, it lands here.</div>';
   h += '</div><div class="card"><div class="card-h"><h3>Quick add</h3></div><div style="padding:14px;display:grid;gap:8px">';
-  SEC_ORDER.forEach(function (s) { h += '<button class="btn" style="justify-content:flex-start" data-add="' + s + '">' + ic('plus') + (/^[aeiou]/.test(SECTIONS[s].one) ? 'Add an ' : 'Add a ') + SECTIONS[s].one + '</button>'; });
+  SEC_ORDER.concat(SHOP_ORDER).forEach(function (s) { h += '<button class="btn" style="justify-content:flex-start" data-add="' + s + '">' + ic('plus') + (s === 'ones' ? 'Add a one-of-one' : (/^[aeiou]/.test(SECTIONS[s].one) ? 'Add an ' : 'Add a ') + SECTIONS[s].one) + '</button>'; });
   h += '</div></div></div>';
   return h;
 }
 
 /* ── sections ── */
 function thumb(sec, d) {
+  if (SECTIONS[sec].shop) { var c = (d.images || [])[0]; return c ? '<div class="th" style="background-image:url(\'' + esc(IMG(c, 200)).replace(/'/g, '%27') + '\')"></div>' : '<div class="th fb"><img src="logo2.png" alt=""/></div>'; }
   var img = sec === 'photography' ? d.url : d.art;
   if (img && !/(^|\/)logo[12]\.png$/.test(img)) return '<div class="th" style="background-image:url(\'' + esc(IMG(img, 200)).replace(/'/g, '%27') + '\')">' + (d.url && sec !== 'photography' && sec !== 'words' ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
   if (sec === 'words') return '<div class="th fb"><img src="logo2.png" alt=""/>' + (d.audio ? '<button class="play" type="button" data-pv="' + esc(d.audio) + '">' + ic('play') + '</button>' : '') + '</div>';
   var dark = sec === 'podcasts' || (sec === 'photography' && /logo1/.test(img || ''));
   return '<div class="th ' + (dark ? 'fb dark' : 'fb') + '"><img src="' + (dark ? 'logo1.png' : 'logo2.png') + '" alt=""/>' + ((sec === 'music' || sec === 'podcasts') && d.url ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
 }
+function money(n) { return n === '' || n == null || isNaN(+n) ? '' : '$' + (+n % 1 ? (+n).toFixed(2) : +n); }
 function lines(sec, d) {
+  if (sec === 'essentials') return { t: d.name || 'Untitled', s: [money(d.price), d.spec].filter(Boolean).join(' · '), e: d.checkout ? '' : 'No Stripe link yet' };
+  if (sec === 'ones') return { t: d.name || 'Untitled', s: [money(d.price), d.size ? 'Size ' + d.size : '', d.condition].filter(Boolean).join(' · '), e: d.note || '' };
   if (sec === 'photography') return { t: d.city || 'Untitled', s: d.date || '', e: d.caption || '' };
   if (sec === 'music') return { t: (d.title || 'Untitled') + (d.favorite ? ' ♥' : ''), s: [d.artist, d.project].filter(Boolean).join(' · '), e: '' };
   if (sec === 'podcasts') return { t: d.title || 'Untitled', s: [d.artist, d.date].filter(Boolean).join(' · '), e: d.desc || '' };
@@ -623,9 +681,9 @@ function vSection(sec) {
     var L = lines(sec, x.d), live = isLive(x.d);
     h += '<div class="row' + (live ? '' : ' off') + '" data-id="' + esc(x.id) + '">' + thumb(sec, x.d) +
       '<div class="t" data-edit="' + esc(x.id) + '" style="cursor:pointer"><b>' + esc(L.t) + '</b><span>' + esc(L.s) + '</span>' + (L.e ? '<em>' + esc(L.e) + '</em>' : '') + '</div>' +
-      '<div class="pills">' + smilePill(sec, x) + (noPhoto(sec, x.d) ? '<span class="pill file" title="Only entries with a real photo show on the site">No photo · not shown</span>' : '') + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
+      '<div class="pills">' + shopPill(sec, x) + smilePill(sec, x) + (noPhoto(sec, x.d) ? '<span class="pill file" title="Only entries with a real photo show on the site">No photo · not shown</span>' : '') + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
         '<button class="pill ' + (live ? 'live' : 'hid') + '" data-toggle="' + esc(x.id) + '" title="' + (live ? 'Click to hide from the site' : 'Click to put back on the site') + '"><i></i>' + (live ? 'Live' : 'Hidden') + '</button></div>' +
-      '<div class="acts"><button class="icon-btn" data-edit="' + esc(x.id) + '" title="Edit">' + ic('edit') + '</button><button class="icon-btn bad" data-del="' + esc(x.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
+      '<div class="acts">' + (S.orderable && !q ? '<button class="icon-btn" data-move="' + esc(x.id) + '" data-dir="-1" title="Move up">' + ic('up') + '</button><button class="icon-btn" data-move="' + esc(x.id) + '" data-dir="1" title="Move down">' + ic('down') + '</button>' : '') + '<button class="icon-btn" data-edit=""' + esc(x.id) + '" title="Edit">' + ic('edit') + '</button><button class="icon-btn bad" data-del="' + esc(x.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
   });
   return h + '</div>';
 }
@@ -664,6 +722,14 @@ function field(f, v) {
   var id = 'f_' + f.k, val = v == null ? '' : v, h = '';
   var lab = '<span>' + esc(f.label) + (f.req ? '' : '') + '</span>';
   if (f.type === 'check') return '<label class="chk"><input type="checkbox" id="' + id + '"' + (val ? ' checked' : '') + '/>' + esc(f.label) + '</label>';
+  if (f.type === 'money') return '<label class="fld">' + lab + '<div class="money"><span>$</span><input class="inp" id="' + id + '" type="number" min="0" step="1" inputmode="decimal" value="' + esc(val) + '" placeholder="60"/></div></label>';
+  if (f.type === 'gallery') {
+    gal[f.k] = (Array.isArray(val) ? val : val ? [val] : []).slice();
+    return '<div class="fld">' + lab + '<div class="gal" id="g_' + f.k + '"></div><div class="up-row" style="margin-top:8px">' +
+      '<input class="inp" id="gl_' + f.k + '" placeholder="Paste an image link and press Enter"/>' +
+      (canUpload() ? '<label class="btn" title="Upload photos">' + ic('upload') + '<span class="ut">Upload</span><input type="file" accept="image/*,.heic,.heif" multiple data-gup="' + f.k + '"/></label>' : '') +
+      '</div><div class="hint">' + esc(f.hint || '') + '</div></div>';
+  }
   if (f.type === 'textarea') h = '<textarea class="inp' + (f.tall ? ' tall' : '') + '" id="' + id + '" placeholder="' + esc(f.ph || '') + '">' + esc(val) + '</textarea>';
   else if (f.type === 'select') h = '<select class="inp" id="' + id + '">' + f.options.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
   else if (f.type === 'image' || f.type === 'audio') {
@@ -678,7 +744,18 @@ function field(f, v) {
   return '<label class="fld">' + lab + h + '</label>';
 }
 function isoDay(v) { if (!v) return ''; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); var t = when(v); return t ? new Date(t).toISOString().slice(0, 10) : ''; }
-var dataHold = {};
+var dataHold = {}, gal = {};
+function paintGal(k) {
+  var box = $('g_' + k); if (!box) return;
+  var a = gal[k] || [];
+  box.innerHTML = a.length ? a.map(function (u, i) {
+    return '<div class="g-it' + (i === 0 ? ' cover' : '') + '" style="background-image:url(\'' + esc(IMG(u, 300)).replace(/'/g, '%27') + '\')">' + (i === 0 ? '<span class="g-cov">Cover</span>' : '') +
+      '<div class="g-acts">' + (i > 0 ? '<button type="button" data-gm="' + i + '" data-gd="-1" title="Move left">' + ic('left') + '</button>' : '') + (i < a.length - 1 ? '<button type="button" data-gm="' + i + '" data-gd="1" title="Move right">' + ic('right') + '</button>' : '') +
+      '<button type="button" data-gx="' + i + '" title="Remove">' + ic('x') + '</button></div></div>';
+  }).join('') : '<div class="g-empty">No photos yet</div>';
+  box.querySelectorAll('[data-gm]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.gm, j = i + (+b.dataset.gd); var t = a[i]; a[i] = a[j]; a[j] = t; paintGal(k); }; });
+  box.querySelectorAll('[data-gx]').forEach(function (b) { b.onclick = function () { a.splice(+b.dataset.gx, 1); paintGal(k); }; });
+}
 function paintPrev(k, kind) {
   var inp = $('f_' + k), box = $('pv_' + k); if (!box) return;
   var v = inp.value.trim() || dataHold[k] || '';
@@ -687,7 +764,7 @@ function paintPrev(k, kind) {
 }
 function openDrawer(sec, id, prefill, sub) {
   var S = SECTIONS[sec], x = id ? findItem(sec, id) : null, d = x ? x.d : (prefill || {});
-  dataHold = {};
+  dataHold = {}; gal = {};
   dr = { sec: sec, id: id, sub: sub || null };
   $('dr-title').textContent = (x ? 'Edit ' : sub ? 'Publish ' : 'New ') + S.one;
   var h = '<div class="toggle-live"><div><b>Live on the site</b><small>Turn off to keep it here without showing it.</small></div><label class="sw"><input type="checkbox" id="f__live"' + (isLive(d) ? ' checked' : '') + '/><span></span></label></div>';
@@ -718,6 +795,22 @@ function openDrawer(sec, id, prefill, sub) {
       inp.disabled = false; inp.value = ''; t.textContent = 'Upload';
     };
   });
+  S.fields.forEach(function (f) {
+    if (f.type !== 'gallery') return;
+    paintGal(f.k);
+    var li = $('gl_' + f.k);
+    li.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var v = li.value.trim(); if (/^https?:\/\//.test(v) || /\.(jpe?g|png|webp|gif)$/i.test(v)) { gal[f.k].push(v); li.value = ''; paintGal(f.k); } else toast('Paste a full image link'); } };
+    var up = $('dr-form').querySelector('input[data-gup="' + f.k + '"]');
+    if (up) up.onchange = async function () {
+      var files = Array.from(up.files), t = up.parentNode.querySelector('.ut'); if (!files.length) return;
+      up.disabled = true;
+      for (var i = 0; i < files.length; i++) {
+        t.textContent = (i + 1) + '/' + files.length + '…';
+        try { gal[f.k].push(await upload(files[i], 'shop')); paintGal(f.k); } catch (e) { toast(e.message); }
+      }
+      up.disabled = false; up.value = ''; t.textContent = 'Upload';
+    };
+  });
   $('veil').classList.add('on'); $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
   setTimeout(function () { var first = $('dr-form').querySelector('input.inp:not([type=checkbox]),textarea'); if (first && !x) first.focus(); }, 300);
 }
@@ -729,14 +822,19 @@ $('dr-save').onclick = async function () {
   if (!dr) return;
   var S = SECTIONS[dr.sec], key = S.key, data = {}, missing = null;
   S.fields.forEach(function (f) {
+    if (f.type === 'gallery') { var g = (gal[f.k] || []).slice(); if (f.req && !g.length && !missing) missing = f; data[f.k] = g; return; }
     var el = $('f_' + f.k); if (!el) return;
     var v = f.type === 'check' ? el.checked : el.value.trim();
+    if (f.type === 'money' && v !== '') v = Math.round(+v * 100) / 100;
     if ((f.type === 'image' || f.type === 'audio') && !v && dataHold[f.k]) v = dataHold[f.k];
     if (f.type === 'date' && v) v = v.slice(0, 10);
     if (f.req && !v && !missing) missing = f;
     if (v !== '' && v !== false) data[f.k] = v; else if (f.type === 'check') data[f.k] = false;
   });
-  if (missing) { toast(missing.label + ' is required'); var el = $('f_' + missing.k); el && el.focus(); return; }
+  if (missing) { toast(missing.type === 'gallery' ? 'Add at least one photo' : missing.label + ' is required'); var el = $('f_' + missing.k); el && el.focus(); return; }
+  if (S.orderable && !dr.id) data.order = items(dr.sec).reduce(function (m, x) { return Math.max(m, x.d.order != null ? x.d.order : x.order); }, -1) + 1;
+  var priceWarn = false;
+  if (S.shop && dr.id) { var old = findItem(dr.sec, dr.id); if (old && +old.d.price !== +data.price && data.checkout && old.d.checkout === data.checkout) priceWarn = true; }
   data.published = $('f__live').checked;
   var btn = $('dr-save'); btn.disabled = true; var lbl = btn.textContent; btn.textContent = 'Saving…';
   try {
@@ -754,7 +852,7 @@ $('dr-save').onclick = async function () {
     if (fromSub) { await api('PATCH', '/submissions/' + fromSub.id, { status: 'published', publishedTo: dr.sec + '/' + id, reviewedAt: now() }); Object.assign(subs[fromSub.id], { status: 'published', publishedTo: dr.sec + '/' + id }); }
     var wasNew = !dr.id;
     closeDrawer(); render();
-    toast(fromSub ? 'Published to ' + S.label : wasNew ? (data.published ? 'Added — it’s live' : 'Added as hidden') : 'Saved');
+    toast(priceWarn ? 'Saved. The price changed: make a new Stripe link at the new price and paste it in.' : fromSub ? 'Published to ' + S.label : wasNew ? (data.published ? 'Added — it’s live' : 'Added as hidden') : 'Saved', null, null, priceWarn ? 8000 : 0);
   } catch (e) { toast('Couldn’t save: ' + e.message); }
   btn.disabled = false; btn.textContent = lbl;
 };
@@ -825,6 +923,69 @@ async function delSub(id) {
   } catch (e) { toast('Couldn’t delete: ' + e.message); }
 }
 
+/* ── shop: order, flags, creator & checkout ── */
+async function moveItem(sec, id, dir) {
+  var list = items(sec), i = list.findIndex(function (x) { return x.id === id; }), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  var key = SECTIONS[sec].key;
+  try {
+    await ensureCloud(sec);
+    list = items(sec); var t = list[i]; list[i] = list[j]; list[j] = t;
+    var patch = {};
+    list.forEach(function (x, n) { patch[x.id + '/order'] = n; cloud[key][x.id].order = n; });
+    await api('PATCH', '/content/' + key, patch);
+    render();
+  } catch (e) { toast('Couldn\u2019t reorder: ' + e.message); }
+}
+async function flagItem(sec, id, flag) {
+  var x = findItem(sec, id); if (!x) return;
+  var key = SECTIONS[sec].key, next = !x.d[flag];
+  try {
+    await ensureCloud(sec);
+    var b = {}; b[flag] = next;
+    await api('PATCH', '/content/' + key + '/' + id, b);
+    cloud[key][id][flag] = next; render();
+    toast(flag === 'sold' ? (next ? 'Marked sold — the SOLD banner is up' : 'Marked available') : (next ? 'Marked sold out' : 'Back in stock'), 'Undo', function () { flagItem(sec, id, flag); });
+  } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
+}
+function shopSet() {
+  var st = cloud.shopSettings || {}, ck = (SITE.shop || {}).checkout || {};
+  return { base: st.creatorBase != null ? +st.creatorBase : 60, addon: st.creatorAddon != null ? +st.creatorAddon : 10,
+    live: st.checkoutLive != null ? !!st.checkoutLive : !!ck.live, links: Object.assign({}, ck.creator || {}, st.creatorLinks || {}) };
+}
+function vCheckout() {
+  var st = shopSet();
+  var h = head('Creator & checkout', 'Creator pricing and card checkout for the whole shop.');
+  h += '<div class="card set"><h3>Card checkout</h3><p>When this is on, every Order button with a Stripe link opens Stripe checkout. When it\u2019s off, orders go by DM or email. <b>Only turn it on after your Maryland sales tax registration is added in Stripe Tax.</b></p>' +
+    '<div class="toggle-live" style="max-width:520px"><div><b>Take card payments</b><small>' + (st.live ? 'On — buyers can pay by card.' : 'Off — orders by DM or email.') + '</small></div><label class="sw"><input type="checkbox" id="ck_live"' + (st.live ? ' checked' : '') + '/><span></span></label></div>' +
+    '<p class="hint" style="margin:-6px 0 0">Preview checkout any time by adding <code>?checkout=test</code> to the shop link.</p></div>';
+  h += '<div class="card set"><h3>Creator pricing</h3><p>The price with standard colors, and what each custom color adds (logo and wordmark are separate). Tag color is always free.</p>' +
+    '<div class="three" style="grid-template-columns:repeat(2,1fr)"><label class="fld"><span>Base price</span><div class="money"><span>$</span><input class="inp" id="ck_base" type="number" min="0" value="' + st.base + '"/></div></label>' +
+    '<label class="fld"><span>Each custom color</span><div class="money"><span>$</span><input class="inp" id="ck_addon" type="number" min="0" value="' + st.addon + '"/></div></label></div>' +
+    '<h3 style="margin-top:10px">Creator payment links</h3><p>Stripe charges what\u2019s on the link, so each possible total needs its own link at that exact price.</p><div id="ck_links"></div>' +
+    '<button class="btn primary" id="ck_save" style="margin-top:8px">Save creator &amp; checkout</button></div>';
+  h += '<div class="card set"><h3>Essentials and one-of-ones</h3><p>Their prices and Stripe links are set on each item. Change a price, then make a new Stripe link at that price and paste it on the item.</p><a class="btn" href="#essentials">Open Essentials</a> <a class="btn" href="#ones">Open One-of-Ones</a></div>';
+  return h;
+}
+function paintCkLinks() {
+  var box = $('ck_links'); if (!box) return;
+  var base = +$('ck_base').value || 0, add = +$('ck_addon').value || 0, st = shopSet();
+  var keep = {}; box.querySelectorAll('input[data-amt]').forEach(function (i) { keep[i.dataset.amt] = i.value; });
+  var totals = [[base, 'Standard colors'], [base + add, '1 custom color'], [base + 2 * add, '2 custom colors']];
+  box.innerHTML = totals.map(function (t) {
+    var v = keep[t[0]] != null ? keep[t[0]] : (st.links[t[0]] || '');
+    return '<label class="fld"><span>$' + t[0] + ' — ' + t[1] + '</span><input class="inp" data-amt="' + t[0] + '" value="' + esc(v) + '" placeholder="https://buy.stripe.com/…"/></label>';
+  }).join('');
+}
+async function saveCheckout() {
+  var st = shopSet(), links = {};
+  document.querySelectorAll('#ck_links input[data-amt]').forEach(function (i) { if (i.value.trim()) links[i.dataset.amt] = i.value.trim(); });
+  var live = $('ck_live').checked;
+  if (live && !st.live && !(await confirmBox('Turn on card payments?', 'Buyers will be charged through Stripe. Make sure your Maryland sales tax registration is added in Stripe Tax first.', 'Turn on'))) { $('ck_live').checked = false; return; }
+  var d = { creatorBase: +$('ck_base').value || 0, creatorAddon: +$('ck_addon').value || 0, checkoutLive: live, creatorLinks: links, updatedAt: now() };
+  try { await api('PUT', '/content/shopSettings', d); cloud.shopSettings = d; render(); toast('Saved'); } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
+}
+
 /* ── settings ── */
 function vSettings() {
   var p = pub || {};
@@ -846,7 +1007,12 @@ function vSettings() {
 function wire() {
   var m = $('main');
   m.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { location.hash = el.dataset.go; }; });
-  m.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { if (view !== el.dataset.add && SECTIONS[el.dataset.add]) location.hash = el.dataset.add; openDrawer(el.dataset.add, null, el.dataset.add === 'words' ? { author: '', type: 'Poetry', date: monthYear() } : el.dataset.add === 'photography' ? { date: monthYear() } : { date: now().slice(0, 10) }); }; });
+  m.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { if (view !== el.dataset.add && SECTIONS[el.dataset.add]) location.hash = el.dataset.add; var a = el.dataset.add; openDrawer(a, null, a === 'words' ? { author: '', type: 'Poetry', date: monthYear() } : a === 'photography' ? { date: monthYear() } : a === 'essentials' ? { price: shopSet().base, details: 'Smiley front · Wordmark on hood · Kraft hang tag' } : a === 'ones' ? { size: 'XL' } : { date: now().slice(0, 10) }); }; });
+  m.querySelectorAll('[data-move]').forEach(function (el) { el.onclick = function () { moveItem(view, el.dataset.move, +el.dataset.dir); }; });
+  m.querySelectorAll('[data-flag]').forEach(function (el) { el.onclick = function () { flagItem(view, el.dataset.fid, el.dataset.flag); }; });
+  var cs = $('ck_save'); if (cs) cs.onclick = saveCheckout;
+  ['ck_base', 'ck_addon'].forEach(function (id) { var e = $(id); if (e) e.oninput = paintCkLinks; });
+  if (view === 'checkout') paintCkLinks();
   m.querySelectorAll('[data-edit]').forEach(function (el) { el.onclick = function () { openDrawer(view, el.dataset.edit); }; });
   m.querySelectorAll('[data-toggle]').forEach(function (el) { el.onclick = function () { toggleLive(view, el.dataset.toggle); }; });
   m.querySelectorAll('[data-del]').forEach(function (el) { el.onclick = function () { delItem(view, el.dataset.del); }; });

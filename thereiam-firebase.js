@@ -32,7 +32,7 @@ window.THEREIAM_IMG = function (url, width) {
   return m[1] + 'f_auto,q_auto,c_limit,w_' + (width || 1600) + '/' + rest;
 };
 
-const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos'];
+const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos', 'shopEssentials', 'shopOneOfOnes', 'shopSettings'];
 
 window.THEREIAM_CLOUD = {
 
