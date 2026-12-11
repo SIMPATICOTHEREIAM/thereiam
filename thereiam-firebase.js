@@ -12,7 +12,7 @@
 
 window.THEREIAM_CONFIG = {
   db:         'https://thereiam-d3127-default-rtdb.firebaseio.com',
-  apiKey:     '',                          // ← paste Web API Key here
+  apiKey:     'AIzaSyBzxh0vBovaPRpW7umikJC_-QPot23eEMY',   // Firebase Web API Key (public by design)
   adminEmail: 'martrell@thereiam.info',
   cloudinary: { cloud: 'dldobufsx', preset: '' }   // ← paste unsigned preset name here
 };
