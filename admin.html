@@ -102,7 +102,7 @@ main{min-width:0;padding:30px 40px 80px}
 .note b{color:var(--ink);font-weight:600}
 
 /* ── overview ── */
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:26px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:26px}
 .stat{padding:18px 18px 16px;cursor:pointer;transition:border-color .15s,transform .15s}
 .stat:hover{border-color:var(--rule2);transform:translateY(-1px)}
 .stat .k{font-size:12.5px;color:var(--mid);font-weight:500;display:flex;align-items:center;gap:8px}
@@ -333,7 +333,7 @@ SITE.shopEssentials = (SITE.shop || {}).essentials || [];
 SITE.shopOneOfOnes = (SITE.shop || {}).oneOfOnes || [];
 var AUTH_KEY = 'ips_admin_auth', PW_OK = 'ips_admin_ok';
 var auth = null;
-var cloud = {}, subs = {}, pub = null, smiles = {};
+var cloud = {}, subs = {}, pub = null, smiles = {}, members = {}, membersErr = '', listFilter = 'to-mail';
 var view = 'overview', subFilter = 'new', subSel = null, q = '';
 var $ = function (id) { return document.getElementById(id); };
 var IMG = function (u, w) { return window.THEREIAM_IMG ? THEREIAM_IMG(u, w) : u; };
@@ -368,7 +368,10 @@ var IC = {
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
   up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
-  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>'
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>'
 };
 function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg>'; }
 
@@ -609,6 +612,7 @@ function navHTML() {
   var newN = subList('new').length;
   var html = '<a href="#overview" data-view="overview">' + ic('home') + 'Overview</a>' +
     '<a href="#submissions" data-view="submissions">' + ic('inbox') + 'Submissions' + (newN ? '<span class="badge">' + newN + '</span>' : '') + '</a>' +
+    '<a href="#list" data-view="list">' + ic('mail') + 'Mailing list' + (memberList('to-mail').length ? '<span class="badge">' + memberList('to-mail').length + '</span>' : '<span class="cnt">' + memberList('all').length + '</span>') + '</a>' +
     '<div class="nav-l">Live on the site</div>';
   SEC_ORDER.forEach(function (s) { html += '<a href="#' + s + '" data-view="' + s + '">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '<span class="cnt">' + counts(s).live + '</span></a>'; });
   html += '<div class="nav-l">Shop</div>';
@@ -629,10 +633,11 @@ function render() {
   else if (view === 'submissions') m.innerHTML = vSubs();
   else if (view === 'settings') m.innerHTML = vSettings();
   else if (view === 'checkout') m.innerHTML = vCheckout();
+  else if (view === 'list') m.innerHTML = vList();
   else if (SECTIONS[view]) m.innerHTML = vSection(view);
   wire();
 }
-function route() { var h = location.hash.slice(1); view = (h === 'overview' || h === 'submissions' || h === 'settings' || h === 'checkout' || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
+function route() { var h = location.hash.slice(1); view = (h === 'overview' || h === 'submissions' || h === 'settings' || h === 'checkout' || h === 'list' || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 $('menu').onclick = function () { $('side').classList.toggle('on'); };
 
@@ -641,6 +646,8 @@ function vOverview() {
   var newS = subList('new');
   var h = head('Overview', 'Everything that’s live on In Plain Sight, and what’s waiting on you.');
   h += '<div class="stats"><div class="card stat' + (newS.length ? ' hot' : '') + '" data-go="submissions"><div class="k">' + ic('inbox') + 'New submissions</div><div class="v">' + newS.length + '</div><div class="s">' + subList('all').length + ' total received</div></div>';
+  var ml = memberList('all'), tm = memberList('to-mail').length;
+  h += '<div class="card stat" data-go="list"><div class="k">' + ic('mail') + 'Mailing list</div><div class="v">' + ml.length + '</div><div class="s">' + (tm ? tm + ' pack' + (tm === 1 ? '' : 's') + ' to mail' : 'all packs mailed') + '</div></div>';
   SEC_ORDER.forEach(function (s) { var c = counts(s); h += '<div class="card stat" data-go="' + s + '"><div class="k">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '</div><div class="v">' + c.live + '</div><div class="s">live' + (c.hid ? ' · ' + c.hid + ' hidden' : '') + '</div></div>'; });
   h += '</div><div class="grid2"><div class="card"><div class="card-h"><h3>Latest submissions</h3><a class="btn sm ghost" href="#submissions">Open inbox</a></div>';
   var latest = subList('all').slice(0, 6);
@@ -923,6 +930,70 @@ async function delSub(id) {
   } catch (e) { toast('Couldn’t delete: ' + e.message); }
 }
 
+/* ── mailing list ── */
+function memberList(f) {
+  return Object.keys(members || {}).filter(function (k) { return members[k] && typeof members[k] === 'object'; })
+    .map(function (k) { var m = members[k]; m.id = k; m.status = m.status || 'to-mail'; return m; })
+    .filter(function (m) { return f === 'all' || (f === 'wants' ? m.wantsSubscription : m.status === f); })
+    .sort(function (a, b) { return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0); });
+}
+function addr(m) { return [m.address1, m.address2, [m.city, m.state].filter(Boolean).join(', ') + (m.zip ? ' ' + m.zip : '')].filter(function (x) { return x && x.trim(); }).join(' · '); }
+function vList() {
+  var n = { 'to-mail': memberList('to-mail').length, mailed: memberList('mailed').length, wants: memberList('wants').length, all: memberList('all').length };
+  var list = memberList(listFilter);
+  if (q) list = list.filter(function (m) { return JSON.stringify(m).toLowerCase().indexOf(q.toLowerCase()) > -1; });
+  var h = head('Mailing list', n.all + ' member' + (n.all === 1 ? '' : 's') + ' · ' + n['to-mail'] + ' sticker pack' + (n['to-mail'] === 1 ? '' : 's') + ' to mail · ' + n.wants + ' want the $5 care package',
+    '<label class="search">' + ic('search') + '<input class="inp" id="q" placeholder="Search names, emails, cities" value="' + esc(q) + '"/></label>');
+  if (membersErr) h += '<div class="note">' + ic('warn') + '<div>' + membersErr + '</div></div>';
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div class="seg">' +
+    [['to-mail', 'To mail'], ['mailed', 'Mailed'], ['wants', 'Wants $5'], ['all', 'All']].map(function (f) { return '<button data-lf="' + f[0] + '" class="' + (f[0] === listFilter ? 'on' : '') + '">' + f[1] + '<span class="n">' + n[f[0]] + '</span></button>'; }).join('') +
+    '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ex-ship" title="Addresses of everyone still waiting for a pack, ready to import into Pirate Ship">' + ic('download') + 'Labels CSV (Pirate Ship)</button><button class="btn" id="ex-mail" title="Names and emails, ready to import into an email tool">' + ic('download') + 'Emails CSV</button></div></div>';
+  h += '<div class="card list">';
+  if (!list.length) h += '<div class="empty"><b>' + (q ? 'No matches' : listFilter === 'to-mail' ? 'No packs waiting' : 'Nobody here yet') + '</b>' + (listFilter === 'to-mail' && !q ? 'New sign-ups from the homepage popup show up here.' : '') + '</div>';
+  list.forEach(function (m) {
+    var mailed = m.status === 'mailed';
+    h += '<div class="row" style="grid-template-columns:44px minmax(0,1fr) auto auto"><div class="th fb" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font:600 15px var(--serif);color:var(--ink)">' + esc((m.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
+      '<div class="t"><b>' + esc(m.name || 'No name') + '</b><span><a href="mailto:' + esc(m.email) + '" style="color:inherit">' + esc(m.email) + '</a> · joined ' + esc(ago(m.createdAt)) + '</span><em>' + esc(addr(m)) + '</em></div>' +
+      '<div class="pills">' + (m.wantsSubscription ? '<span class="pill cat" title="Wants to hear when the $5 monthly care package opens">Wants $5</span>' : '') +
+        '<button class="pill ' + (mailed ? 'pub' : 'new') + '" data-mailed="' + esc(m.id) + '" title="Click to mark ' + (mailed ? 'not mailed' : 'mailed') + '">' + (mailed ? '<i></i>Mailed' : 'To mail') + '</button></div>' +
+      '<div class="acts"><button class="icon-btn" data-copy="' + esc([m.name, m.address1, m.address2, (m.city || '') + ', ' + (m.state || '') + ' ' + (m.zip || '')].filter(Boolean).join('\n')) + '" title="Copy mailing address">' + ic('copy') + '</button><button class="icon-btn bad" data-memx="' + esc(m.id) + '" title="Remove from list">' + ic('trash') + '</button></div></div>';
+  });
+  return h + '</div><p class="hint" style="margin-top:12px">Pirate Ship: Ship → Import Spreadsheet → upload the labels CSV. After you buy the labels, mark them mailed here.</p>';
+}
+async function setMailed(ids, mailed) {
+  try {
+    var patch = {};
+    ids.forEach(function (id) { patch[id + '/status'] = mailed ? 'mailed' : 'to-mail'; patch[id + '/mailedAt'] = mailed ? now() : null; });
+    await api('PATCH', '/subscribers', patch);
+    ids.forEach(function (id) { members[id].status = mailed ? 'mailed' : 'to-mail'; members[id].mailedAt = mailed ? now() : null; });
+    render();
+    toast(ids.length > 1 ? ids.length + ' marked ' + (mailed ? 'mailed' : 'to mail') : (mailed ? 'Marked mailed' : 'Moved back to To mail'), 'Undo', function () { setMailed(ids, !mailed); });
+  } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
+}
+async function delMember(id) {
+  var m = members[id];
+  if (!(await confirmBox('Remove ' + (m.name || m.email) + '?', 'They come off the mailing list. You can undo for a few seconds.', 'Remove'))) return;
+  try {
+    var copy = Object.assign({}, m); delete copy.id;
+    await api('DELETE', '/subscribers/' + id); delete members[id]; render();
+    toast('Removed', 'Undo', async function () { await api('PUT', '/subscribers/' + id, copy); members[id] = copy; render(); });
+  } catch (e) { toast('Couldn\u2019t remove: ' + e.message); }
+}
+function csv(rows) { return rows.map(function (r) { return r.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'); }
+function download(name, text) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportShip() {
+  var list = memberList('to-mail'); if (!list.length) { toast('No packs waiting to be mailed'); return; }
+  download('thereiam-sticker-labels-' + now().slice(0, 10) + '.csv', csv([['Name', 'Company', 'Address', 'Address Line 2', 'City', 'State', 'Zipcode', 'Country', 'Email']].concat(list.map(function (m) { return [m.name, '', m.address1, m.address2, m.city, m.state, m.zip, 'US', m.email]; }))));
+  toast(list.length + ' address' + (list.length === 1 ? '' : 'es') + ' exported', 'Mark them mailed', function () { setMailed(list.map(function (m) { return m.id; }), true); }, 12000);
+}
+function exportMail() {
+  var list = memberList('all'); if (!list.length) { toast('The list is empty'); return; }
+  download('in-plain-sight-list-' + now().slice(0, 10) + '.csv', csv([['Name', 'Email', 'Joined', 'Wants $5 care package', 'City', 'State']].concat(list.map(function (m) { return [m.name, m.email, (m.createdAt || '').slice(0, 10), m.wantsSubscription ? 'yes' : 'no', m.city, m.state]; }))));
+}
+
 /* ── shop: order, flags, creator & checkout ── */
 async function moveItem(sec, id, dir) {
   var list = items(sec), i = list.findIndex(function (x) { return x.id === id; }), j = i + dir;
@@ -1011,6 +1082,11 @@ function wire() {
   m.querySelectorAll('[data-move]').forEach(function (el) { el.onclick = function () { moveItem(view, el.dataset.move, +el.dataset.dir); }; });
   m.querySelectorAll('[data-flag]').forEach(function (el) { el.onclick = function () { flagItem(view, el.dataset.fid, el.dataset.flag); }; });
   var cs = $('ck_save'); if (cs) cs.onclick = saveCheckout;
+  m.querySelectorAll('[data-lf]').forEach(function (el) { el.onclick = function () { listFilter = el.dataset.lf; render(); }; });
+  m.querySelectorAll('[data-mailed]').forEach(function (el) { el.onclick = function () { var id = el.dataset.mailed; setMailed([id], members[id].status !== 'mailed'); }; });
+  m.querySelectorAll('[data-memx]').forEach(function (el) { el.onclick = function () { delMember(el.dataset.memx); }; });
+  var es = $('ex-ship'); if (es) es.onclick = exportShip;
+  var em = $('ex-mail'); if (em) em.onclick = exportMail;
   ['ck_base', 'ck_addon'].forEach(function (id) { var e = $(id); if (e) e.oninput = paintCkLinks; });
   if (view === 'checkout') paintCkLinks();
   m.querySelectorAll('[data-edit]').forEach(function (el) { el.onclick = function () { openDrawer(view, el.dataset.edit); }; });
@@ -1030,7 +1106,7 @@ function wire() {
   m.querySelectorAll('[data-unarchive]').forEach(function (el) { el.onclick = function () { setSubStatus(el.dataset.unarchive, 'new'); }; });
   m.querySelectorAll('[data-subdel]').forEach(function (el) { el.onclick = function () { delSub(el.dataset.subdel); }; });
   m.querySelectorAll('[data-lb]').forEach(function (el) { el.onclick = function () { lightbox(el.dataset.lb); }; });
-  m.querySelectorAll('[data-copy]').forEach(function (el) { el.onclick = function () { navigator.clipboard && navigator.clipboard.writeText(el.dataset.copy); toast('Email copied'); }; });
+  m.querySelectorAll('[data-copy]').forEach(function (el) { el.onclick = function () { navigator.clipboard && navigator.clipboard.writeText(el.dataset.copy); toast(el.dataset.copy.indexOf('\n') > -1 ? 'Address copied' : 'Email copied'); }; });
   var qi = $('q'); if (qi) { qi.oninput = function () { q = qi.value; var pos = qi.selectionStart; render(); var n = $('q'); n.focus(); n.setSelectionRange(pos, pos); }; }
   var sp = $('s_save_pub'); if (sp) sp.onclick = async function () {
     var d = { vol: $('s_vol').value.trim(), month: $('s_month').value.trim(), year: $('s_year').value.trim() };
@@ -1058,9 +1134,10 @@ async function load() {
     api('GET', '/content').catch(function () { return null; }),
     api('GET', '/submissions').catch(function (e) { subsErr = e.status === 401 || /denied/i.test(e.message) ? 'Submissions are locked. Sign in with your admin account to read them.' : 'Couldn’t load submissions (' + esc(e.message) + ').'; return {}; }),
     api('GET', '/settings/publication').catch(function () { return null; }),
-    api('GET', '/smiles').catch(function () { return null; })
+    api('GET', '/smiles').catch(function () { return null; }),
+    api('GET', '/subscribers').catch(function (e) { membersErr = e.status === 401 || /denied/i.test(e.message) ? 'The mailing list is locked. Publish the updated database rules (firebase-rules.json), then reload.' : 'Couldn\u2019t load the mailing list (' + esc(e.message) + ').'; return {}; })
   ]);
-  cloud = res[0] || {}; subs = res[1] || {}; pub = res[2]; smiles = res[3] || {};
+  cloud = res[0] || {}; subs = res[1] || {}; pub = res[2]; smiles = res[3] || {}; members = res[4] || {};
   // old-format submissions used "timestamp"; keep them readable
 }
 async function start() {

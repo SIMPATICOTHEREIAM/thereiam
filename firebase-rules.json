@@ -21,6 +21,13 @@
         ".write": true,
         ".validate": "newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
       }
+    },
+    "subscribers": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      "$id": {
+        ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
+        ".validate": "newData.hasChildren(['name', 'email', 'createdAt'])"
+      }
     }
   }
 }
