@@ -118,7 +118,7 @@
   modal.innerHTML = `
     <div class="sm-box" role="dialog" aria-modal="true" aria-labelledby="sm-h1">
       <div class="sm-top">
-        <div class="sm-top-l"><img src="logo2.png" alt=""/>In Plain Sight · Open Call</div>
+        <div class="sm-top-l"><img src="logo2.png" alt=""/>In Plain Sight</div>
         <button class="sm-close" onclick="trCloseSubmit()" aria-label="Close">&#10005;&#xFE0E;</button>
       </div>
       <div class="sm-inner">
@@ -126,7 +126,6 @@
       <!-- STEP 1: who -->
       <div id="sm-step-1">
         <div class="sm-steps"><div class="sm-step-dot active"></div><div class="sm-step-dot"></div><div class="sm-step-dot"></div></div>
-        <div class="sm-title">01 / 03 &nbsp;·&nbsp; You</div>
         <h2 class="sm-heading" id="sm-h1">Join the archive.</h2>
         <p class="sm-lede">In Plain Sight is built by the people in it. Tell us who you are, show us your work, and we’ll review every piece by hand.</p>
 
@@ -151,7 +150,6 @@
       <!-- STEP 2: the work -->
       <div id="sm-step-2" style="display:none;">
         <div class="sm-steps"><div class="sm-step-dot done"></div><div class="sm-step-dot active"></div><div class="sm-step-dot"></div></div>
-        <div class="sm-title">02 / 03 &nbsp;·&nbsp; The work</div>
         <h2 class="sm-heading">What are you bringing?</h2>
         <p class="sm-lede">Pick the closest fit. We’ll place it where it belongs.</p>
 
@@ -204,7 +202,6 @@
       <!-- STEP 3: files / link -->
       <div id="sm-step-3" style="display:none;">
         <div class="sm-steps"><div class="sm-step-dot done"></div><div class="sm-step-dot done"></div><div class="sm-step-dot active"></div></div>
-        <div class="sm-title">03 / 03 &nbsp;·&nbsp; Files</div>
         <h2 class="sm-heading" id="sm-h3">Add your files.</h2>
         <p class="sm-lede" id="sm-lede3">Last step. Attach the work, or link to where it lives.</p>
 
