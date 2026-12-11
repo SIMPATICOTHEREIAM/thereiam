@@ -321,6 +321,7 @@ var auth = null;
 var cloud = {}, subs = {}, pub = null, smiles = {};
 var view = 'overview', subFilter = 'new', subSel = null, q = '';
 var $ = function (id) { return document.getElementById(id); };
+var IMG = function (u, w) { return window.THEREIAM_IMG ? THEREIAM_IMG(u, w) : u; };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
 /* ── icons ── */
@@ -599,7 +600,7 @@ function vOverview() {
 /* ── sections ── */
 function thumb(sec, d) {
   var img = sec === 'photography' ? d.url : d.art;
-  if (img && !/(^|\/)logo[12]\.png$/.test(img)) return '<div class="th" style="background-image:url(\'' + esc(img).replace(/'/g, '%27') + '\')">' + (d.url && sec !== 'photography' && sec !== 'words' ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
+  if (img && !/(^|\/)logo[12]\.png$/.test(img)) return '<div class="th" style="background-image:url(\'' + esc(IMG(img, 200)).replace(/'/g, '%27') + '\')">' + (d.url && sec !== 'photography' && sec !== 'words' ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
   if (sec === 'words') return '<div class="th fb"><img src="logo2.png" alt=""/>' + (d.audio ? '<button class="play" type="button" data-pv="' + esc(d.audio) + '">' + ic('play') + '</button>' : '') + '</div>';
   var dark = sec === 'podcasts' || (sec === 'photography' && /logo1/.test(img || ''));
   return '<div class="th ' + (dark ? 'fb dark' : 'fb') + '"><img src="' + (dark ? 'logo1.png' : 'logo2.png') + '" alt=""/>' + ((sec === 'music' || sec === 'podcasts') && d.url ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
@@ -682,7 +683,7 @@ function paintPrev(k, kind) {
   var inp = $('f_' + k), box = $('pv_' + k); if (!box) return;
   var v = inp.value.trim() || dataHold[k] || '';
   box.hidden = !v;
-  box.innerHTML = !v ? '' : kind === 'image' ? '<img src="' + esc(v) + '" alt=""/>' : '<audio controls preload="none" src="' + esc(v) + '"></audio>';
+  box.innerHTML = !v ? '' : kind === 'image' ? '<img src="' + esc(IMG(v, 1000)) + '" alt=""/>' : '<audio controls preload="none" src="' + esc(v) + '"></audio>';
 }
 function openDrawer(sec, id, prefill, sub) {
   var S = SECTIONS[sec], x = id ? findItem(sec, id) : null, d = x ? x.d : (prefill || {});
@@ -794,7 +795,7 @@ function subDetail(s) {
     '<button class="icon-btn bad" data-subdel="' + esc(s.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
   if (s.text) h += '<div class="d-sec"><h4>The piece</h4><div class="d-text">' + esc(s.text) + '</div></div>';
   var imgs = files.filter(isImg), auds = files.filter(isAud), other = files.filter(function (f) { return !isImg(f) && !isAud(f); });
-  if (imgs.length) h += '<div class="d-sec"><h4>Photos</h4><div class="files">' + imgs.map(function (f) { var src = f.url || f.data; return src ? '<div class="ph" data-lb="' + esc(src) + '" style="background-image:url(\'' + esc(src).replace(/'/g, '%27') + '\')"></div>' : '<div class="file-row"><span class="fn">' + esc(f.name) + ' (not uploaded)</span></div>'; }).join('') + '</div></div>';
+  if (imgs.length) h += '<div class="d-sec"><h4>Photos</h4><div class="files">' + imgs.map(function (f) { var src = f.url ? IMG(f.url, 1400) : f.data; return src ? '<div class="ph" data-lb="' + esc(src) + '" style="background-image:url(\'' + esc(src).replace(/'/g, '%27') + '\')"></div>' : '<div class="file-row"><span class="fn">' + esc(f.name) + ' (not uploaded)</span></div>'; }).join('') + '</div></div>';
   if (auds.length || other.length) h += '<div class="d-sec"><h4>Files</h4>' + auds.concat(other).map(function (f) { return '<div class="file-row">' + (f.url && isAud(f) ? '<audio controls preload="none" src="' + esc(f.url) + '"></audio>' : '<span class="fn">' + esc(f.name || 'file') + (f.url ? '' : ' — not uploaded') + '</span>') + (f.url ? '<a class="btn sm" href="' + esc(f.url) + '" target="_blank" rel="noopener">Open</a>' : '') + '</div>'; }).join('') + '</div>';
   if (s.link) h += '<div class="d-sec"><h4>Link</h4><div class="linkbox">' + ic('link') + '<a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(s.link) + '</a></div></div>';
   if (s.note) h += '<div class="d-sec"><h4>Note from ' + esc((s.name || 'them').split(' ')[0]) + '</h4><div class="d-note">' + esc(s.note) + '</div></div>';

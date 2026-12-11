@@ -19,6 +19,19 @@ window.THEREIAM_CONFIG = {
 
 const THEREIAM_DB = window.THEREIAM_CONFIG.db;
 
+// Image delivery: Cloudinary converts any upload (iPhone HEIC, TIFF, huge JPGs) into a
+// web-friendly format sized for the screen. Non-Cloudinary links pass through untouched.
+window.THEREIAM_IMG = function (url, width) {
+  if (!url || typeof url !== 'string') return url;
+  var m = url.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/);
+  if (!m) return url;
+  var rest = m[2];
+  if (!/^(v\d+\/|[^/]*\/)?/.test(rest)) return url;
+  if (/^[a-z]_[^/]*\//.test(rest)) return url;           // already has a transformation
+  rest = rest.replace(/\.(heic|heif|tiff?|bmp)$/i, '.jpg');
+  return m[1] + 'f_auto,q_auto,c_limit,w_' + (width || 1600) + '/' + rest;
+};
+
 const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos'];
 
 window.THEREIAM_CLOUD = {

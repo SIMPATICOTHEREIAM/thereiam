@@ -15,6 +15,7 @@
   var data = { photos: [], words: [] };
 
   function $(id) { return document.getElementById(id); }
+  function img(u, w) { return window.THEREIAM_IMG ? THEREIAM_IMG(u, w) : u; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function C() { return typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}; }
   function toArr(x) {
@@ -45,7 +46,7 @@
   function isLogo(u) { return !u || /(^|\/)logo[12]\.png$/i.test(u); }
   function wall(p, i, big) {
     var w = 'wall-' + (i % 3 + 1);
-    if (!isLogo(p.url)) return '<div class="sighting-photo has-photo"><img src="' + esc(p.url) + '" alt="' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="lazy"/></div>';
+    if (!isLogo(p.url)) return '<div class="sighting-photo has-photo"><img src="' + esc(img(p.url, big ? 2000 : 900)) + '" alt=""' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="lazy"/></div>';
     var inner = /logo1/i.test(p.url) ? '<img class="wordmark" src="' + WORDMARK + '" alt=""/>'
       : i % 2 ? '<img class="smiley-tag" src="' + SMILEY + '" alt=""/><img class="wordmark" src="' + WORDMARK + '" alt=""/>'
       : '<img class="smiley-large" src="' + SMILEY + '" alt=""/>';
@@ -197,7 +198,7 @@
   function openLightbox(i) { lbList = state.tab === 'all' ? data.photos.slice(0, LIMIT.photography) : data.photos; lbI = i; paintLb(); openOv($('lightbox')); }
   function paintLb() {
     var p = lbList[lbI]; if (!p) return;
-    $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(p.url) + '" alt="' + esc(p.caption) + '"/>';
+    $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(img(p.url, 2000)) + '" alt="' + esc(p.caption) + '"/>';
     $('lb-cap').innerHTML = esc(p.city) + (p.date ? ' · ' + esc(p.date) : '') + (p.caption ? '<em>' + esc(p.caption) + '</em>' : '') + '<span style="opacity:.5"> ' + (lbI + 1) + ' / ' + lbList.length + '</span>';
     $('lb-prev').style.visibility = $('lb-next').style.visibility = lbList.length > 1 ? '' : 'hidden';
   }

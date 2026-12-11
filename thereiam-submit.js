@@ -312,7 +312,7 @@ function trCatChanged() {
   document.getElementById('sm-text-row').style.display = words ? '' : 'none';
   document.getElementById('sm-city-row').style.display = photo ? '' : 'none';
   var f = document.getElementById('sm-files');
-  f.accept = photo ? 'image/*' : audio ? 'audio/*,video/*' : words ? 'audio/*,.pdf,.txt,.doc,.docx' : 'image/*,audio/*,video/*,.pdf,.txt,.doc,.docx';
+  f.accept = photo ? 'image/*,.heic,.heif' : audio ? 'audio/*,video/*' : words ? 'audio/*,.pdf,.txt,.doc,.docx' : 'image/*,audio/*,video/*,.pdf,.txt,.doc,.docx';
   document.getElementById('sm-h3').textContent = photo ? 'Add your photos.' : audio ? 'Add your audio.' : 'Anything to attach?';
   document.getElementById('sm-lede3').textContent = photo ? 'Up to six photos. Full quality is fine; we\u2019ll size them for the web.' : audio ? 'Upload the file, or link to where it lives.' : 'Optional: a recording of you reading it, or the piece as a document.';
   document.getElementById('sm-upload-label').innerHTML = photo ? 'Click or drag photos here<small>JPG · PNG · HEIC</small>' : audio ? (trCanUpload() ? 'Click or drag your audio here<small>MP3 · WAV · M4A · up to 100 MB</small>' : 'Audio uploads open soon<small>Paste a link below</small>') : 'Click or drag a file here<small>Audio · PDF · DOC</small>';
@@ -405,10 +405,12 @@ async function trSubmit() {
     for (var i = 0; i < files.length; i++) {
       var f = files[i], rec = { name: f.name, type: f.type || '', size: f.size };
       var step = function (p) { fill.style.width = Math.round(((i + p) / n) * 92 + 4) + '%'; };
-      if (f.type.startsWith('image/')) {
-        var data = await trShrink(f, 1800, 0.84);
-        if (trCanUpload()) rec.url = await trUpload(data, step);
-        else rec.data = await trShrink(f, 1400, 0.8);
+      if (f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name)) {
+        var data = null;
+        try { data = await trShrink(f, 1800, 0.84); } catch (x) { data = null; }   // HEIC can't be read in most browsers
+        if (trCanUpload()) rec.url = await trUpload(data || f, step);          // Cloudinary converts HEIC itself
+        else if (data) rec.data = await trShrink(f, 1400, 0.8);
+        else throw new Error('format');
       } else if (trCanUpload()) {
         rec.url = await trUpload(f, step);
       } else continue;
@@ -437,7 +439,7 @@ async function trSubmit() {
     document.getElementById('sm-success').style.display = 'block';
     document.querySelector('#submit-modal .sm-box').scrollTop = 0;
   } catch (e) {
-    err.textContent = 'That didn’t go through. Check your connection and try again.';
+    err.textContent = e && e.message === 'format' ? 'That photo format isn’t supported here. Try a JPG or PNG.' : 'That didn’t go through. Check your connection and try again.';
   } finally {
     btn.disabled = false; btn.textContent = 'Submit for review';
     setTimeout(function () { bar.style.display = 'none'; fill.style.width = '0'; }, 600);

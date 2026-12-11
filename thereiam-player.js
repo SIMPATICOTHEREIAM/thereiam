@@ -85,7 +85,7 @@ var trCurrentFilter = 'all';
 
   /* ── artwork ───────────────────────────────────────── */
   function artHTML(t, cls) {
-    if (t && t.art) return '<div class="' + cls + '"><img src="' + esc(t.art) + '" alt="" loading="lazy"/></div>';
+    if (t && t.art) return '<div class="' + cls + '"><img src="' + esc(window.THEREIAM_IMG ? THEREIAM_IMG(t.art, cls === 'tr-np-art' ? 800 : 240) : t.art) + '" alt="" loading="lazy"/></div>';
     var pod = isPod(t);
     return '<div class="' + cls + ' tr-art-fb' + (pod ? ' pod' : '') + '"><img src="' + (pod ? WORDMARK : SMILEY) + '" alt=""/></div>';
   }
@@ -462,7 +462,7 @@ var trCurrentFilter = 'all';
     if (!('mediaSession' in navigator)) return;
     var t = cur(); if (!t) return;
     try {
-      var art = t.art ? [{ src: new URL(t.art, location.href).href, sizes: '512x512' }] : [{ src: new URL(SMILEY, location.href).href, sizes: '704x763', type: 'image/png' }];
+      var art = t.art ? [{ src: new URL(window.THEREIAM_IMG ? THEREIAM_IMG(t.art, 512) : t.art, location.href).href, sizes: '512x512' }] : [{ src: new URL(SMILEY, location.href).href, sizes: '704x763', type: 'image/png' }];
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || 'THEREIAM', album: t.project || 'In Plain Sight', artwork: art });
     } catch (e) {}
   }

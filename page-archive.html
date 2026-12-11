@@ -257,8 +257,8 @@ function render() {
     var g = document.createElement('div'); g.className = 'grid-4';
     D.photos.forEach(function (p) {
       var c = document.createElement('div'); c.className = 'card-photo';
-      c.innerHTML = '<img src="' + esc(p.src) + '" alt="' + esc(p.caption || 'THEREIAM in ' + p.city) + '" loading="lazy"/><div class="card-tag">' + esc(p.city || 'sighting') + '</div><div class="card-photo-overlay"><span class="card-photo-label">' + esc([p.city, p.date].filter(Boolean).join(' · ')) + '</span></div>';
-      c.onclick = function () { openLb(p.src, [p.city, p.date, p.caption].filter(Boolean).join(' · ')); };
+      c.innerHTML = '<img src="' + esc(window.THEREIAM_IMG ? THEREIAM_IMG(p.src, 900) : p.src) + '" alt=""' + esc(p.caption || 'THEREIAM in ' + p.city) + '" loading="lazy"/><div class="card-tag">' + esc(p.city || 'sighting') + '</div><div class="card-photo-overlay"><span class="card-photo-label">' + esc([p.city, p.date].filter(Boolean).join(' · ')) + '</span></div>';
+      c.onclick = function () { openLb(window.THEREIAM_IMG ? THEREIAM_IMG(p.src, 2000) : p.src, [p.city, p.date, p.caption].filter(Boolean).join(' · ')); };
       g.appendChild(c);
     });
     sec.appendChild(g);
