@@ -258,34 +258,12 @@ const THEREIAM_CONTENT = {
 
 
   // ─────────────────────────────────────────────────────────
-  // 5. SIGHTINGS — THEREIAM in the wild
-  //    Photo must be uploaded to GitHub root.
+  // 5. PHOTOGRAPHY — THEREIAM out in the world (real photos only)
+  //    Easiest: add photos in admin.html. Or upload the photo to GitHub root.
   //    url: just the filename (e.g. "sighting-001.jpg")
-  //    If no photo yet, leave url as ""
+  //    Entries without a real photo are not shown.
   // ─────────────────────────────────────────────────────────
   sightings: [
-
-    {
-      id:      "sg1",
-      city:    "Atlanta, GA",
-      date:    "April 2026",
-      caption: "THEREIAM spotted in Atlanta",
-      url:     "logo1.png",
-    },
-    {
-      id:      "sg2",
-      city:    "Brooklyn, NY",
-      date:    "March 2026",
-      caption: "THEREIAM spotted in Brooklyn",
-      url:     "logo2.png",
-    },
-    {
-      id:      "sg3",
-      city:    "Chicago, IL",
-      date:    "February 2026",
-      caption: "THEREIAM spotted in Chicago",
-      url:     "logo2.png",
-    },
 
     // ── TO ADD A SIGHTING ────────────────────────────────
     // 1. Upload the photo to GitHub root

@@ -145,7 +145,7 @@
     <nav class="pub-top-nav">
       <a href="page-archive.html" class="active">Archive</a>
       <a href="page-shop.html">Shop</a>
-      <a href="landing-preview.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">In Plain Sight</a>
+      <a href="index.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">In Plain Sight</a>
       <button class="nav-gear" onclick="openAdminModal()" title="Admin">&#9881;</button>
     </nav>
   </div>
@@ -154,11 +154,11 @@
     <span class="pub-tagline">The world wearing THEREIAM.</span>
   </div>
   <div class="pub-tabs">
-    <button class="pub-tab active" onclick="setFilter('all',this)">All</button>
-    <button class="pub-tab" onclick="setFilter('hoodies',this)">Hoodies</button>
-    <button class="pub-tab" onclick="setFilter('poems',this)">Poems</button>
-    <button class="pub-tab" onclick="setFilter('sightings',this)">Sightings</button>
-    <button class="pub-tab" onclick="setFilter('music',this)">Music</button>
+    <button class="pub-tab active" data-f="all">All</button>
+    <button class="pub-tab" data-f="photography">Photography</button>
+    <button class="pub-tab" data-f="words">Words</button>
+    <button class="pub-tab" data-f="music">Music</button>
+    <button class="pub-tab" data-f="podcast">Podcast</button>
   </div>
 </header>
 
@@ -167,7 +167,7 @@
   <div class="masthead-lead">
     <div class="masthead-eye">Community Archive</div>
     <div class="masthead-title">THEREIAM<br>In the World</div>
-    <div class="masthead-sub">Every hoodie worn, every poem written, every sighting captured — collected here. The archive grows as the community does.</div>
+    <div class="masthead-sub">THEREIAM out in the world, plus every poem, track and episode — collected here. The archive grows as the community does.</div>
   </div>
   <div class="masthead-side">
     <div class="masthead-count" id="total-count">—</div>
@@ -189,7 +189,7 @@
 <div id="poem-lb">
   <button id="poem-lb-close" onclick="closePoemLb()">Close</button>
   <div class="poem-full">
-    <div class="poem-full-eye">Poem — THEREIAM Archive</div>
+    <div class="poem-full-eye" id="plb-eye">Poem — THEREIAM Archive</div>
     <div class="poem-full-title" id="plb-title"></div>
     <div class="poem-full-date" id="plb-date"></div>
     <div class="poem-full-body" id="plb-body"></div>
@@ -213,255 +213,103 @@
 </footer>
 
 <script>
-const FB = 'https://thereiam-d3127-default-rtdb.firebaseio.com';
-const LIVE = 'https://friendly-sunburst-a4c75d.netlify.app';
+/* THEREIAM Archive — built from thereiam-content.js + Firebase (via thereiam-firebase.js) */
+var filter = (location.hash.slice(1) || 'all').replace(/^podcasts$/, 'podcast');
+var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0 = new Date();
+document.getElementById('pub-date-el').textContent = 'THEREIAM · ' + mo[d0.getMonth()] + ' ' + d0.getDate() + ', ' + d0.getFullYear();
 
-const HOODIES = [
-  {id:'s1',label:'Origin — No. 001',src:'hoodie-001IMG_1395.jpg',src2:'hoodie-001IMG_1396.jpg',src3:'hoodie-001IMG_1400.jpg',href:'page-hoodie-detail.html?id=s1'},
-  {id:'s2',label:'Canvas — No. 002',src:'hoodie-002IMG_1401.jpg',src2:'hoodie-002IMG_1402.jpg',src3:'hoodie-002IMG_1403.jpg',href:'page-hoodie-detail.html?id=s2'},
-  {id:'s3',label:'Cipher — No. 003',src:'hoodie-003IMG_1397.jpg',src2:'hoodie-003IMG_1398.jpg',src3:'hoodie-003IMG_1399.jpg',href:'page-hoodie-detail.html?id=s3'},
-  {id:'s4',label:'Spectrum — No. 004',src:'hoodie-004IMG_1404.jpg',src2:'hoodie-004IMG_1405.jpg',src3:'hoodie-004IMG_1406.jpg',href:'page-hoodie-detail.html?id=s4'},
-];
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toArr(x) {
+  if (!x) return [];
+  if (Array.isArray(x)) return x.filter(Boolean);
+  return Object.keys(x).filter(function (k) { return k.charAt(0) !== '_' && x[k] && typeof x[k] === 'object'; }).map(function (k) { return x[k]; });
+}
+function when(v) { var t = Date.parse(v); if (!isNaN(t)) return t; t = Date.parse('1 ' + v); return isNaN(t) ? 0 : t; }
+function isLogo(u) { return !u || /(^|\/)logo[12]\.png$/i.test(u); }
+function C() { return typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}; }
+function tracks(kind) { return window.TRP ? TRP.tracks().map(function (t, i) { return t.kind === kind ? i : -1; }).filter(function (i) { return i > -1; }) : []; }
 
-let data = { poems:{}, sightings:{}, music:{} };
-let filter = 'all';
-
-// DATE
-var d=new Date(),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-document.getElementById('pub-date-el').textContent='THEREIAM · '+mo[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
-
-// FIREBASE LOAD
-async function fbGet(p){const r=await fetch(FB+p+'.json');return r.json();}
-async function loadAll(){
-  const[po,si,mu]=await Promise.all([fbGet('/content/archive'),fbGet('/content/sightings'),fbGet('/content/music')]);
-  data.poems=po||{};data.sightings=si||{};data.music=mu||{};
-
-  // ── Fallback: if Firebase empty, use static content from thereiam-content.js
-  // This ensures archive always has content until Firebase is seeded via admin
-  if(typeof THEREIAM_CONTENT !== 'undefined'){
-    if(!Object.keys(data.poems).length && (THEREIAM_CONTENT.archive||[]).length){
-      THEREIAM_CONTENT.archive.forEach(function(a,i){
-        data.poems['static_'+i]={
-          title:a.title||'Untitled',date:a.date||'',
-          body:a.excerpt||'',author:a.author||'',
-          type:a.type||'Poetry',published:true,
-          _static:true
-        };
-      });
-    }
-    if(!Object.keys(data.sightings).length && (THEREIAM_CONTENT.sightings||[]).length){
-      THEREIAM_CONTENT.sightings.forEach(function(s,i){
-        data.sightings['static_'+i]={
-          city:s.city||'',date:s.date||'',type:s.type||'',
-          published:true,_static:true
-        };
-      });
-    }
-  }
-  render();
+function gather() {
+  var photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); })
+    .map(function (s) { return { src: s.url || s.photo, city: s.city || s.location || '', date: s.date || '', caption: s.caption || '' }; })
+    .sort(function (a, b) { return when(b.date) - when(a.date); });
+  var words = toArr(C().archive).filter(function (a) { return a.published !== false; })
+    .map(function (a) { return { title: a.title || 'Untitled', type: a.type || 'Poetry', author: a.author || '', date: a.date || '', body: a.body || a.text || a.excerpt || '' }; })
+    .sort(function (a, b) { return when(b.date) - when(a.date); });
+  return { photos: photos, words: words, music: tracks('music'), pod: tracks('podcast') };
 }
 
-function fmtDt(s){if(!s)return'';return new Date(s).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});}
-
-function setFilter(f,btn){
-  filter=f;
-  document.querySelectorAll('.pub-tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  render();
-}
-
-function render(){
-  const wrap=document.getElementById('arc-wrap');
-  wrap.innerHTML='';
-  const po=Object.entries(data.poems).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const si=Object.entries(data.sightings).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const mu=Object.entries(data.music).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const hoodieImages=HOODIES.flatMap(h=>[{src:h.src,label:h.label,href:h.href},{src:h.src2,label:h.label,href:h.href},{src:h.src3,label:h.label,href:h.href}]);
-
-  let total=hoodieImages.length+po.length+si.length+mu.length;
-  document.getElementById('total-count').textContent=total;
-
-  if(filter==='all'||filter==='hoodies') renderSection(wrap,'The Collection','hoodies',hoodieImages.length,()=>buildPhotoGrid(wrap,hoodieImages,'hoodie','grid-4'));
-  if(filter==='all'||filter==='poems') renderSection(wrap,'Poems','poems',po.length,()=>buildPoemGrid(wrap,po));
-  if(filter==='all'||filter==='sightings') renderSection(wrap,'Sightings','sightings',si.length,()=>buildSightingGrid(wrap,si));
-  if(filter==='all'||filter==='music') renderSection(wrap,'Music','music',mu.length,()=>buildMusicList(wrap,mu));
-}
-
-function renderSection(wrap,title,key,count,builder){
-  const sec=document.createElement('div');
-  const hdr=document.createElement('div');hdr.className='arc-sec-hdr';
-  hdr.innerHTML='<div class="arc-sec-name">'+title+'</div><div class="arc-sec-count">'+count+' '+key+'</div>';
-  sec.appendChild(hdr);
+function section(wrap, title, count, unit, build, empty) {
+  var sec = document.createElement('div');
+  sec.innerHTML = '<div class="arc-sec-hdr"><div class="arc-sec-name">' + esc(title) + '</div><div class="arc-sec-count">' + count + ' ' + unit + (count === 1 ? '' : 's') + '</div></div>';
   wrap.appendChild(sec);
-  if(count===0){
-    const empty=document.createElement('div');empty.className='sec-empty';
-    empty.textContent='Nothing in the archive yet';sec.appendChild(empty);
-  } else {
-    builder();
-  }
+  if (!count) { var e = document.createElement('div'); e.className = 'sec-empty'; e.innerHTML = empty || 'Nothing in the archive yet'; sec.appendChild(e); }
+  else build(sec);
 }
 
-function buildPhotoGrid(wrap,items,tag,cls){
-  const last=wrap.lastElementChild;
-  const grid=document.createElement('div');grid.className=cls;
-  items.forEach(item=>{
-    const c=document.createElement('div');c.className='card-photo';
-    c.innerHTML='<img src="'+item.src+'" alt="'+(item.label||'')+'" loading="lazy"/>'
-      +'<div class="card-tag">'+tag+'</div>'
-      +'<div class="card-photo-overlay"><span class="card-photo-label">'+(item.label||'THEREIAM')+'</span></div>';
-    if(item.href)c.onclick=()=>window.location.href=item.href;
-    else c.onclick=()=>openLb(item.src,item.label||'');
-    grid.appendChild(c);
+function render() {
+  var D = gather(), wrap = document.getElementById('arc-wrap');
+  wrap.innerHTML = '';
+  document.querySelectorAll('.pub-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.f === filter); });
+  document.getElementById('total-count').textContent = D.photos.length + D.words.length + D.music.length + D.pod.length;
+  var all = filter === 'all';
+  if (all || filter === 'photography') section(wrap, 'In the World', D.photos.length, 'photo', function (sec) {
+    var g = document.createElement('div'); g.className = 'grid-4';
+    D.photos.forEach(function (p) {
+      var c = document.createElement('div'); c.className = 'card-photo';
+      c.innerHTML = '<img src="' + esc(p.src) + '" alt="' + esc(p.caption || 'THEREIAM in ' + p.city) + '" loading="lazy"/><div class="card-tag">' + esc(p.city || 'sighting') + '</div><div class="card-photo-overlay"><span class="card-photo-label">' + esc([p.city, p.date].filter(Boolean).join(' · ')) + '</span></div>';
+      c.onclick = function () { openLb(p.src, [p.city, p.date, p.caption].filter(Boolean).join(' · ')); };
+      g.appendChild(c);
+    });
+    sec.appendChild(g);
+  }, 'No photos yet. Seen THEREIAM out in the world? <a href="#" onclick="trOpenSubmit&&trOpenSubmit();return false;" style="color:inherit">Send it in.</a>');
+  if (all || filter === 'words') section(wrap, 'Words', D.words.length, 'piece', function (sec) {
+    var g = document.createElement('div'); g.className = 'grid-3';
+    D.words.forEach(function (w) {
+      var c = document.createElement('div'); c.className = 'card-poem';
+      c.innerHTML = '<div class="card-poem-eye">' + esc(w.type) + '</div><div class="card-poem-title">' + esc(w.title) + '</div><div class="card-poem-body">' + esc(w.body).replace(/\n/g, '<br/>') + '</div><div class="card-poem-date">' + esc([w.author, w.date].filter(Boolean).join(' · ')) + '</div>';
+      c.onclick = function () { openPoemLb(w); };
+      g.appendChild(c);
+    });
+    sec.appendChild(g);
   });
-  last.appendChild(grid);
+  if (all || filter === 'music') section(wrap, 'Music', D.music.length, 'track', function (sec) { var l = document.createElement('div'); sec.appendChild(l); TRP.list(l, D.music, { kind: 'music' }); });
+  if (all || filter === 'podcast') section(wrap, filter === 'podcast' ? 'Episodes' : 'Podcast', D.pod.length, 'episode', function (sec) { var l = document.createElement('div'); sec.appendChild(l); TRP.list(l, D.pod, { kind: 'podcast' }); }, 'First episodes coming soon');
 }
 
-function buildPoemGrid(wrap,entries){
-  const last=wrap.lastElementChild;
-  const grid=document.createElement('div');grid.className='grid-3';
-  entries.forEach(([id,p])=>{
-    const c=document.createElement('div');c.className='card-poem';
-    c.innerHTML='<div class="card-poem-eye">Poem</div>'
-      +'<div class="card-poem-title">'+(p.title||'Untitled')+'</div>'
-      +'<div class="card-poem-body">'+(p.body||'')+'</div>'
-      +'<div class="card-poem-date">'+fmtDt(p.date)+'</div>';
-    c.onclick=()=>openPoemLb(p);
-    grid.appendChild(c);
-  });
-  last.appendChild(grid);
-}
-
-function buildSightingGrid(wrap,entries){
-  const items=entries.map(([id,s])=>({src:s.url||(LIVE+'/sightings/'+(s.filename||'')),label:s.caption||'',location:s.location||''}));
-  buildPhotoGrid(wrap,items,'sighting','grid-4');
-}
-
-// ── Arc music filter state
-let arcMusicFilter = 'all';
-
-function arcSetMusicFilter(filter, btn) {
-  arcMusicFilter = filter;
-  document.querySelectorAll('.music-subtab').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  arcRenderTracks();
-}
-
-function arcRenderTracks() {
-  const list = document.getElementById('arc-tracklist');
-  if (!list) return;
-
-  // Map Firebase entries to flat array (use TR_TRACKS from player if available)
-  var tracks = typeof TR_TRACKS !== 'undefined' && TR_TRACKS.length > 0
-    ? TR_TRACKS.map((t,i) => ({...t, _idx:i}))
-    : (window._arcMusicEntries||[]).map(([id,m],i)=>({
-        title: m.title||m.filename||'Untitled',
-        artist: m.artist||'ete',
-        dur: m.dur||'—',
-        file: m.url||(window.LIVE+'/music/'+(m.filename||'')),
-        favorite: m.favorite||false,
-        project: m.project||'',
-        _idx: i
-      }));
-
-  // Filter
-  var filtered;
-  if (arcMusicFilter === 'favorites') {
-    filtered = tracks.filter(t => t.favorite);
-  } else if (arcMusicFilter.startsWith('proj:')) {
-    var proj = arcMusicFilter.slice(5);
-    filtered = tracks.filter(t => t.project === proj);
-  } else {
-    filtered = tracks;
-  }
-
-  if (filtered.length === 0) {
-    list.innerHTML = '<div class="arc-music-empty">Nothing here yet.</div>';
-    return;
-  }
-
-  list.innerHTML = filtered.map((t, pos) =>
-    '<div class="arc-track' + (typeof trIdx!=='undefined' && t._idx===trIdx ? ' playing':'') + '" onclick="window.trJump&&trJump('+t._idx+')">' +
-      '<span class="at-num">' + String(pos+1).padStart(2,'0') + '</span>' +
-      '<span class="at-play">' + (typeof trIdx!=='undefined' && t._idx===trIdx && typeof trAudio!=='undefined' && trAudio && !trAudio.paused ? '•':'○') + '</span>' +
-      '<span class="at-title">' + t.title + (t.favorite ? '<span class="at-fav">&#9829;</span>' : '') + '</span>' +
-      '<span class="at-artist">' + (t.artist||'') + '</span>' +
-      '<span class="at-dur">' + (t.dur||'—') + '</span>' +
-    '</div>'
-  ).join('');
-}
-
-function buildMusicList(wrap, entries) {
-  window._arcMusicEntries = entries;
-
-  const last = wrap.lastElementChild;
-  const container = document.createElement('div');
-  container.style.cssText = 'margin-top:8px;';
-
-  // Build sub-tabs
-  var subtabs = document.createElement('div');
-  subtabs.className = 'music-subtabs';
-  subtabs.id = 'arc-music-subtabs';
-
-  // Collect projects
-  var projects = [];
-  entries.forEach(([id,m]) => {
-    if (m.project && !projects.includes(m.project)) projects.push(m.project);
-  });
-
-  subtabs.innerHTML =
-    '<button class="music-subtab active" data-filter="all" onclick="arcSetMusicFilter(\'all\',this)">All</button>' +
-    '<button class="music-subtab" data-filter="favorites" onclick="arcSetMusicFilter(\'favorites\',this)">&#9829; Favorites</button>' +
-    projects.map(p =>
-      '<button class="music-subtab" data-filter="proj:'+p+'" onclick="arcSetMusicFilter(\'proj:'+p+'\',this)">'+p+'</button>'
-    ).join('');
-
-  // Track list div
-  var listDiv = document.createElement('div');
-  listDiv.id = 'arc-tracklist';
-
-  container.appendChild(subtabs);
-  container.appendChild(listDiv);
-  last.appendChild(container);
-
-  arcMusicFilter = 'all';
-  arcRenderTracks();
-}
+document.querySelectorAll('.pub-tab').forEach(function (b) {
+  b.onclick = function () { filter = b.dataset.f; history.replaceState(null, '', filter === 'all' ? location.pathname : '#' + filter); render(); };
+});
 
 // LIGHTBOXES
-function openLb(src,cap){
-  document.getElementById('lb-img').src=src;
-  document.getElementById('lb-cap').textContent=cap;
-  document.getElementById('lightbox').style.display='flex';
-  document.body.style.overflow='hidden';
+function openLb(src, cap) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lb-cap').textContent = cap;
+  document.getElementById('lightbox').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
 }
-function closeLb(){document.getElementById('lightbox').style.display='none';document.body.style.overflow='';}
-
-function openPoemLb(p){
-  document.getElementById('plb-title').textContent=p.title||'Untitled';
-  document.getElementById('plb-date').textContent=fmtDt(p.date);
-  document.getElementById('plb-body').textContent=p.body||'';
-  document.getElementById('poem-lb').style.display='block';
-  document.body.style.overflow='hidden';
+function closeLb() { document.getElementById('lightbox').style.display = 'none'; document.body.style.overflow = ''; }
+function openPoemLb(p) {
+  document.getElementById('plb-eye').textContent = (p.type || 'Poem') + ' — THEREIAM Archive';
+  document.getElementById('plb-title').textContent = p.title || 'Untitled';
+  document.getElementById('plb-date').textContent = [p.author, p.date].filter(Boolean).join(' · ');
+  document.getElementById('plb-body').textContent = p.body || '';
+  document.getElementById('poem-lb').style.display = 'block';
+  document.body.style.overflow = 'hidden';
 }
-function closePoemLb(){document.getElementById('poem-lb').style.display='none';document.body.style.overflow='';}
+function closePoemLb() { document.getElementById('poem-lb').style.display = 'none'; document.body.style.overflow = ''; }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeLb(); closePoemLb(); } });
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLb();closePoemLb();}});
+function openAdminModal() { window.location.href = 'admin.html'; }
 
-// ADMIN MODAL
-function openAdminModal(){const m=document.getElementById('admin-modal');m.style.display='flex';setTimeout(()=>document.getElementById('admin-pw-input').focus(),50);}
-function closeAdminModal(){document.getElementById('admin-modal').style.display='none';}
-function checkAdminPw(){
-  const pw=document.getElementById('admin-pw-input').value;
-  const stored=localStorage.getItem('tr_admin_pw')||'THEREIAM';
-  if(pw===stored){window.location.href='admin.html';closeAdminModal();}
-  else{document.getElementById('admin-pw-err').textContent='Incorrect.';}
-}
-
-window.addEventListener('DOMContentLoaded',loadAll);
+document.addEventListener('thereiam:player-ready', render);
+document.addEventListener('thereiam:cloud-ready', render);
+window.addEventListener('DOMContentLoaded', render);
 </script>
   <div id="tr-player"></div>
   <script src="thereiam-content.js"></script>
   <script src="thereiam-firebase.js"></script>
   <script src="thereiam-player.js"></script>
+  <script src="thereiam-submit.js"></script>
 </body>
 </html>

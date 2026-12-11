@@ -354,7 +354,7 @@ function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 /* ── sections ── */
 var WORD_TYPES = ['Poetry', 'Spoken Word', 'Essay', 'Story'];
 var SECTIONS = {
-  photography: { key: 'sightings', label: 'Photography', one: 'photo', icon: 'photo', blurb: 'Sightings and photos in the archive.',
+  photography: { key: 'sightings', label: 'Photography', one: 'photo', icon: 'photo', blurb: 'Real photos of THEREIAM out in the world.',
     fields: [
       { k: 'url', label: 'Photo', type: 'image', req: true },
       { k: 'city', label: 'City', ph: 'Baltimore, MD', req: true, half: true },
@@ -372,7 +372,7 @@ var SECTIONS = {
       { k: 'dur', label: 'Length', ph: '3:42 (optional)', half: true },
       { k: 'favorite', label: 'Mark as a favorite ♥', type: 'check' }
     ] },
-  podcasts: { key: 'podcasts', label: 'Podcasts', one: 'episode', icon: 'mic', blurb: 'Episodes in the Podcasts tab. Newest shows first.',
+  podcasts: { key: 'podcasts', label: 'Podcast', one: 'episode', icon: 'mic', blurb: 'Episodes in the Podcast tab. Newest shows first.',
     fields: [
       { k: 'title', label: 'Episode title', req: true, ph: 'Ep. 1 — Hidden in the open' },
       { k: 'artist', label: 'Show / host', ph: 'In Plain Sight', half: true },
@@ -391,7 +391,7 @@ var SECTIONS = {
       { k: 'audio', label: 'Recording (optional)', type: 'audio', hint: 'Adds a Listen button to the piece.' }
     ] }
 };
-var SEC_ORDER = ['photography', 'music', 'podcasts', 'words'];
+var SEC_ORDER = ['photography', 'words', 'music', 'podcasts'];
 function secForCategory(c) { if (c === 'Photography' || c === 'Sighting') return 'photography'; if (c === 'Music') return 'music'; if (c === 'Podcast') return 'podcasts'; return 'words'; }
 
 /* ── network ── */
@@ -488,8 +488,9 @@ function items(sec) {
   if (sec === 'music' && fromFile(sec)) return out;
   return out.sort(function (a, b) { return (when(b.d.createdAt) || when(b.d.date)) - (when(a.d.createdAt) || when(a.d.date)) || a.order - b.order; });
 }
+function noPhoto(sec, d) { return sec === 'photography' && (!d.url || /(^|\/)logo[12]\.png$/.test(d.url)); }
 function isLive(d) { return d.published !== false; }
-function counts(sec) { var a = items(sec), live = a.filter(function (x) { return isLive(x.d); }).length; return { all: a.length, live: live, hid: a.length - live }; }
+function counts(sec) { var a = items(sec), live = a.filter(function (x) { return isLive(x.d) && !noPhoto(sec, x.d); }).length; return { all: a.length, live: live, hid: a.length - live }; }
 
 // The site uses the cloud copy of a section once it exists. The first change to a section
 // still served from thereiam-content.js copies that section into the cloud, so nothing disappears.
@@ -616,7 +617,7 @@ function vSection(sec) {
     var L = lines(sec, x.d), live = isLive(x.d);
     h += '<div class="row' + (live ? '' : ' off') + '" data-id="' + esc(x.id) + '">' + thumb(sec, x.d) +
       '<div class="t" data-edit="' + esc(x.id) + '" style="cursor:pointer"><b>' + esc(L.t) + '</b><span>' + esc(L.s) + '</span>' + (L.e ? '<em>' + esc(L.e) + '</em>' : '') + '</div>' +
-      '<div class="pills">' + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
+      '<div class="pills">' + (noPhoto(sec, x.d) ? '<span class="pill file" title="Only entries with a real photo show on the site">No photo · not shown</span>' : '') + (x.file ? '<span class="pill file" title="From thereiam-content.js">Site file</span>' : '') +
         '<button class="pill ' + (live ? 'live' : 'hid') + '" data-toggle="' + esc(x.id) + '" title="' + (live ? 'Click to hide from the site' : 'Click to put back on the site') + '"><i></i>' + (live ? 'Live' : 'Hidden') + '</button></div>' +
       '<div class="acts"><button class="icon-btn" data-edit="' + esc(x.id) + '" title="Edit">' + ic('edit') + '</button><button class="icon-btn bad" data-del="' + esc(x.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
   });

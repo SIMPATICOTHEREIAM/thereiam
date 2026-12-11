@@ -622,6 +622,7 @@ var trCurrentFilter = 'all';
 
   // Cloud data arrives after load: merge without interrupting playback
   document.addEventListener('thereiam:cloud-ready', function () {
+    if (!trAudio) return; // not booted yet; init() will read the patched content
     var next = gather();
     if (JSON.stringify(next.map(function (t) { return t.src + t.title + t.art; })) === JSON.stringify(TR_TRACKS.map(function (t) { return t.src + t.title + t.art; }))) return;
     var curSrc = cur() && cur().src, ctxSrc = ctx.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; });

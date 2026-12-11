@@ -972,6 +972,7 @@
     .sighting-photo.has-photo::before, .sighting-photo.has-photo::after { display: none; }
     .sighting-card .sighting-photo { cursor: zoom-in; }
     .card-caption { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 13px; color: var(--ink-mid); margin-top: 3px; }
+    #main-content > .submit-callout { margin-top: 40px; }
     .ips-empty { border: 1px dashed rgba(26,22,18,.22); padding: 56px 24px; text-align: center; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; color: var(--ink-mid); grid-column: 1 / -1; }
     .sidebar-item.link { cursor: pointer; }
     .sidebar-item.link:hover .sidebar-label { color: var(--ink); }
@@ -1039,9 +1040,9 @@
     <div class="pub-tabs">
       <button class="pub-tab active" data-tab="all">All</button>
       <button class="pub-tab" data-tab="photography">Photography</button>
-      <button class="pub-tab" data-tab="music">Music</button>
-      <button class="pub-tab" data-tab="podcasts">Podcasts</button>
       <button class="pub-tab" data-tab="words">Words</button>
+      <button class="pub-tab" data-tab="music">Music</button>
+      <button class="pub-tab" data-tab="podcast">Podcast</button>
     </div>
 
   </header>
@@ -1056,10 +1057,10 @@
       <span class="section-count" id="photo-count"></span>
     </div>
     <div class="sightings-grid" id="sightings-grid"></div>
-    <button class="see-all" data-go="photography" hidden>See all photography &#8594;&#xFE0E;</button>
+    <button class="see-all" data-go="photography" hidden>See all photos &#8594;&#xFE0E;</button>
   </section>
 
-  <div class="submit-callout" data-sec="photography">
+  <div class="submit-callout" data-sec="photography-cta">
     <div class="submit-inner">
       <div class="submit-text">
         <strong>Seen it somewhere?</strong> Put it up. Snap it. Send it in.
@@ -1070,30 +1071,6 @@
       </button>
     </div>
   </div>
-
-  <!-- MUSIC -->
-  <section class="listen-section" data-sec="music">
-    <div class="section-header">
-      <span class="section-title">Music</span>
-      <span class="section-count" id="music-count"></span>
-    </div>
-    <div class="listen-actions" id="music-actions">
-      <button class="la-btn la-solid" data-act="play">&#9654;&#xFE0E;&nbsp; Play</button>
-      <button class="la-btn" data-act="shuffle">Shuffle</button>
-    </div>
-    <div id="music-list"></div>
-    <button class="see-all" data-go="music" hidden>See all music &#8594;&#xFE0E;</button>
-  </section>
-
-  <!-- PODCASTS -->
-  <section class="listen-section" data-sec="podcasts">
-    <div class="section-header">
-      <span class="section-title">Podcasts</span>
-      <span class="section-count" id="pod-count"></span>
-    </div>
-    <div id="pod-list"></div>
-    <button class="see-all" data-go="podcasts" hidden>All episodes &#8594;&#xFE0E;</button>
-  </section>
 
   <!-- WORDS + SIDEBAR -->
   <div class="archive-section" data-sec="words">
@@ -1112,7 +1089,7 @@
         <h3 class="sidebar-heading">About This Archive</h3>
         <p class="sidebar-about">
           In Plain Sight documents creative work found, made, and felt
-          in communities across cities. Photography, music, podcasts, and words &mdash;
+          in communities across cities. Photography, words, music, and the podcast &mdash;
           submitted by the people who live it.
         </p>
       </div>
@@ -1126,6 +1103,31 @@
       </div>
     </aside>
   </div>
+
+
+  <!-- MUSIC -->
+  <section class="listen-section" data-sec="music">
+    <div class="section-header">
+      <span class="section-title">Music</span>
+      <span class="section-count" id="music-count"></span>
+    </div>
+    <div class="listen-actions" id="music-actions">
+      <button class="la-btn la-solid" data-act="play">&#9654;&#xFE0E;&nbsp; Play</button>
+      <button class="la-btn" data-act="shuffle">Shuffle</button>
+    </div>
+    <div id="music-list"></div>
+    <button class="see-all" data-go="music" hidden>See all music &#8594;&#xFE0E;</button>
+  </section>
+
+  <!-- PODCAST -->
+  <section class="listen-section" data-sec="podcast">
+    <div class="section-header">
+      <span class="section-title" id="pod-title">Podcast</span>
+      <span class="section-count" id="pod-count"></span>
+    </div>
+    <div id="pod-list"></div>
+    <button class="see-all" data-go="podcast" hidden>All episodes &#8594;&#xFE0E;</button>
+  </section>
 
   </div><!-- /#main-content -->
 
@@ -1222,7 +1224,7 @@
         if (dd) dd.classList.remove('open');
       }
     });
-    // ── Tab switching (linkable: #music, #podcasts, #words, #photography)
+    // ── Tab switching (linkable: #photography, #words, #music, #podcast)
     document.querySelectorAll('.pub-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         var t = tab.dataset.tab;

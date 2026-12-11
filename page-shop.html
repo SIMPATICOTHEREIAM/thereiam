@@ -188,6 +188,7 @@
       .opt b{font-size:13px;}
     }
   </style>
+  <link rel="stylesheet" href="thereiam-player.css"/>
 </head>
 <body>
 
@@ -303,6 +304,7 @@
 <div class="toast" id="toast">Order copied</div>
 
 <script src="thereiam-content.js"></script>
+<script src="thereiam-firebase.js"></script>
 <script>
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
@@ -485,5 +487,8 @@
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOrder();});
 })();
 </script>
+<!-- music / podcast keeps playing here -->
+<div id="tr-player"></div>
+<script src="thereiam-player.js"></script>
 </body>
 </html>

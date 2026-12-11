@@ -2,15 +2,15 @@
  * In Plain Sight — archive renderer (index.html)
  * Builds Photography, Music, Podcasts and Words from THEREIAM_CONTENT
  * (thereiam-content.js, then patched by Firebase cloud data).
- * Tabs: All · Photography · Music · Podcasts · Words   (linkable with #hash)
+ * Tabs: All · Photography · Words · Music · Podcast   (linkable with #hash)
  */
 (function () {
   'use strict';
 
   var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
-  var LIMIT = { photography: 6, music: 6, podcasts: 3, words: 3 };
-  var TABS = ['all', 'photography', 'music', 'podcasts', 'words'];
-  var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music' };
+  var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
+  var TABS = ['all', 'photography', 'words', 'music', 'podcast'];
+  var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
   var state = { tab: 'all', wordType: 'All' };
   var data = { photos: [], words: [] };
 
@@ -28,7 +28,8 @@
 
   /* ── data ──────────────────────────────────────────── */
   function gather() {
-    data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false; }).map(function (s, i) {
+    // only real photos of THEREIAM out in the world (entries with no photo, or the old logo placeholders, are skipped)
+    data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); }).map(function (s, i) {
       return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '' };
     }).sort(byNewest);
     data.words = toArr(C().archive).filter(function (a) { return a.published !== false; }).map(function (a, i) {
@@ -54,7 +55,7 @@
     var g = $('sightings-grid'), list = limit ? data.photos.slice(0, limit) : data.photos;
     $('photo-title').textContent = state.tab === 'photography' ? 'Photography' : 'Recent Sightings';
     $('photo-count').textContent = data.photos.length + ' documented';
-    if (!list.length) { g.innerHTML = '<div class="ips-empty">No sightings yet. Be the first.</div>'; return; }
+    if (!list.length) { g.innerHTML = '<div class="ips-empty">No photos yet. Spot THEREIAM out in the world? <a href="#" onclick="trOpenSubmit();return false;" style="color:inherit">Send it in.</a></div>'; return; }
     g.innerHTML = list.map(function (p, i) {
       return '<div class="sighting-card" style="animation-delay:' + (0.06 * i + 0.05).toFixed(2) + 's">' +
         '<div class="lb-open" data-i="' + i + '" role="button" tabindex="0" aria-label="View ' + esc(p.city) + ' photo">' + wall(p, i) + '</div>' +
@@ -123,9 +124,10 @@
     var m = trackIdx('music'), p = trackIdx('podcast');
     $('music-count').textContent = m.length + (m.length === 1 ? ' track' : ' tracks');
     $('pod-count').textContent = p.length + (p.length === 1 ? ' episode' : ' episodes');
+    $('pod-title').textContent = state.tab === 'podcast' ? 'Episodes' : 'Podcast';
     $('music-actions').hidden = !m.length;
     TRP.list($('music-list'), limit ? m.slice(0, LIMIT.music) : m, { kind: 'music', empty: 'No tracks yet.' });
-    TRP.list($('pod-list'), limit ? p.slice(0, LIMIT.podcasts) : p, { kind: 'podcast', empty: 'First episodes coming soon.' });
+    TRP.list($('pod-list'), limit ? p.slice(0, LIMIT.podcast) : p, { kind: 'podcast', empty: 'First episodes coming soon.' });
     $('music-actions').querySelectorAll('.la-btn').forEach(function (b) {
       b.onclick = function () { if (!m.length) return; b.dataset.act === 'shuffle' ? TRP.shuffleAll(m) : TRP.play(m[0], m); };
     });
@@ -133,7 +135,7 @@
 
   /* ── sidebar ───────────────────────────────────────── */
   function renderSide() {
-    var counts = [['Photography', data.photos.length, 'photography'], ['Music', trackIdx('music').length, 'music'], ['Podcasts', trackIdx('podcast').length, 'podcasts'], ['Words', data.words.length, 'words']];
+    var counts = [['Photography', data.photos.length, 'photography'], ['Words', data.words.length, 'words'], ['Music', trackIdx('music').length, 'music'], ['Podcast', trackIdx('podcast').length, 'podcast']];
     $('side-types').innerHTML = counts.map(function (c) {
       return '<div class="sidebar-item link" data-go="' + c[2] + '"><span class="sidebar-label">' + c[0] + '</span><span class="sidebar-num">' + c[1] + '</span></div>';
     }).join('');
@@ -158,9 +160,10 @@
     var all = tab === 'all';
     var m = trackIdx('music').length, p = trackIdx('podcast').length;
     document.querySelectorAll('#main-content [data-sec]').forEach(function (el) {
-      var sec = el.dataset.sec, on = all || sec === tab;
+      var sec = el.dataset.sec, on = all || sec === tab || (sec === 'photography-cta' && tab === 'photography');
       if (all && sec === 'music' && !m) on = false;
-      if (all && sec === 'podcasts' && !p) on = false;
+      if (all && sec === 'podcast' && !p) on = false;
+      if (all && sec === 'photography' && !data.photos.length) on = false;
       el.hidden = !on;
     });
     renderPhotos(all ? LIMIT.photography : 0);
