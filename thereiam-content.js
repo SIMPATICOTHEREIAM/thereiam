@@ -9,7 +9,8 @@
  *    1. Publication header (Vol / Month / Year)
  *    2. Hoodies — names, prices, tiers, materials, photos
  *    3. Music — tracks (use Cloudinary URLs)
- *    4. Archive — poems & spoken word entries
+ *    3b. Podcasts — episodes (use Cloudinary URLs)
+ *    4. Words — poems, spoken word, essays, stories
  *    5. Sightings — THEREIAM in the wild
  *    6. Brand page photos
  *
@@ -153,8 +154,9 @@ const THEREIAM_CONTENT = {
   //      3. Add an entry below
   //      4. Save file → upload to GitHub
   //
-  //    favorite: true  → shows in ♥ Favorites tab
-  //    project: "name" → creates a sub-tab in Sounds section
+  //    favorite: true  → marked with ♥
+  //    project: "name" → album / project name, shown under the title
+  //    art: "cover.jpg" → optional square cover art (upload to GitHub root)
   // ─────────────────────────────────────────────────────────
   music: [
 
@@ -175,7 +177,8 @@ const THEREIAM_CONTENT = {
     //   url:      "https://res.cloudinary.com/YOUR_URL_HERE.mp3",
     //   dur:      "3:42",         ← optional, shows in player
     //   project:  "Album Name",   ← optional, creates a tab
-    //   favorite: false,          ← true = shows in Favorites tab
+    //   favorite: false,          ← true = marked with ♥
+    //   art:      "cover.jpg",    ← optional square cover
     //   date:     "2026-06-01",
     // },
 
@@ -183,9 +186,33 @@ const THEREIAM_CONTENT = {
 
 
   // ─────────────────────────────────────────────────────────
-  // 4. ARCHIVE — Poems & Spoken Word
+  // 3b. PODCASTS
+  //    Same as music: upload the MP3 to Cloudinary, paste the URL.
+  //    Newest episode goes at the TOP of the list.
+  //    Listeners get ‑15 / +30 skip, speed control, and the
+  //    player remembers where they stopped in each episode.
+  // ─────────────────────────────────────────────────────────
+  podcasts: [
+
+    // ── TO ADD AN EPISODE ────────────────────────────────
+    // {
+    //   title:  "Ep. 1 — Hidden in the open",
+    //   artist: "In Plain Sight",            ← show or host name
+    //   url:    "https://res.cloudinary.com/YOUR_URL_HERE.mp3",
+    //   desc:   "One or two sentences about the episode.",
+    //   date:   "2026-12-15",
+    //   art:    "podcast-cover.jpg",         ← optional square cover
+    // },
+
+  ],
+
+
+  // ─────────────────────────────────────────────────────────
+  // 4. WORDS — Poems, Spoken Word, Essays, Stories
   //    type: "Poetry" | "Spoken Word" | "Essay" | "Story"
-  //    excerpt: use \n for line breaks in the text
+  //    excerpt: the full text. Use \n for line breaks.
+  //             The site shows the first stanza or two; "Read in full" opens the rest.
+  //    audio: optional recording URL (Cloudinary) → adds a Listen button
   // ─────────────────────────────────────────────────────────
   archive: [
 
@@ -224,6 +251,7 @@ const THEREIAM_CONTENT = {
     //   author:  "ete",
     //   date:    "June 2026",
     //   excerpt: "First line.\n\nSecond stanza.\nSecond line.",
+    //   audio:   "",              ← optional spoken recording URL
     // },
 
   ],

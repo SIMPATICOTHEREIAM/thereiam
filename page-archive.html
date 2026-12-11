@@ -380,7 +380,7 @@ function arcRenderTracks() {
   }
 
   list.innerHTML = filtered.map((t, pos) =>
-    '<div class="arc-track' + (typeof trIdx!=='undefined' && t._idx===trIdx ? ' playing':'') + '" onclick="typeof trJump!=='undefined'?trJump('+t._idx+'):void(0)">' +
+    '<div class="arc-track' + (typeof trIdx!=='undefined' && t._idx===trIdx ? ' playing':'') + '" onclick="window.trJump&&trJump('+t._idx+')">' +
       '<span class="at-num">' + String(pos+1).padStart(2,'0') + '</span>' +
       '<span class="at-play">' + (typeof trIdx!=='undefined' && t._idx===trIdx && typeof trAudio!=='undefined' && trAudio && !trAudio.paused ? '•':'○') + '</span>' +
       '<span class="at-title">' + t.title + (t.favorite ? '<span class="at-fav">&#9829;</span>' : '') + '</span>' +
@@ -409,10 +409,10 @@ function buildMusicList(wrap, entries) {
   });
 
   subtabs.innerHTML =
-    '<button class="music-subtab active" data-filter="all" onclick="arcSetMusicFilter('all',this)">All</button>' +
-    '<button class="music-subtab" data-filter="favorites" onclick="arcSetMusicFilter('favorites',this)">&#9829; Favorites</button>' +
+    '<button class="music-subtab active" data-filter="all" onclick="arcSetMusicFilter(\'all\',this)">All</button>' +
+    '<button class="music-subtab" data-filter="favorites" onclick="arcSetMusicFilter(\'favorites\',this)">&#9829; Favorites</button>' +
     projects.map(p =>
-      '<button class="music-subtab" data-filter="proj:'+p+'" onclick="arcSetMusicFilter('proj:'+p+'',this)">'+p+'</button>'
+      '<button class="music-subtab" data-filter="proj:'+p+'" onclick="arcSetMusicFilter(\'proj:'+p+'\',this)">'+p+'</button>'
     ).join('');
 
   // Track list div

@@ -1,0 +1,236 @@
+/**
+ * In Plain Sight — archive renderer (index.html)
+ * Builds Photography, Music, Podcasts and Words from THEREIAM_CONTENT
+ * (thereiam-content.js, then patched by Firebase cloud data).
+ * Tabs: All · Photography · Music · Podcasts · Words   (linkable with #hash)
+ */
+(function () {
+  'use strict';
+
+  var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
+  var LIMIT = { photography: 6, music: 6, podcasts: 3, words: 3 };
+  var TABS = ['all', 'photography', 'music', 'podcasts', 'words'];
+  var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music' };
+  var state = { tab: 'all', wordType: 'All' };
+  var data = { photos: [], words: [] };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function C() { return typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}; }
+  function toArr(x) {
+    if (!x) return [];
+    if (Array.isArray(x)) return x.filter(Boolean);
+    return Object.keys(x).map(function (k) { var v = x[k] || {}; v._id = v._id || k; return v; });
+  }
+  function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+  function when(d) { var t = Date.parse(d); if (!isNaN(t)) return t; t = Date.parse('1 ' + d); return isNaN(t) ? 0 : t; }
+  function byNewest(a, b) { return when(b.date) - when(a.date); }
+
+  /* ── data ──────────────────────────────────────────── */
+  function gather() {
+    data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false; }).map(function (s, i) {
+      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '' };
+    }).sort(byNewest);
+    data.words = toArr(C().archive).filter(function (a) { return a.published !== false; }).map(function (a, i) {
+      return { id: 'p_' + (a.id || a._id || slug(a.title) || i), type: a.type || 'Poetry', title: a.title || 'Untitled', author: a.author || '', date: a.date || '', text: a.body || a.text || a.excerpt || '', audio: a.audio || '' };
+    }).sort(byNewest);
+  }
+  function trackIdx(kind) {
+    if (!window.TRP) return [];
+    return TRP.tracks().map(function (t, i) { return t.kind === kind ? i : -1; }).filter(function (i) { return i > -1; });
+  }
+
+  /* ── photography ───────────────────────────────────── */
+  function isLogo(u) { return !u || /(^|\/)logo[12]\.png$/i.test(u); }
+  function wall(p, i, big) {
+    var w = 'wall-' + (i % 3 + 1);
+    if (!isLogo(p.url)) return '<div class="sighting-photo has-photo"><img src="' + esc(p.url) + '" alt="' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="lazy"/></div>';
+    var inner = /logo1/i.test(p.url) ? '<img class="wordmark" src="' + WORDMARK + '" alt=""/>'
+      : i % 2 ? '<img class="smiley-tag" src="' + SMILEY + '" alt=""/><img class="wordmark" src="' + WORDMARK + '" alt=""/>'
+      : '<img class="smiley-large" src="' + SMILEY + '" alt=""/>';
+    return '<div class="sighting-photo ' + w + (big ? ' lb-wall' : '') + '"><div class="graffiti-tag' + (i % 2 && !/logo1/i.test(p.url) ? ' stacked' : '') + '">' + inner + '</div></div>';
+  }
+  function renderPhotos(limit) {
+    var g = $('sightings-grid'), list = limit ? data.photos.slice(0, limit) : data.photos;
+    $('photo-title').textContent = state.tab === 'photography' ? 'Photography' : 'Recent Sightings';
+    $('photo-count').textContent = data.photos.length + ' documented';
+    if (!list.length) { g.innerHTML = '<div class="ips-empty">No sightings yet. Be the first.</div>'; return; }
+    g.innerHTML = list.map(function (p, i) {
+      return '<div class="sighting-card" style="animation-delay:' + (0.06 * i + 0.05).toFixed(2) + 's">' +
+        '<div class="lb-open" data-i="' + i + '" role="button" tabindex="0" aria-label="View ' + esc(p.city) + ' photo">' + wall(p, i) + '</div>' +
+        '<div class="card-footer"><div class="card-meta"><span class="card-location">' + esc(p.city) + '</span><span class="card-date">' + esc(p.date) + '</span></div>' +
+        smile(p.id, false) + '</div></div>';
+    }).join('');
+    g.querySelectorAll('.lb-open').forEach(function (el) {
+      var go = function () { openLightbox(+el.dataset.i); };
+      el.onclick = go;
+      el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+  }
+
+  /* ── words ─────────────────────────────────────────── */
+  function excerpt(t) {
+    var lines = String(t).split('\n'), out = [], n = 0;
+    for (var i = 0; i < lines.length && n < 7; i++) { out.push(lines[i]); if (lines[i].trim()) n++; }
+    var cut = out.join('\n');
+    return { text: cut, more: cut.length < String(t).trim().length };
+  }
+  function renderWords(limit) {
+    var types = [];
+    data.words.forEach(function (w) { if (types.indexOf(w.type) < 0) types.push(w.type); });
+    var f = $('words-filter');
+    if (state.tab === 'words' && types.length > 1) {
+      f.innerHTML = ['All'].concat(types).map(function (t) { return '<button class="wf' + (t === state.wordType ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+      f.querySelectorAll('.wf').forEach(function (b) { b.onclick = function () { state.wordType = b.dataset.t; renderWords(); restore(); }; });
+    } else f.innerHTML = '';
+    var list = data.words.filter(function (w) { return state.tab !== 'words' || state.wordType === 'All' || w.type === state.wordType; });
+    var total = list.length;
+    if (limit) list = list.slice(0, limit);
+    $('words-title').textContent = state.tab === 'words' ? (state.wordType === 'All' ? 'Words' : state.wordType) : 'From the Archive';
+    $('archive-count').textContent = total + (total === 1 ? ' work' : ' works');
+    var box = $('words-list');
+    if (!list.length) { box.innerHTML = '<div class="ips-empty">Nothing here yet.</div>'; return; }
+    box.innerHTML = list.map(function (w, i) {
+      var ex = excerpt(w.text);
+      return '<article class="piece" style="animation-delay:' + (0.08 * i).toFixed(2) + 's">' +
+        '<div class="piece-category">' + esc(w.type) + '</div>' +
+        '<h2 class="piece-title">' + esc(w.title) + '</h2>' +
+        '<div class="piece-byline">' + esc(w.author || 'Anonymous') + (w.date ? ' &nbsp;·&nbsp; ' + esc(w.date) : '') + '</div>' +
+        '<div class="piece-excerpt">' + esc(ex.text).replace(/\n/g, '<br/>') + '</div>' +
+        '<div class="piece-footer"><div class="piece-actions">' +
+          '<a class="piece-read" data-w="' + esc(w.id) + '" href="#">' + (ex.more ? 'Read in full' : 'Open') + '</a>' +
+          (w.audio ? '<button class="piece-listen" data-w="' + esc(w.id) + '">&#9654;&#xFE0E; Listen</button>' : '') +
+        '</div>' + smile(w.id, true) + '</div></article>';
+    }).join('');
+    box.querySelectorAll('.piece-read').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); openReader(a.dataset.w); }; });
+    box.querySelectorAll('.piece-listen').forEach(function (b) { b.onclick = function () { listen(b.dataset.w); }; });
+  }
+  function findWord(id) { for (var i = 0; i < data.words.length; i++) if (data.words[i].id === id) return data.words[i]; return null; }
+  function listen(id) {
+    var w = findWord(id); if (!w || !w.audio || !window.TRP) return;
+    TRP.playItem({ title: w.title, artist: w.author || 'In Plain Sight', url: w.audio, project: w.type, kind: 'music' });
+  }
+
+  function smile(id, words) {
+    return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="' + SMILEY + '" alt=""/></button>' +
+      '<span class="smile-count" id="count-' + esc(id) + '">' + (words ? '0 smiles' : '0') + '</span></div>';
+  }
+  function restore() { if (typeof window.restoreSmiles === 'function') window.restoreSmiles(); }
+
+  /* ── music + podcasts ──────────────────────────────── */
+  function renderAudio(limit) {
+    if (!window.TRP) return;
+    var m = trackIdx('music'), p = trackIdx('podcast');
+    $('music-count').textContent = m.length + (m.length === 1 ? ' track' : ' tracks');
+    $('pod-count').textContent = p.length + (p.length === 1 ? ' episode' : ' episodes');
+    $('music-actions').hidden = !m.length;
+    TRP.list($('music-list'), limit ? m.slice(0, LIMIT.music) : m, { kind: 'music', empty: 'No tracks yet.' });
+    TRP.list($('pod-list'), limit ? p.slice(0, LIMIT.podcasts) : p, { kind: 'podcast', empty: 'First episodes coming soon.' });
+    $('music-actions').querySelectorAll('.la-btn').forEach(function (b) {
+      b.onclick = function () { if (!m.length) return; b.dataset.act === 'shuffle' ? TRP.shuffleAll(m) : TRP.play(m[0], m); };
+    });
+  }
+
+  /* ── sidebar ───────────────────────────────────────── */
+  function renderSide() {
+    var counts = [['Photography', data.photos.length, 'photography'], ['Music', trackIdx('music').length, 'music'], ['Podcasts', trackIdx('podcast').length, 'podcasts'], ['Words', data.words.length, 'words']];
+    $('side-types').innerHTML = counts.map(function (c) {
+      return '<div class="sidebar-item link" data-go="' + c[2] + '"><span class="sidebar-label">' + c[0] + '</span><span class="sidebar-num">' + c[1] + '</span></div>';
+    }).join('');
+    var cities = {};
+    data.photos.forEach(function (p) { if (p.city) cities[p.city] = (cities[p.city] || 0) + 1; });
+    var keys = Object.keys(cities).sort(function (a, b) { return cities[b] - cities[a] || a.localeCompare(b); });
+    $('side-city-block').hidden = !keys.length;
+    $('side-cities').innerHTML = keys.map(function (k) { return '<div class="sidebar-item"><span class="sidebar-label">' + esc(k) + '</span><span class="sidebar-num">' + cities[k] + '</span></div>'; }).join('');
+    $('side-types').querySelectorAll('[data-go]').forEach(goLink);
+  }
+
+  /* ── tabs ──────────────────────────────────────────── */
+  function goLink(el) {
+    el.onclick = function () { history.pushState(null, '', '#' + el.dataset.go); show(el.dataset.go); window.scrollTo({ top: document.querySelector('.pub-tabs').offsetTop - 10, behavior: 'smooth' }); };
+  }
+  function show(tab) {
+    tab = ALIAS[tab] || tab;
+    if (TABS.indexOf(tab) < 0) tab = 'all';
+    if (tab !== state.tab && tab === 'words') state.wordType = 'All';
+    state.tab = tab;
+    document.querySelectorAll('.pub-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
+    var all = tab === 'all';
+    var m = trackIdx('music').length, p = trackIdx('podcast').length;
+    document.querySelectorAll('#main-content [data-sec]').forEach(function (el) {
+      var sec = el.dataset.sec, on = all || sec === tab;
+      if (all && sec === 'music' && !m) on = false;
+      if (all && sec === 'podcasts' && !p) on = false;
+      el.hidden = !on;
+    });
+    renderPhotos(all ? LIMIT.photography : 0);
+    renderWords(all ? LIMIT.words : 0);
+    renderAudio(all);
+    document.querySelectorAll('.see-all').forEach(function (b) {
+      var g = b.dataset.go, n = g === 'photography' ? data.photos.length : g === 'words' ? data.words.length : g === 'music' ? m : p;
+      b.hidden = !all || n <= LIMIT[g];
+      if (!b._wired) { goLink(b); b._wired = 1; }
+    });
+    restore();
+  }
+
+  function render() { gather(); renderSide(); show(state.tab); }
+
+  /* ── overlays ──────────────────────────────────────── */
+  var lastFocus = null;
+  function openOv(el) { lastFocus = document.activeElement; el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; var c = el.querySelector('.ov-close'); if (c) c.focus({ preventScroll: true }); }
+  function closeOv(el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
+  function openReader(id) {
+    var w = findWord(id); if (!w) return;
+    $('rd-cat').textContent = w.type;
+    $('rd-title').textContent = w.title;
+    $('rd-by').innerHTML = esc(w.author || 'Anonymous') + (w.date ? ' &nbsp;·&nbsp; ' + esc(w.date) : '');
+    $('rd-text').textContent = w.text;
+    var l = $('rd-listen'); l.hidden = !w.audio; l.onclick = function () { listen(id); };
+    $('reader').querySelector('.reader-box').scrollTop = 0;
+    openOv($('reader'));
+  }
+  var lbI = 0, lbList = [];
+  function openLightbox(i) { lbList = state.tab === 'all' ? data.photos.slice(0, LIMIT.photography) : data.photos; lbI = i; paintLb(); openOv($('lightbox')); }
+  function paintLb() {
+    var p = lbList[lbI]; if (!p) return;
+    $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(p.url) + '" alt="' + esc(p.caption) + '"/>';
+    $('lb-cap').innerHTML = esc(p.city) + (p.date ? ' · ' + esc(p.date) : '') + (p.caption ? '<em>' + esc(p.caption) + '</em>' : '') + '<span style="opacity:.5"> ' + (lbI + 1) + ' / ' + lbList.length + '</span>';
+    $('lb-prev').style.visibility = $('lb-next').style.visibility = lbList.length > 1 ? '' : 'hidden';
+  }
+  function lbStep(d) { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; paintLb(); }
+
+  function wireOverlays() {
+    ['reader', 'lightbox'].forEach(function (id) {
+      var el = $(id);
+      el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-close]')) closeOv(el); });
+    });
+    $('lb-prev').onclick = function (e) { e.stopPropagation(); lbStep(-1); };
+    $('lb-next').onclick = function (e) { e.stopPropagation(); lbStep(1); };
+    var x0 = null;
+    $('lightbox').addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    $('lightbox').addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) lbStep(dx < 0 ? 1 : -1); x0 = null; });
+    document.addEventListener('keydown', function (e) {
+      var lb = $('lightbox').classList.contains('open'), rd = $('reader').classList.contains('open');
+      if (!lb && !rd) return;
+      if (e.key === 'Escape') { e.stopPropagation(); closeOv(lb ? $('lightbox') : $('reader')); }
+      if (lb && e.key === 'ArrowLeft') lbStep(-1);
+      if (lb && e.key === 'ArrowRight') lbStep(1);
+    }, true);
+  }
+
+  /* ── boot ──────────────────────────────────────────── */
+  function boot() {
+    if (!$('main-content') || !$('sightings-grid')) return;
+    // overlays live directly under <body> so no transformed ancestor can trap their fixed position
+    ['reader', 'lightbox'].forEach(function (id) { var el = $(id); if (el && el.parentNode !== document.body) document.body.appendChild(el); });
+    wireOverlays();
+    state.tab = ALIAS[location.hash.slice(1)] || location.hash.slice(1) || 'all';
+    render();
+    window.addEventListener('popstate', function () { show(location.hash.slice(1) || 'all'); });
+    document.addEventListener('thereiam:cloud-ready', render);
+    document.addEventListener('thereiam:player-ready', function () { renderSide(); show(state.tab); });
+  }
+  window.IPS = { show: show, render: render };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

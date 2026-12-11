@@ -11,7 +11,7 @@
 }
 
 body {
-  animation: tr-fade-in 0.55s ease both;
+  animation: tr-fade-in 0.55s ease backwards;  /* "backwards": no transform left on body afterwards, so fixed bars stay pinned to the screen */
 }
 
 /* ── Universal interactive feel ── */

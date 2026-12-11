@@ -5,7 +5,7 @@
 
 const THEREIAM_DB = 'https://thereiam-d3127-default-rtdb.firebaseio.com';
 
-const CLOUD_KEYS = ['music', 'hoodies', 'archive', 'sightings', 'brandPhotos'];
+const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos'];
 
 window.THEREIAM_CLOUD = {
 
