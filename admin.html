@@ -935,7 +935,7 @@ var dupeIndex = {};
 function memberList(f) {
   return Object.keys(members || {}).filter(function (k) { return members[k] && typeof members[k] === 'object'; })
     .map(function (k) { var m = members[k]; m.id = k; m.status = m.status || 'to-mail'; return m; })
-    .filter(function (m) { return f === 'all' || (f === 'wants' ? m.wantsSubscription : f === 'dupes' ? !!dupeIndex[m.id] : m.status === f); })
+    .filter(function (m) { return f === 'all' || (f === 'wants' ? m.wantsSubscription && !m.subscriber : f === 'members' ? !!m.subscriber : f === 'dupes' ? !!dupeIndex[m.id] : m.status === f); })
     .sort(function (a, b) { return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0); });
 }
 // Possible duplicates: same mailing address (normalized) or same name under a different email
@@ -968,27 +968,51 @@ function dupePill(m, D) {
 function addr(m) { return [m.address1, m.address2, [m.city, m.state].filter(Boolean).join(', ') + (m.zip ? ' ' + m.zip : '')].filter(function (x) { return x && x.trim(); }).join(' · '); }
 function vList() {
   dupeIndex = dupes();
-  var n = { 'to-mail': memberList('to-mail').length, mailed: memberList('mailed').length, wants: memberList('wants').length, dupes: memberList('dupes').length, all: memberList('all').length };
-  var list = memberList(listFilter);
-  if (q) list = list.filter(function (m) { return JSON.stringify(m).toLowerCase().indexOf(q.toLowerCase()) > -1; });
-  var h = head('Mailing list', n.all + ' member' + (n.all === 1 ? '' : 's') + ' · ' + n['to-mail'] + ' sticker pack' + (n['to-mail'] === 1 ? '' : 's') + ' to mail · ' + n.wants + ' want the $5 care package',
+  var n = { 'to-mail': memberList('to-mail').length, mailed: memberList('mailed').length, wants: memberList('wants').length, members: memberList('members').length, dupes: memberList('dupes').length, all: memberList('all').length };
+  var list = shownMembers();
+  var h = head('Mailing list', n.all + ' on the list · ' + n['to-mail'] + ' sticker pack' + (n['to-mail'] === 1 ? '' : 's') + ' to mail · ' + n.wants + ' on the care package waitlist · ' + n.members + ' subscriber' + (n.members === 1 ? '' : 's'),
     '<label class="search">' + ic('search') + '<input class="inp" id="q" placeholder="Search names, emails, cities" value="' + esc(q) + '"/></label>');
   if (membersErr) h += '<div class="note">' + ic('warn') + '<div>' + membersErr + '</div></div>';
   if (n.dupes) h += '<div class="note info">' + ic('info') + '<div><b>' + n.dupes + ' sign-ups</b> share an address or a name with someone else on the list. They\u2019re flagged below; hover a flag to see who. Nothing is blocked; it\u2019s your call whether to send another pack.</div></div>';
   h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div class="seg">' +
-    [['to-mail', 'To mail'], ['mailed', 'Mailed'], ['wants', 'Wants $5']].concat(n.dupes ? [['dupes', 'Possible repeats']] : []).concat([['all', 'All']]).map(function (f) { return '<button data-lf="' + f[0] + '" class="' + (f[0] === listFilter ? 'on' : '') + '">' + f[1] + '<span class="n">' + n[f[0]] + '</span></button>'; }).join('') +
-    '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ex-ship" title="Addresses of everyone still waiting for a pack, ready to import into Pirate Ship">' + ic('download') + 'Labels CSV (Pirate Ship)</button><button class="btn" id="ex-mail" title="Names and emails, ready to import into an email tool">' + ic('download') + 'Emails CSV</button></div></div>';
+    [['to-mail', 'To mail'], ['mailed', 'Mailed'], ['wants', 'Waitlist'], ['members', 'Subscribers']].concat(n.dupes ? [['dupes', 'Possible repeats']] : []).concat([['all', 'All']]).map(function (f) { return '<button data-lf="' + f[0] + '" class="' + (f[0] === listFilter ? 'on' : '') + '">' + f[1] + '<span class="n">' + n[f[0]] + '</span></button>'; }).join('') +
+    '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cp-emails" title="Copies the emails in this tab, separated by commas, ready to paste into BCC">' + ic('copy') + 'Copy ' + list.length + ' email' + (list.length === 1 ? '' : 's') + '</button><button class="btn" id="bcc-emails" title="Opens a new email to yourself with everyone in this tab in BCC">' + ic('mail') + 'Email in BCC</button><button class="btn" id="ex-ship" title="Addresses of everyone still waiting for a pack, ready to import into Pirate Ship">' + ic('download') + 'Labels CSV (Pirate Ship)</button><button class="btn" id="ex-mail" title="Names and emails, ready to import into an email tool">' + ic('download') + 'Emails CSV</button></div></div>';
   h += '<div class="card list">';
   if (!list.length) h += '<div class="empty"><b>' + (q ? 'No matches' : listFilter === 'to-mail' ? 'No packs waiting' : 'Nobody here yet') + '</b>' + (listFilter === 'to-mail' && !q ? 'New sign-ups from the homepage popup show up here.' : '') + '</div>';
   list.forEach(function (m) {
     var mailed = m.status === 'mailed';
     h += '<div class="row" style="grid-template-columns:44px minmax(0,1fr) auto auto"><div class="th fb" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font:600 15px var(--serif);color:var(--ink)">' + esc((m.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
       '<div class="t"><b>' + esc(m.name || 'No name') + '</b><span><a href="mailto:' + esc(m.email) + '" style="color:inherit">' + esc(m.email) + '</a> · joined ' + esc(ago(m.createdAt)) + '</span><em>' + esc(addr(m)) + '</em></div>' +
-      '<div class="pills">' + dupePill(m, dupeIndex) + (m.wantsSubscription ? '<span class="pill cat" title="Wants to hear when the $5 monthly care package opens">Wants $5</span>' : '') +
+      '<div class="pills">' + dupePill(m, dupeIndex) + (m.subscriber ? '<span class="pill" style="background:var(--ink);color:#fbfaf6" title="Paying $5 care package subscriber' + (m.subscriberSince ? ' since ' + esc(m.subscriberSince.slice(0, 10)) : '') + '">Subscriber</span>' : m.wantsSubscription ? '<span class="pill cat" title="Asked to hear when the $5 monthly care package opens">Waitlist</span>' : '') +
         '<button class="pill ' + (mailed ? 'pub' : 'new') + '" data-mailed="' + esc(m.id) + '" title="Click to mark ' + (mailed ? 'not mailed' : 'mailed') + '">' + (mailed ? '<i></i>Mailed' : 'To mail') + '</button></div>' +
-      '<div class="acts"><button class="icon-btn" data-copy="' + esc([m.name, m.address1, m.address2, (m.city || '') + ', ' + (m.state || '') + ' ' + (m.zip || '')].filter(Boolean).join('\n')) + '" title="Copy mailing address">' + ic('copy') + '</button><button class="icon-btn bad" data-memx="' + esc(m.id) + '" title="Remove from list">' + ic('trash') + '</button></div></div>';
+      '<div class="acts"><button class="icon-btn" data-member="' + esc(m.id) + '" title="' + (m.subscriber ? 'Remove from $5 subscribers' : 'Mark as a $5 care package subscriber') + '" style="' + (m.subscriber ? 'color:var(--accent)' : '') + '">' + ic('star') + '</button><button class="icon-btn" data-copy="' + esc([m.name, m.address1, m.address2, (m.city || '') + ', ' + (m.state || '') + ' ' + (m.zip || '')].filter(Boolean).join('\n')) + '" title="Copy mailing address">' + ic('copy') + '</button><button class="icon-btn bad" data-memx="' + esc(m.id) + '" title="Remove from list">' + ic('trash') + '</button></div></div>';
   });
   return h + '</div><p class="hint" style="margin-top:12px">Pirate Ship: Ship → Import Spreadsheet → upload the labels CSV. After you buy the labels, mark them mailed here.</p>';
+}
+function shownMembers() {
+  var list = memberList(listFilter);
+  if (q) list = list.filter(function (m) { return JSON.stringify(m).toLowerCase().indexOf(q.toLowerCase()) > -1; });
+  return list;
+}
+function emailsOf(list) { var seen = {}; return list.map(function (m) { return String(m.email || '').trim(); }).filter(function (e) { if (!e || seen[e]) return false; seen[e] = 1; return true; }); }
+async function copyEmails() {
+  var e = emailsOf(shownMembers()); if (!e.length) { toast('No emails in this tab'); return; }
+  try { await navigator.clipboard.writeText(e.join(', ')); toast(e.length + ' email' + (e.length === 1 ? '' : 's') + ' copied. Paste them into BCC.'); }
+  catch (x) { window.prompt('Copy these emails:', e.join(', ')); }
+}
+function bccEmails() {
+  var e = emailsOf(shownMembers()); if (!e.length) { toast('No emails in this tab'); return; }
+  var url = 'mailto:' + encodeURIComponent(CFG.adminEmail || '') + '?bcc=' + e.map(encodeURIComponent).join(',') + '&subject=' + encodeURIComponent('In Plain Sight');
+  if (url.length > 1900) { copyEmails(); toast('Too many to open directly: emails copied instead. Paste them into BCC.', null, null, 6000); return; }
+  location.href = url;
+}
+async function setSubscriber(id, on) {
+  try {
+    var b = { subscriber: on, subscriberSince: on ? (members[id].subscriberSince || now()) : null };
+    await api('PATCH', '/subscribers/' + id, b);
+    members[id].subscriber = on; members[id].subscriberSince = b.subscriberSince; render();
+    toast(on ? 'Marked as a $5 subscriber' : 'Removed from subscribers', 'Undo', function () { setSubscriber(id, !on); });
+  } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
 }
 async function setMailed(ids, mailed) {
   try {
@@ -1022,7 +1046,7 @@ function exportShip() {
 }
 function exportMail() {
   var list = memberList('all'); if (!list.length) { toast('The list is empty'); return; }
-  download('in-plain-sight-list-' + now().slice(0, 10) + '.csv', csv([['Name', 'Email', 'Joined', 'Wants $5 care package', 'City', 'State']].concat(list.map(function (m) { return [m.name, m.email, (m.createdAt || '').slice(0, 10), m.wantsSubscription ? 'yes' : 'no', m.city, m.state]; }))));
+  download('in-plain-sight-list-' + now().slice(0, 10) + '.csv', csv([['Name', 'Email', 'Joined', 'Care package waitlist', 'Subscriber', 'City', 'State']].concat(list.map(function (m) { return [m.name, m.email, (m.createdAt || '').slice(0, 10), m.wantsSubscription ? 'yes' : 'no', m.subscriber ? 'yes' : 'no', m.city, m.state]; }))));
 }
 
 /* ── shop: order, flags, creator & checkout ── */
@@ -1118,6 +1142,9 @@ function wire() {
   m.querySelectorAll('[data-memx]').forEach(function (el) { el.onclick = function () { delMember(el.dataset.memx); }; });
   var es = $('ex-ship'); if (es) es.onclick = exportShip;
   var em = $('ex-mail'); if (em) em.onclick = exportMail;
+  var ce = $('cp-emails'); if (ce) ce.onclick = copyEmails;
+  var be = $('bcc-emails'); if (be) be.onclick = bccEmails;
+  m.querySelectorAll('[data-member]').forEach(function (el) { el.onclick = function () { var id = el.dataset.member; setSubscriber(id, !members[id].subscriber); }; });
   ['ck_base', 'ck_addon'].forEach(function (id) { var e = $(id); if (e) e.oninput = paintCkLinks; });
   if (view === 'checkout') paintCkLinks();
   m.querySelectorAll('[data-edit]').forEach(function (el) { el.onclick = function () { openDrawer(view, el.dataset.edit); }; });
