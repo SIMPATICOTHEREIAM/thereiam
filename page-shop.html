@@ -172,7 +172,8 @@
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:12px 18px;opacity:0;transition:all .3s;z-index:120;pointer-events:none;}
     .toast.show{opacity:1;transform:translateX(-50%);}
 
-    footer{border-top:1px solid var(--rule);padding:22px 48px;display:flex;justify-content:space-between;font-size:8px;color:var(--ink-dim);position:relative;z-index:1;}
+    footer{border-top:1px solid var(--rule);padding:22px 48px;display:flex;justify-content:space-between;flex-wrap:wrap;row-gap:12px;font-size:8px;color:var(--ink-dim);position:relative;z-index:1;}
+    footer .f-tm{flex-basis:100%;text-transform:none;letter-spacing:.04em;font-size:9px;opacity:.85;}
 
     @media(max-width:900px){
       .pub-topbar{padding:12px 16px;}
@@ -292,7 +293,7 @@
   </section>
 </main>
 
-<footer class="mono"><span>© THEREIAM LLC · Baltimore, MD</span><span>Hand printed · Made to order</span></footer>
+<footer class="mono"><span>© THEREIAM LLC · Baltimore, MD</span><span>Hand printed · Made to order</span><span class="f-tm">THEREIAM, In Plain Sight and the smiley logo are trademarks of THEREIAM LLC.</span></footer>
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeOrder()">
   <div class="m-box">
