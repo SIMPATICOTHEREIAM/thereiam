@@ -140,13 +140,14 @@
     .ooo-badge{position:absolute;top:12px;left:12px;font-size:7.5px;background:var(--paper);border:1px solid var(--ink);padding:4px 8px;}
     .ooo-card.sold .img::before{content:'';position:absolute;inset:0;background:rgba(236,232,220,.5);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);}
     .ooo-card.sold .ooo-badge{background:var(--ink);color:var(--paper);}
-    .ooo-card .img{position:relative;cursor:pointer;transition:background-image .2s;}
+    .ooo-card .img{position:relative;overflow:hidden;cursor:pointer;transition:background-image .2s;}
     .ooo-thumbs{display:flex;gap:6px;padding:8px 10px 0;}
     .ooo-thumbs button{width:44px;height:44px;border:1px solid transparent;background:#ddd center/cover no-repeat;cursor:pointer;opacity:.55;padding:0;}
     .ooo-thumbs button.on,.ooo-thumbs button:hover{opacity:1;border-color:var(--ink);}
-    .ess-card.soldout .gallery img{filter:grayscale(.6) opacity(.7);}
-    .ooo-card.sold .img::after{content:'SOLD';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-4deg);background:var(--ink);color:var(--paper);text-align:center;font-family:'Northpoint','Playfair Display',serif;font-size:30px;letter-spacing:.32em;padding:14px 0 12px .32em;box-shadow:0 10px 30px rgba(0,0,0,.25);}
-    .ess-card.soldout .gallery::after{content:'SOLD OUT';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--paper);text-align:center;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.4em;padding:12px 0;z-index:2;}
+    .ess-card.soldout .gallery img{filter:grayscale(.5) opacity(.85);}
+    .ooo-card.sold .img::after{content:'SOLD';position:absolute;left:-25%;right:-25%;top:50%;transform:translateY(-50%) rotate(-14deg);background:rgba(58,54,48,.5);-webkit-backdrop-filter:blur(3px) saturate(.6);backdrop-filter:blur(3px) saturate(.6);color:rgba(245,242,235,.96);text-align:center;font-family:'Northpoint','Playfair Display',serif;letter-spacing:.34em;border-top:1px solid rgba(245,242,235,.28);border-bottom:1px solid rgba(245,242,235,.28);z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.18);font-size:clamp(22px,3vw,32px);padding:14px 0 11px .34em;}
+    .ess-card.soldout .gallery::after{content:'SOLD OUT';position:absolute;left:-25%;right:-25%;top:50%;transform:translateY(-50%) rotate(-14deg);background:rgba(58,54,48,.5);-webkit-backdrop-filter:blur(3px) saturate(.6);backdrop-filter:blur(3px) saturate(.6);color:rgba(245,242,235,.96);text-align:center;font-family:'Northpoint','Playfair Display',serif;letter-spacing:.34em;border-top:1px solid rgba(245,242,235,.28);border-bottom:1px solid rgba(245,242,235,.28);z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.18);font-size:clamp(22px,3.4vw,38px);padding:16px 0 13px .34em;}
+    .ess-card.soldout .gallery .g-tag{display:none;}
     .g-tag:empty{display:none;}
     .empty{border:1px dashed rgba(28,22,16,.3);padding:70px 24px;text-align:center;}
     .empty h3{font-family:'Northpoint','Playfair Display',serif;font-size:38px;font-weight:400;letter-spacing:.04em;margin-bottom:12px;}
