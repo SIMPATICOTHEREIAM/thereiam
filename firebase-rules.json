@@ -12,21 +12,32 @@
       ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
       "$id": {
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
-        ".validate": "newData.hasChildren(['name', 'email', 'category', 'createdAt'])"
+        ".validate": "$id.length <= 40 && newData.hasChildren(['name', 'email', 'category', 'createdAt'])",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 254" },
+        "text": { ".validate": "newData.isString() && newData.val().length <= 40000" },
+        "files": {
+          "$f": {
+            "data": { ".validate": "newData.isString() && newData.val().length <= 3000000" },
+            "$x": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 2000)" }
+          }
+        },
+        "$other": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000)" }
       }
     },
     "smiles": {
       ".read": true,
       "$id": {
         ".write": true,
-        ".validate": "newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
+        ".validate": "$id.length <= 80 && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
       }
     },
     "subscribers": {
       ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
       "$id": {
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
-        ".validate": "newData.hasChildren(['name', 'email', 'createdAt'])"
+        ".validate": "$id.length <= 254 && newData.hasChildren(['name', 'email', 'createdAt'])",
+        "$other": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 300)" }
       }
     }
   }

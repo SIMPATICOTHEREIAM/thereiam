@@ -535,7 +535,8 @@ var trCurrentFilter = 'all';
   function warmNextNow() {
     var n = userQ.length ? userQ[0] : upNext()[0];
     if (n == null || !TR_TRACKS[n]) return;
-    try { var a = new Audio(); a.preload = 'auto'; a.src = TR_TRACKS[n].src; } catch (e) {}
+    // only the first bit of the next song, so skipped songs don't cost a full download
+    try { var a = new Audio(); a.preload = 'metadata'; a.src = TR_TRACKS[n].src; } catch (e) {}
   }
 
   function playNow() {

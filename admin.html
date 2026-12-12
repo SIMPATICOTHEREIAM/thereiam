@@ -1222,8 +1222,24 @@ function vSettings() {
   h += canUpload() ? '<p>Photos and audio upload straight to Cloudinary (<code>' + esc(CFG.cloudinary.cloud) + '</code>, preset <code>' + esc(CFG.cloudinary.preset) + '</code>), from here and from the public submit form.</p>'
     : '<p>Without this, you paste links instead of uploading, and people can only send photos (not audio files) through Submit Your Work.</p><ol class="steps"><li>cloudinary.com → Settings (gear) → <b>Upload</b> → Upload presets → <b>Add upload preset</b>.</li><li>Signing mode: <b>Unsigned</b>. Folder: <code>in-plain-sight</code>. Save.</li><li>Send the preset name to Claude (or paste it into <code>cloudinary.preset</code> in <code>thereiam-firebase.js</code>).</li></ol>';
   h += '</div>';
+  var lb = ''; try { lb = localStorage.getItem('adm_last_backup') || ''; } catch (e) {}
+  h += '<div class="card set"><h3>Backup</h3><p>Downloads everything stored in the database to one file: every photo, song, episode and piece listed on the site, the shop, submissions and the mailing list. The photos and audio themselves stay on Cloudinary; the file keeps their links. Save it somewhere safe (Google Drive works) once a month or before big changes.</p>' +
+    '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn primary" id="s_backup">' + ic('download') + 'Download backup</button><span class="hint" style="margin:0">' + (lb ? 'Last backup from this browser: ' + esc(new Date(lb).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : 'No backup downloaded from this browser yet.') + '</span></div></div>';
   if (!locked()) h += '<div class="card set"><h3>Temporary password</h3><p>Only used until sign-in is on. Saved in this browser.</p><div style="display:flex;gap:10px;max-width:420px"><input class="inp" id="s_pw" type="password" placeholder="New password"/><button class="btn" id="s_pw_save">Change</button></div></div>';
   return h;
+}
+
+async function backup() {
+  var b = $('s_backup'); b.disabled = true;
+  try {
+    var out = { exportedAt: now(), site: 'inplainsight.us.com' };
+    var parts = ['content', 'settings', 'submissions', 'subscribers', 'smiles'];
+    for (var i = 0; i < parts.length; i++) { try { out[parts[i]] = await api('GET', '/' + parts[i]); } catch (e) { out[parts[i]] = { _error: e.message }; } }
+    download('in-plain-sight-backup-' + now().slice(0, 10) + '.json', JSON.stringify(out, null, 2));
+    try { localStorage.setItem('adm_last_backup', now()); } catch (e) {}
+    render(); toast('Backup downloaded');
+  } catch (e) { toast('Backup failed: ' + e.message); }
+  b.disabled = false;
 }
 
 /* ── wiring after each render ── */
@@ -1234,6 +1250,7 @@ function wire() {
   m.querySelectorAll('[data-move]').forEach(function (el) { el.onclick = function () { moveItem(view, el.dataset.move, +el.dataset.dir); }; });
   m.querySelectorAll('[data-flag]').forEach(function (el) { el.onclick = function () { flagItem(view, el.dataset.fid, el.dataset.flag); }; });
   var cs = $('ck_save'); if (cs) cs.onclick = saveCheckout;
+  var bk = $('s_backup'); if (bk) bk.onclick = backup;
   m.querySelectorAll('[data-lf]').forEach(function (el) { el.onclick = function () { listFilter = el.dataset.lf; render(); }; });
   m.querySelectorAll('[data-mailed]').forEach(function (el) { el.onclick = function () { var id = el.dataset.mailed; setMailed([id], members[id].status !== 'mailed'); }; });
   m.querySelectorAll('[data-memx]').forEach(function (el) { el.onclick = function () { delMember(el.dataset.memx); }; });
