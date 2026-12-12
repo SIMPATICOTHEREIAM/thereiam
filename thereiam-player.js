@@ -633,8 +633,15 @@ var trCurrentFilter = 'all';
     if (!('mediaSession' in navigator)) return;
     var t = cur(); if (!t) return;
     try {
-      var art = t.art ? [{ src: new URL(window.THEREIAM_IMG ? THEREIAM_IMG(t.art, 512) : t.art, location.href).href, sizes: '512x512' }] : [{ src: new URL(SMILEY, location.href).href, sizes: '704x763', type: 'image/png' }];
-      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || 'THEREIAM', album: t.project || 'In Plain Sight', artwork: art });
+      // JPEG for the lock screen: iOS won't draw WebP or JPEG XL there
+      var jpg = function (w) { var u = window.THEREIAM_IMG ? THEREIAM_IMG(t.art, w) : t.art; return new URL(u.replace('/f_webp,', '/f_jpg,'), location.href).href; };
+      var art = t.art ? [96, 256, 512].map(function (w) { return { src: jpg(w), sizes: w + 'x' + w, type: 'image/jpeg' }; })
+        : [{ src: new URL(SMILEY, location.href).href, sizes: '704x763', type: 'image/png' }];
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || 'THEREIAM', album: t.project || t.album || 'In Plain Sight', artwork: art });
+      // songs get previous/next on the lock screen; podcasts get the skip-back/forward buttons
+      var pod = isPod(t);
+      try { navigator.mediaSession.setActionHandler('seekbackward', pod ? function (d) { skip(-(d.seekOffset || 15)); } : null); } catch (e) {}
+      try { navigator.mediaSession.setActionHandler('seekforward', pod ? function (d) { skip(d.seekOffset || 30); } : null); } catch (e) {}
     } catch (e) {}
   }
   function wireMedia() {
@@ -642,7 +649,6 @@ var trCurrentFilter = 'all';
     var h = {
       play: function () { playNow(); }, pause: function () { trAudio.pause(); },
       previoustrack: function () { prev(); }, nexttrack: function () { next(); },
-      seekbackward: function (d) { skip(-(d.seekOffset || 15)); }, seekforward: function (d) { skip(d.seekOffset || 30); },
       seekto: function (d) { if (isFinite(d.seekTime)) { trAudio.currentTime = d.seekTime; paintProgress(); } }
     };
     Object.keys(h).forEach(function (k) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} });
@@ -757,7 +763,7 @@ var trCurrentFilter = 'all';
     trAudio.preload = 'metadata';
     trAudio.volume = st.vol != null ? st.vol : 1;
     trAudio.addEventListener('play', function () { st.playing = true; st.hidden = false; persist(); paintPlay(); });
-    trAudio.addEventListener('playing', function () { $('tr-player') && $('tr-player').classList.remove('is-wait'); mediaPos(); });
+    trAudio.addEventListener('playing', function () { $('tr-player') && $('tr-player').classList.remove('is-wait'); media(); mediaPos(); });
     trAudio.addEventListener('pause', function () { st.playing = false; persist(); paintPlay(); paintProgress(); });
     trAudio.addEventListener('waiting', function () { $('tr-player') && $('tr-player').classList.add('is-wait'); });
     trAudio.addEventListener('canplay', function () { $('tr-player') && $('tr-player').classList.remove('is-wait'); });
