@@ -29,7 +29,8 @@ window.THEREIAM_IMG = function (url, width) {
   if (!/^(v\d+\/|[^/]*\/)?/.test(rest)) return url;
   if (/^[a-z]_[^/]*\//.test(rest)) return url;           // already has a transformation
   rest = rest.replace(/\.(heic|heif|tiff?|bmp)$/i, '.jpg');
-  return m[1] + 'f_auto,q_auto,c_limit,w_' + (width || 1600) + '/' + rest;
+  // WebP, not f_auto: f_auto sends iPhone Safari JPEG XL, which iOS often fails to draw (blank covers)
+  return m[1] + 'f_webp,q_auto,c_limit,w_' + (width || 1600) + '/' + rest;
 };
 
 const CLOUD_KEYS = ['music', 'podcasts', 'hoodies', 'archive', 'sightings', 'brandPhotos', 'shopEssentials', 'shopOneOfOnes', 'shopSettings'];
