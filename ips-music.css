@@ -105,3 +105,18 @@
   .ipm-toast.lift { bottom: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { .ipm *, .ipm-menu, .ipm-dlg, .ipm-toast { transition: none !important; animation: none !important; } }
+
+/* menus: titles, icons, phone action sheet */
+.ipm-mh small { display: block; font-weight: 400; font-size: 11.5px; color: rgba(26,22,18,.45); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
+.ipm-menu button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipm-menu button svg { width: 17px; height: 17px; color: rgba(26,22,18,.6); }
+.ipm-menu button.danger, .ipm-menu button.danger svg { color: #8a2a1c; }
+.ipm-card, .ipm-card img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ipm-card.pressed .ipm-art { transform: scale(.97); transition: transform .2s; }
+.ipm-mveil { position: fixed; inset: 0; z-index: 2147483590; background: rgba(14,11,8,.4); opacity: 0; transition: opacity .2s; touch-action: none; }
+.ipm-mveil.on { opacity: 1; }
+.ipm-menu.ipm-asheet { left: 8px !important; right: 8px; top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)); max-width: none; min-width: 0; max-height: 75vh; border-radius: 16px; padding: 8px; animation: ipm-up .26s cubic-bezier(.32,.72,0,1); }
+@keyframes ipm-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ipm-asheet .ipm-mh { padding: 10px 14px 10px; font-size: 14px; color: #1a1612; border-bottom: 1px solid rgba(26,22,18,.08); margin-bottom: 4px; white-space: normal; }
+.ipm-asheet button { padding: 13px 14px; font-size: 15.5px; }
+.ipm-asheet .ipm-mcancel { justify-content: center; margin-top: 6px; border-top: 1px solid rgba(26,22,18,.08); border-radius: 0 0 10px 10px; font-weight: 600; }

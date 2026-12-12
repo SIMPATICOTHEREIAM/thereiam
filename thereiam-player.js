@@ -38,6 +38,10 @@ var trCurrentFilter = 'all';
   var durs = load(DUR_KEY, {}) || {};
   var ctx = [];          // indexes in TR_TRACKS that make up the current queue context
   var order = [];        // play order over ctx (shuffled or not)
+  var userQ = [];        // songs the listener queued ("Next in queue"); they play before the context continues
+  var cpos = -1;         // where we are in `order`
+  var fromQ = false;     // the current song came from userQ
+  var ctxName = st.cn || '';
   var shuffle = !!st.shuffle, repeat = st.repeat || 'off', rate = st.rate || 1;
   var dragging = null, built = false, lists = [], toastTimer = null, raf = 0;
 
@@ -103,6 +107,7 @@ var trCurrentFilter = 'all';
     fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-family="Space Mono,monospace" stroke="none" fill="currentColor">30</text></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -140,7 +145,7 @@ var trCurrentFilter = 'all';
         '</header>' +
         '<div class="tr-sheet-body">' +
           '<div class="tr-np" id="tr-np">' +
-            '<div class="tr-np-art-wrap"><div id="tr-np-art"></div></div>' +
+            '<div class="tr-np-art-wrap" id="tr-np-art-wrap"><div id="tr-np-art"></div></div>' +
             '<div class="tr-np-meta"><div class="tr-np-title" id="tr-np-title">—</div><div class="tr-np-sub" id="tr-np-sub"></div></div>' +
             '<div class="tr-scrub tr-np-scrub" data-scrub="np" role="slider" aria-label="Seek" tabindex="0"><div class="tr-scrub-track"><div class="tr-scrub-buf"></div><div class="tr-scrub-fill"></div><span class="tr-scrub-knob"></span></div></div>' +
             '<div class="tr-np-times"><span id="tr-t-el">0:00</span><span id="tr-t-rem">-0:00</span></div>' +
@@ -158,7 +163,7 @@ var trCurrentFilter = 'all';
       '</section>' +
       '<div class="tr-toast" id="tr-toast" role="status"></div>';
 
-    $('tr-mini-open').onclick = openSheet;
+    $('tr-mini-open').onclick = function () { if (this._noClick && Date.now() - this._noClick < 600) return; openSheet(); };
     $('tr-mini-open').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(); } };
     $('tr-mini-pp').onclick = toggle;
     $('tr-pp').onclick = toggle;
@@ -213,21 +218,44 @@ var trCurrentFilter = 'all';
   }
 
   function wireSwipe() {
-    var sh = $('tr-sheet'), y0 = null, dy = 0;
+    var sh = $('tr-sheet'), y0 = null, x0 = 0, dy = 0, lock = null;
     sh.addEventListener('touchstart', function (e) {
       if (e.target.closest('.tr-scrub,input,.tr-q')) return;
-      y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none';
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; lock = null; sh.style.transition = 'none';
     }, { passive: true });
     sh.addEventListener('touchmove', function (e) {
       if (y0 == null) return;
-      dy = Math.max(0, e.touches[0].clientY - y0);
+      var my = e.touches[0].clientY - y0, mx = e.touches[0].clientX - x0;
+      if (!lock) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) lock = 'x'; else if (Math.abs(my) > 10) lock = 'y'; }
+      if (lock !== 'y') return;
+      dy = Math.max(0, my);
       sh.style.transform = 'translateY(' + dy + 'px)';
     }, { passive: true });
     sh.addEventListener('touchend', function () {
       if (y0 == null) return;
       sh.style.transition = ''; sh.style.transform = '';
-      if (dy > 110) closeSheet();
+      if (lock === 'y' && dy > 110) closeSheet();
       y0 = null;
+    });
+    // swipe the artwork or the mini player sideways to change songs
+    hSwipe($('tr-np-art-wrap'), $('tr-np-art-wrap'));
+    hSwipe($('tr-mini-open'), $('tr-mini-open'));
+  }
+  function hSwipe(el, mover) {
+    if (!el) return;
+    var x0, y0, lock = null, dx = 0;
+    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; lock = null; dx = 0; mover.style.transition = 'none'; }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!lock) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) lock = 'x'; else if (Math.abs(my) > 10) lock = 'y'; }
+      if (lock !== 'x' || isPod(cur())) return;
+      dx = mx;
+      mover.style.transform = 'translateX(' + dx * 0.6 + 'px)'; mover.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / 320));
+    }, { passive: true });
+    el.addEventListener('touchend', function () {
+      mover.style.transition = ''; mover.style.transform = ''; mover.style.opacity = '';
+      if (lock === 'x') { el._noClick = Date.now(); if (!isPod(cur())) { if (dx < -60) next(); else if (dx > 60) prevSong(); } }
+      lock = null;
     });
   }
 
@@ -307,26 +335,156 @@ var trCurrentFilter = 'all';
     }
   }
 
+  function posNow() { return cpos > -1 && order[cpos] != null ? cpos : fromQ ? -1 : order.indexOf(trIdx); }
+  function upNext() {
+    var pos = posNow();
+    if (pos < 0) return fromQ ? order.slice(0) : [];
+    return order.slice(pos + 1).concat(repeat === 'all' ? order.slice(0, pos + (fromQ ? 1 : 0)) : []);
+  }
+  function qRow(i, k) {
+    var t = TR_TRACKS[i], u = k != null;
+    return '<div class="tr-q-row' + (u ? ' tr-q-u' : '') + '" role="button" tabindex="0" data-i="' + i + '"' + (u ? ' data-k="' + k + '"' : '') + '>' + artHTML(t, 'tr-q-art') +
+      '<span class="tr-q-meta"><span class="tr-q-t">' + esc(t.title) + '</span><span class="tr-q-s">' + esc([t.artist, t.album].filter(Boolean).join(' · ')) + '</span></span>' +
+      '<span class="tr-q-d">' + esc(durOf(t)) + '</span>' +
+      (u ? '<button class="tr-q-x" type="button" aria-label="Remove ' + esc(t.title) + ' from the queue">' + I.close + '</button><span class="tr-q-drag" aria-label="Drag to reorder" title="Drag to reorder">' + I.grip + '</span>' : '') + '</div>';
+  }
   function paintQueue() {
     var box = $('tr-q-list'); if (!box) return;
-    var pos = order.indexOf(trIdx);
-    var up = pos > -1 ? order.slice(pos + 1).concat(repeat === 'all' ? order.slice(0, pos) : []) : [];
-    $('tr-q-ctx').textContent = up.length ? up.length + (up.length === 1 ? ' track' : ' tracks') : '';
-    if (!up.length) { box.innerHTML = '<div class="tr-q-empty">Nothing queued after this.</div>'; return; }
-    box.innerHTML = up.slice(0, 60).map(function (i) {
-      var t = TR_TRACKS[i];
-      return '<button class="tr-q-row" data-i="' + i + '">' + artHTML(t, 'tr-q-art') +
-        '<span class="tr-q-meta"><span class="tr-q-t">' + esc(t.title) + '</span><span class="tr-q-s">' + esc(t.artist) + '</span></span>' +
-        '<span class="tr-q-d">' + esc(durOf(t)) + '</span></button>';
-    }).join('');
-    box.querySelectorAll('.tr-q-row').forEach(function (b) { b.onclick = function () { jump(+b.dataset.i, true); }; });
+    var up = upNext(), n = userQ.length + up.length;
+    $('tr-q-ctx').textContent = n ? n + (n === 1 ? ' song' : ' songs') : '';
+    if (!n) { box.innerHTML = '<div class="tr-q-empty">Nothing up next. Swipe right on any song, or long-press it, to add it to your queue.</div>'; return; }
+    var h = '';
+    if (userQ.length) h += '<div class="tr-qs-h"><span>Next in queue</span><button class="tr-qs-clear" type="button" id="tr-q-clear">Clear queue</button></div><div class="tr-qs tr-qs-u">' + userQ.map(qRow).join('') + '</div>';
+    if (up.length) h += '<div class="tr-qs-h"><span>Next from' + (ctxName ? ': <b>' + esc(ctxName) + '</b>' : '') + '</span></div><div class="tr-qs">' + up.slice(0, 80).map(function (i) { return qRow(i, null); }).join('') + '</div>';
+    box.innerHTML = h;
+    if ($('tr-q-clear')) $('tr-q-clear').onclick = function () { var was = userQ.slice(); userQ = []; afterQ(); note('Queue cleared', 'Undo', function () { userQ = was.concat(userQ); afterQ(); }); };
+    box.querySelectorAll('.tr-q-row').forEach(function (r) {
+      var i = +r.dataset.i, u = r.dataset.k != null, k = +r.dataset.k;
+      var go = function () {
+        if ((r._noClick && Date.now() - r._noClick < 700) || Date.now() - dragEnd < 500) return;
+        if (u) { userQ.splice(0, k + 1); persist(); loadTrack(i, null, true); playNow(); }
+        else jump(i, true);
+      };
+      r.onclick = function (e) { if (e.target.closest('.tr-q-x,.tr-q-drag')) return; go(); };
+      r.onkeydown = function (e) { if (e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } if (u && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeQ(k); } };
+      gest(r, {
+        left: u ? { label: 'Remove', cls: 'rm', fn: function () { removeQ(k); } } : null,
+        right: u ? null : { label: 'Add to queue', fn: function () { addQueue(i); } },
+        menu: window.IPSMusic ? function (pt) { IPSMusic.menu(i, pt, u ? [{ label: 'Remove from queue', fn: function () { removeQ(k); } }] : null); } : null
+      });
+    });
+    box.querySelectorAll('.tr-q-x').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); removeQ(+b.closest('.tr-q-row').dataset.k); }; });
+    wireDrag(box);
   }
+  var dragEnd = 0;
+  function removeQ(k) {
+    var i = userQ[k]; if (i == null) return;
+    userQ.splice(k, 1); afterQ();
+    note('Removed from queue', 'Undo', function () { userQ.splice(Math.min(k, userQ.length), 0, i); afterQ(); });
+  }
+  function afterQ() { persist(); paintQueue(); warmNext(); }
+  // drag the grip to reorder "Next in queue"
+  function wireDrag(box) {
+    box.querySelectorAll('.tr-q-drag').forEach(function (h) {
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var row = h.closest('.tr-q-row'), list = row.parentNode, y0 = e.clientY;
+        try { h.setPointerCapture(e.pointerId); } catch (er) {}
+        row.classList.add('dragging');
+        function move(ev) {
+          var dy = ev.clientY - y0, sib = dy < 0 ? row.previousElementSibling : row.nextElementSibling;
+          if (sib) {
+            var r = sib.getBoundingClientRect(), mid = r.top + r.height / 2;
+            if ((dy < 0 && ev.clientY < mid) || (dy > 0 && ev.clientY > mid)) {
+              if (dy < 0) list.insertBefore(row, sib); else list.insertBefore(sib, row);
+              y0 += (dy < 0 ? -1 : 1) * r.height; dy = ev.clientY - y0;
+            }
+          }
+          row.style.transform = 'translateY(' + dy + 'px)';
+        }
+        function up() {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+          row.style.transform = ''; row.classList.remove('dragging'); dragEnd = Date.now();
+          userQ = Array.prototype.map.call(list.querySelectorAll('.tr-q-u'), function (r) { return +r.dataset.i; });
+          afterQ();
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      });
+    });
+  }
+
+  /* ── touch gestures: swipe a row sideways, long-press (or right/two-finger click) for options ── */
+  function gest(row, o) {
+    var x0, y0, id = null, mode = null, dx = 0, lp = 0;
+    function reset() { clearTimeout(lp); row.classList.remove('sw-on', 'sw-armed', 'sw-l', 'sw-r'); row.style.removeProperty('--sx'); delete row.dataset.swc; mode = null; id = null; }
+    row.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch' || e.target.closest('.tr-q-drag,.tr-row-act,.tr-q-x')) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null;
+      if (o.menu) lp = setTimeout(function () {
+        if (mode) return;
+        mode = 'press'; row._noClick = Date.now();
+        row.classList.add('pressed'); setTimeout(function () { row.classList.remove('pressed'); }, 260);
+        try { navigator.vibrate && navigator.vibrate(10); } catch (er) {}
+        o.menu({ x: x0, y: y0 });
+      }, 480);
+    });
+    row.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id || mode === 'press' || mode === 'y') return;
+      var mx = e.clientX - x0, my = e.clientY - y0;
+      if (!mode) {
+        if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.2 && (o.left || o.right)) { mode = 'x'; clearTimeout(lp); try { row.setPointerCapture(id); } catch (er) {} row.classList.add('sw-on'); }
+        else if (Math.abs(mx) > 8 || Math.abs(my) > 8) { mode = 'y'; clearTimeout(lp); return; }
+        else return;
+      }
+      dx = mx;
+      if (dx > 0 && !o.right) dx = 0;
+      if (dx < 0 && !o.left) dx = 0;
+      var a = Math.abs(dx); if (a > 96) dx = (dx > 0 ? 1 : -1) * (96 + (a - 96) * 0.25);
+      row.style.setProperty('--sx', dx + 'px');
+      row.classList.toggle('sw-r', dx > 0); row.classList.toggle('sw-l', dx < 0);
+      var side = dx > 0 ? o.right : dx < 0 ? o.left : null;
+      row.dataset.swl = side ? side.label : '';
+      if (side && side.cls) row.dataset.swc = side.cls; else delete row.dataset.swc;
+      var arm = Math.abs(dx) > 72;
+      if (arm !== row.classList.contains('sw-armed')) { row.classList.toggle('sw-armed', arm); if (arm) { try { navigator.vibrate && navigator.vibrate(6); } catch (er) {} } }
+    });
+    function end(e) {
+      if (e.pointerId !== id) return;
+      clearTimeout(lp);
+      if (mode === 'x') { row._noClick = Date.now(); var act = dx > 72 ? o.right : dx < -72 ? o.left : null; reset(); if (act) act.fn(); return; }
+      reset();
+    }
+    row.addEventListener('pointerup', end);
+    row.addEventListener('pointercancel', function (e) { if (e.pointerId === id) reset(); });
+    if (o.menu) row.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      if (row._noClick && Date.now() - row._noClick < 800) return;
+      o.menu({ x: e.clientX, y: e.clientY });
+    });
+  }
+
+  /* ── the listener's queue ── */
+  function addQueue(list, front) {
+    list = (Array.isArray(list) ? list : [list]).filter(function (i) { return TR_TRACKS[i]; });
+    if (!list.length) return;
+    if (trIdx < 0 || !trAudio.src) {           // nothing playing yet: start with these
+      ctxName = ''; setContext(list); persist(); loadTrack(order[0]); playNow();
+      note('Playing ' + (list.length === 1 ? TR_TRACKS[list[0]].title : list.length + ' songs')); return;
+    }
+    if (front) userQ = list.concat(userQ); else userQ = userQ.concat(list);
+    afterQ();
+    var what = list.length === 1 ? '“' + TR_TRACKS[list[0]].title + '”' : list.length + ' songs';
+    note(front ? what + ' plays next' : what + ' added to queue');
+  }
+  function note(msg, action, fn) { if (window.IPSMusic && IPSMusic.toast) IPSMusic.toast(msg, action, fn); else toast(msg); }
 
   /* ── core playback ─────────────────────────────────── */
   function persist() {
     var t = cur();
     st.key = t ? t.src : st.key; st.shuffle = shuffle; st.repeat = repeat; st.rate = rate;
     st.ctx = ctx.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; });
+    st.uq = userQ.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; }).filter(Boolean);
+    st.cn = ctxName; st.fq = fromQ;
     if (trAudio && t) {
       st.pos = trAudio.currentTime || 0;
       if (isPod(t) && isFinite(trAudio.duration)) {
@@ -337,7 +495,8 @@ var trCurrentFilter = 'all';
     save(KEY, st);
   }
 
-  function setContext(list) {
+  function setContext(list, name) {
+    if (name !== undefined) ctxName = name || '';
     ctx = (list && list.length ? list : TR_TRACKS.map(function (_, i) { return i; })).slice();
     buildOrder();
   }
@@ -346,15 +505,18 @@ var trCurrentFilter = 'all';
     if (shuffle && order.length > 1) {
       for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = order[i]; order[i] = order[j]; order[j] = x; }
       var p = order.indexOf(trIdx);
-      if (p > 0) { order.splice(p, 1); order.unshift(trIdx); }
+      if (p > 0 && !fromQ) { order.splice(p, 1); order.unshift(trIdx); }
     }
+    cpos = fromQ ? -1 : order.indexOf(trIdx);
   }
   function setShuffle(on) { shuffle = on; buildOrder(); persist(); paintModes(); paintQueue(); }
   function cycleRate() { rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; trAudio.playbackRate = rate; persist(); paintModes(); }
 
-  function loadTrack(i, resumeAt) {
+  function loadTrack(i, resumeAt, queued) {
     var t = TR_TRACKS[i]; if (!t) return;
     trIdx = i;
+    fromQ = !!queued;
+    if (!queued) cpos = order.indexOf(i);
     trAudio.src = t.src;
     trAudio.playbackRate = isPod(t) ? rate : 1;
     var at = resumeAt != null ? resumeAt : (isPod(t) ? podPos[t.src] || 0 : 0);
@@ -371,7 +533,7 @@ var trCurrentFilter = 'all';
 
   function warmNext() { afterLoad(warmNextNow); }
   function warmNextNow() {
-    var pos = order.indexOf(trIdx), n = order[pos + 1];
+    var n = userQ.length ? userQ[0] : upNext()[0];
     if (n == null || !TR_TRACKS[n]) return;
     try { var a = new Audio(); a.preload = 'auto'; a.src = TR_TRACKS[n].src; } catch (e) {}
   }
@@ -401,8 +563,9 @@ var trCurrentFilter = 'all';
   function next(auto) {
     if (!TR_TRACKS.length) return;
     if (auto && repeat === 'one') { trAudio.currentTime = 0; playNow(); return; }
+    if (userQ.length) { var q = userQ.shift(); persist(); loadTrack(q, null, true); playNow(); return; }
     if (!order.length) setContext();
-    var pos = order.indexOf(trIdx), n = order[pos + 1];
+    var pos = posNow(), n = pos < 0 && fromQ ? order[0] : order[pos + 1];
     if (n == null) {
       if (repeat === 'all' || !auto) { if (shuffle) buildOrder(); n = order[0]; }
       else { trAudio.pause(); trAudio.currentTime = 0; paintProgress(); return; }
@@ -415,7 +578,7 @@ var trCurrentFilter = 'all';
   function prev() {
     if (!TR_TRACKS.length) return;
     if (trAudio.currentTime > 3) { trAudio.currentTime = 0; paintProgress(); return; }
-    var pos = order.indexOf(trIdx), n = order[pos - 1];
+    var pos = posNow(), n = fromQ ? order[pos] : order[pos - 1];
     if (n == null) n = repeat === 'all' ? order[order.length - 1] : trIdx;
     var was = !trAudio.paused;
     persist();
@@ -423,6 +586,7 @@ var trCurrentFilter = 'all';
     if (was) playNow();
   }
 
+  function prevSong() { if (trAudio && isFinite(trAudio.duration)) trAudio.currentTime = 0; prev(); }   // a swipe always goes to the previous song
   function skip(s) {
     if (!trAudio || !isFinite(trAudio.duration)) return;
     trAudio.currentTime = Math.max(0, Math.min(trAudio.duration - 0.25, trAudio.currentTime + s));
@@ -554,8 +718,20 @@ var trCurrentFilter = 'all';
       b.onkeydown = function (e) { e.stopPropagation(); };
     });
     el.querySelectorAll('.tr-row').forEach(function (r) {
-      var go = function () { opts.play ? opts.play(+r.dataset.i, idxs) : jump(+r.dataset.i, false, idxs); };
+      var go = function () {
+        if (r._noClick && Date.now() - r._noClick < 700) return;
+        if (opts.play) opts.play(+r.dataset.i, idxs);
+        else { if (opts.ctxName !== undefined) ctxName = opts.ctxName; jump(+r.dataset.i, false, idxs); }
+      };
       r.onclick = go;
+      if (!pod) {
+        var i = +r.dataset.i;
+        gest(r, {
+          right: { label: 'Add to queue', fn: function () { addQueue(i); } },
+          left: opts.remove ? { label: 'Remove', cls: 'rm', fn: function () { opts.remove(i); } } : { label: 'Play next', cls: 'nx', fn: function () { addQueue(i, true); } },
+          menu: window.IPSMusic ? function (pt) { IPSMusic.menu(i, pt, opts.menuExtra ? opts.menuExtra(i) : null); } : null
+        });
+      }
       r.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
     markLists();
@@ -616,8 +792,9 @@ var trCurrentFilter = 'all';
     if (st.key) TR_TRACKS.some(function (t, n) { if (t.src === st.key) { i = n; return true; } });
     var c = (st.ctx || []).map(function (src) { var k = -1; TR_TRACKS.some(function (t, n) { if (t.src === src) { k = n; return true; } }); return k; }).filter(function (k) { return k > -1; });
     setContext(c);
+    userQ = (st.uq || []).map(function (src) { var k = -1; TR_TRACKS.some(function (t, n) { if (t.src === src) { k = n; return true; } }); return k; }).filter(function (k) { return k > -1; });
     if (i < 0) return;
-    loadTrack(i, st.pos || 0);
+    loadTrack(i, st.pos || 0, !!st.fq && ctx.indexOf(i) < 0);
     if (st.hidden) return;
     show();
     if (st.playing) {
@@ -641,11 +818,12 @@ var trCurrentFilter = 'all';
     if (!trAudio) return; // not booted yet; init() will read the patched content
     var next = gather();
     if (JSON.stringify(next.map(function (t) { return t.src + t.title + t.art; })) === JSON.stringify(TR_TRACKS.map(function (t) { return t.src + t.title + t.art; }))) return;
-    var curSrc = cur() && cur().src, ctxSrc = ctx.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; });
+    var curSrc = cur() && cur().src, ctxSrc = ctx.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; }), qSrc = userQ.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; });
     TR_TRACKS = next;
     trIdx = -1;
     TR_TRACKS.some(function (t, n) { if (t.src === curSrc) { trIdx = n; return true; } });
     ctx = ctxSrc.map(function (s) { var k = -1; TR_TRACKS.some(function (t, n) { if (t.src === s) { k = n; return true; } }); return k; }).filter(function (k) { return k > -1; });
+    userQ = qSrc.map(function (s) { var k = -1; TR_TRACKS.some(function (t, n) { if (t.src === s) { k = n; return true; } }); return k; }).filter(function (k) { return k > -1; });
     if (!ctx.length) setContext(); else buildOrder();
     if (trIdx < 0 && !trAudio.src && st.key) restore();
     paintMeta();
@@ -659,16 +837,17 @@ var trCurrentFilter = 'all';
     isPlaying: function () { return !!(trAudio && !trAudio.paused); },
     play: function (i, list) { jump(i, false, list); },
     shuffleAll: function (list) {
-      shuffle = true; setContext(list); paintModes();
+      shuffle = true; fromQ = false; setContext(list); paintModes();
       if (!order.length) return;
       // a fresh shuffle shouldn't just restart the song that's already on
       if (order.length > 1 && order[0] === trIdx) { order.push(order.shift()); }
       persist(); loadTrack(order[0]); playNow();
     },
     // play a list in order (or shuffled), starting from track i (defaults to the first)
-    playList: function (list, i, shuf) {
+    playList: function (list, i, shuf, name) {
       list = (list || []).filter(function (k) { return TR_TRACKS[k]; });
       if (!list.length) return;
+      if (name !== undefined) ctxName = name || '';
       if (shuf) { window.TRP.shuffleAll(list); return; }
       shuffle = false; setContext(list); paintModes();
       var k = i != null && list.indexOf(i) > -1 ? i : list[0];
@@ -676,14 +855,11 @@ var trCurrentFilter = 'all';
       persist(); loadTrack(k); playNow();
     },
     // put a track right after the one playing
-    queueNext: function (i) {
-      if (!TR_TRACKS[i]) return;
-      if (trIdx < 0 || !trAudio.src) { jump(i, false, [i]); return; }
-      if (ctx.indexOf(i) < 0) ctx.push(i);
-      var p = order.indexOf(i); if (p > -1) order.splice(p, 1);
-      order.splice(order.indexOf(trIdx) + 1, 0, i);
-      paintQueue();
-    },
+    addQueue: addQueue,                                   // (index or [indexes], front?)
+    queueNext: function (i) { addQueue(i, true); },
+    queue: function () { return userQ.slice(); },
+    clearQueue: function () { userQ = []; afterQ(); },
+    gest: gest,
     playItem: function (o) {
       var n = norm(o, o.kind || 'music'); if (!n.src) return;
       var k = -1; TR_TRACKS.some(function (t, x) { if (t.src === n.src) { k = x; return true; } });

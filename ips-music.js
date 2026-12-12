@@ -92,13 +92,7 @@
     var p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, srcs: [], created: new Date().toISOString() };
     playlists.unshift(p); savePL(); return p;
   }
-  function addTo(p, i) {
-    var t = T()[i]; if (!t) return;
-    if (p.srcs.indexOf(t.src) > -1) { toast('Already in ' + p.name); return; }
-    p.srcs.push(t.src); p.updated = new Date().toISOString(); savePL();
-    toast('Added to ' + p.name);
-    if (route === 'playlist/' + p.id || route === '') rerender();
-  }
+  function addTo(p, i) { addAll(p, [i]); }
 
   /* ── artwork ───────────────────────────────────────── */
   function cover(art, w, cls) {
@@ -153,9 +147,9 @@
       h += '<div class="ipm-h"><span>All Songs</span><em>' + songs(all.length) + '</em></div><div id="ipm-songs"></div>';
     }
     el.innerHTML = h;
-    $('ipm-play-all').onclick = function () { TRP.playList(all); };
-    $('ipm-shuf-all').onclick = function () { TRP.playList(all, null, true); };
-    if (!limit) TRP.list($('ipm-songs'), all, { kind: 'music', sub: function (t) { return [t.artist, t.album || 'Single'].filter(Boolean).join(' · '); }, add: menu, play: function (i) { TRP.playList(all, i); } });
+    $('ipm-play-all').onclick = function () { TRP.playList(all, null, false, 'All Songs'); };
+    $('ipm-shuf-all').onclick = function () { TRP.playList(all, null, true, 'All Songs'); };
+    if (!limit) TRP.list($('ipm-songs'), all, { kind: 'music', sub: function (t) { return [t.artist, t.album || 'Single'].filter(Boolean).join(' · '); }, add: menu, play: function (i) { TRP.playList(all, i, false, 'All Songs'); } });
     wireCards(el);
   }
 
@@ -177,13 +171,13 @@
       buttons: actions('ipm-a-play', 'ipm-a-shuf')
     }) + '<div id="ipm-tracks" class="ipm-tracks"></div>' +
       '<div class="ipm-foot">' + esc(longDate(a.date)) + (a.date ? '<br/>' : '') + esc([songs(a.tracks.length), totalTime(a.tracks)].filter(Boolean).join(', ')) + '</div>';
-    $('ipm-a-play').onclick = function () { TRP.playList(a.tracks); };
-    $('ipm-a-shuf').onclick = function () { TRP.playList(a.tracks, null, true); };
+    $('ipm-a-play').onclick = function () { TRP.playList(a.tracks, null, false, a.title); };
+    $('ipm-a-shuf').onclick = function () { TRP.playList(a.tracks, null, true, a.title); };
     TRP.list($('ipm-tracks'), a.tracks, {
       kind: 'music', art: false,
       num: function (t, n) { return t.trackNo || n + 1; },
       sub: function (t) { return mixed && t.artist !== a.artist ? t.artist : ''; },
-      add: menu, play: function (i) { TRP.playList(a.tracks, i); }
+      add: menu, play: function (i) { TRP.playList(a.tracks, i, false, a.title); }
     });
     wireCards(el);
   }
@@ -197,17 +191,11 @@
       extra: '<div class="ipm-links"><button class="ipm-link" id="ipm-p-ren">Rename</button><button class="ipm-link" id="ipm-p-del">Delete playlist</button></div>'
     }) + '<div id="ipm-tracks" class="ipm-tracks"></div>';
     if (idx.length) {
-      $('ipm-p-play').onclick = function () { TRP.playList(idx); };
-      $('ipm-p-shuf').onclick = function () { TRP.playList(idx, null, true); };
+      $('ipm-p-play').onclick = function () { TRP.playList(idx, null, false, p.name); };
+      $('ipm-p-shuf').onclick = function () { TRP.playList(idx, null, true, p.name); };
     }
-    $('ipm-p-ren').onclick = function () {
-      ask({ title: 'Rename playlist', value: p.name, ok: 'Save' }).then(function (v) { if (v) { p.name = v; savePL(); rerender(); } });
-    };
-    $('ipm-p-del').onclick = function () {
-      ask({ title: 'Delete “' + p.name + '”?', body: 'This only removes the playlist from this device. The songs stay on the site.', ok: 'Delete', danger: true }).then(function (v) {
-        if (!v) return; playlists = playlists.filter(function (x) { return x !== p; }); savePL(); go(''); toast('Playlist deleted');
-      });
-    };
+    $('ipm-p-ren').onclick = function () { renamePL(p); };
+    $('ipm-p-del').onclick = function () { deletePL(p); };
     if (!idx.length) { $('ipm-tracks').innerHTML = '<div class="ipm-empty">No songs yet. Tap <b>+</b> next to any song to add it here.<br/><button class="ipm-link" data-back>Browse music</button></div>'; wireCards(el); return; }
     TRP.list($('ipm-tracks'), idx, {
       kind: 'music', sub: function (t) { return [t.artist, t.album || 'Single'].filter(Boolean).join(' · '); },
@@ -215,7 +203,8 @@
         var src = T()[i].src; p.srcs = p.srcs.filter(function (s) { return s !== src; }); savePL(); rerender();
         toast('Removed from ' + p.name, 'Undo', function () { p.srcs.push(src); savePL(); rerender(); });
       },
-      play: function (i) { TRP.playList(idx, i); }
+      add: menu,
+      play: function (i) { TRP.playList(idx, i, false, p.name); }
     });
     wireCards(el);
   }
@@ -228,14 +217,19 @@
     });
     el.querySelectorAll('[data-back]').forEach(function (b) { b.onclick = function () { go(''); }; });
     el.querySelectorAll('[data-play-album]').forEach(function (b) {
-      b.onclick = function (e) { e.stopPropagation(); var a = findAlbum(b.dataset.playAlbum); if (a) TRP.playList(a.tracks); };
+      b.onclick = function (e) { e.stopPropagation(); var a = findAlbum(b.dataset.playAlbum); if (a) TRP.playList(a.tracks, null, false, a.title); };
     });
     el.querySelectorAll('[data-play-pl]').forEach(function (b) {
-      b.onclick = function (e) { e.stopPropagation(); var p = findPL(b.dataset.playPl); if (p) TRP.playList(plIdx(p)); };
+      b.onclick = function (e) { e.stopPropagation(); var p = findPL(b.dataset.playPl); if (p) TRP.playList(plIdx(p), null, false, p.name); };
     });
+    // long-press / right-click a cover for its options
+    if (TRP.gest) {
+      el.querySelectorAll('[data-album]').forEach(function (c) { var a = findAlbum(c.dataset.album); if (a) TRP.gest(c, { menu: function (pt) { albumMenu(a, pt); } }); });
+      el.querySelectorAll('[data-pl]').forEach(function (c) { var p = findPL(c.dataset.pl); if (p) TRP.gest(c, { menu: function (pt) { plMenu(p, pt); } }); });
+    }
   }
   function open(el, fn) {
-    el.onclick = fn;
+    el.onclick = function (e) { if (el._noClick && Date.now() - el._noClick < 700) return; if (e && e.target.closest && e.target.closest('.ipm-cplay')) return; fn(); };
     el.onkeydown = function (e) { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fn(); } };
   }
 
@@ -258,39 +252,123 @@
     if (sec) { var y = sec.getBoundingClientRect().top + window.pageYOffset - 70; if (Math.abs(window.pageYOffset - y) > 40) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
   }
 
-  /* ── add-to-playlist menu ──────────────────────────── */
-  var menuEl = null;
-  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', menuKey, true); } }
-  function outside(e) { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }
-  function menuKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } }
-  function menu(i, anchor) {
+  /* ── menus: long-press, right-click / two-finger click, or the + button ── */
+  var menuEl = null, veilEl = null;
+  function closeMenu() {
+    if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', menuKey, true); }
+    if (veilEl) { var v = veilEl; veilEl = null; v.classList.remove('on'); setTimeout(function () { v.remove(); }, 200); }
+  }
+  function outside(e) {
+    if (!menuEl || menuEl.contains(e.target)) return;
+    e.stopPropagation(); closeMenu();
+    // the tap that closes a menu shouldn't also press whatever is under it
+    var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener('click', swallow, true);
+    setTimeout(function () { document.removeEventListener('click', swallow, true); }, 450);
+  }
+  function menuKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var b = Array.prototype.slice.call(menuEl.querySelectorAll('button')), k = b.indexOf(document.activeElement);
+      (b[(k + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length] || b[0]).focus();
+    }
+  }
+  // items: {label, fn, icon?, cls?} · {sep:1} · {head:'text'}
+  function showMenu(anchor, title, sub, items) {
     closeMenu();
-    var t = T()[i]; if (!t) return;
+    var phone = window.innerWidth < 640;
     var m = document.createElement('div');
-    m.className = 'ipm-menu'; m.setAttribute('role', 'menu');
-    m.innerHTML = '<div class="ipm-mh">' + esc(t.title) + '</div>' +
-      (TRP.current() === i ? '' : '<button role="menuitem" data-m="next">Play next</button><div class="ipm-msep"></div>') +
-      '<div class="ipm-mlabel">Add to playlist</div>' +
-      '<button role="menuitem" data-m="new">' + PLUS + 'New playlist…</button>' +
-      playlists.map(function (p) { var on = p.srcs.indexOf(t.src) > -1; return '<button role="menuitem" data-m="pl" data-id="' + esc(p.id) + '"' + (on ? ' class="on"' : '') + '>' + esc(p.name) + (on ? '<i>Added</i>' : '') + '</button>'; }).join('');
-    document.body.appendChild(m); menuEl = m;
-    var r = anchor.getBoundingClientRect(), w = m.offsetWidth, hgt = m.offsetHeight;
-    var left = Math.min(window.innerWidth - w - 10, Math.max(10, r.right - w));
-    var top = r.bottom + 6 + hgt > window.innerHeight - 10 ? Math.max(10, r.top - hgt - 6) : r.bottom + 6;
-    m.style.left = left + 'px'; m.style.top = top + 'px';
-    m.querySelectorAll('button').forEach(function (b) {
-      b.onclick = function () {
-        var k = b.dataset.m; closeMenu();
-        if (k === 'next') { TRP.queueNext(i); toast('Playing next'); }
-        if (k === 'pl') { var p = findPL(b.dataset.id); if (p) addTo(p, i); }
-        if (k === 'new') ask({ title: 'New playlist', value: '', ok: 'Create', ph: 'Late night drive' }).then(function (v) { if (v) { var p = newPL(v); addTo(p, i); } });
-      };
-    });
-    var first = m.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    m.className = 'ipm-menu' + (phone ? ' ipm-asheet' : ''); m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="ipm-mh">' + esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' + items.map(function (it, k) {
+      if (it.sep) return '<div class="ipm-msep"></div>';
+      if (it.head) return '<div class="ipm-mlabel">' + esc(it.head) + '</div>';
+      return '<button role="menuitem" data-k="' + k + '"' + (it.cls ? ' class="' + it.cls + '"' : '') + '>' + (it.icon || '') + '<span>' + esc(it.label) + '</span>' + (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</button>';
+    }).join('') + (phone ? '<button class="ipm-mcancel" data-cancel>Cancel</button>' : '');
+    if (phone) {
+      veilEl = document.createElement('div'); veilEl.className = 'ipm-mveil';
+      document.body.appendChild(veilEl); requestAnimationFrame(function () { veilEl && veilEl.classList.add('on'); });
+    }
+    document.body.appendChild(m); menuEl = m; m._y = window.pageYOffset;
+    if (!phone) {
+      var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y };
+      var w = m.offsetWidth, hgt = m.offsetHeight, pt = !anchor.getBoundingClientRect;
+      var left = pt ? Math.min(window.innerWidth - w - 10, Math.max(10, r.left)) : Math.min(window.innerWidth - w - 10, Math.max(10, r.right - w));
+      var top = r.bottom + 6 + hgt > window.innerHeight - 10 ? Math.max(10, r.top - hgt - 6) : r.bottom + (pt ? 2 : 6);
+      m.style.left = left + 'px'; m.style.top = top + 'px';
+    }
+    m.querySelectorAll('button[data-k]').forEach(function (b) { b.onclick = function () { var it = items[+b.dataset.k]; closeMenu(); it.fn(); }; });
+    var c = m.querySelector('[data-cancel]'); if (c) c.onclick = closeMenu;
+    if (!phone) { var first = m.querySelector('button'); if (first) first.focus({ preventScroll: true }); }
     setTimeout(function () { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', menuKey, true); }, 0);
   }
-  window.addEventListener('resize', closeMenu);
-  window.addEventListener('scroll', closeMenu, { passive: true });
+  var IC = {
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M17 15l4 3-4 3z" fill="currentColor"/></svg>',
+    queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h9"/><path d="M18 15v6M15 18h6"/></svg>',
+    album: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    shuf: SHUF, plus: PLUS,
+    rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'
+  };
+  function plItems(idxs) {
+    var tr = T(), srcs = idxs.map(function (i) { return tr[i].src; });
+    return [{ head: 'Add to playlist' }, { label: 'New playlist…', icon: IC.plus, fn: function () {
+      ask({ title: 'New playlist', value: '', ok: 'Create', ph: 'Late night drive' }).then(function (v) { if (v) { var p = newPL(v); addAll(p, idxs); } });
+    } }].concat(playlists.map(function (p) {
+      var all = srcs.every(function (s) { return p.srcs.indexOf(s) > -1; });
+      return { label: p.name, note: all ? 'Added' : '', cls: all ? 'on' : '', fn: function () { addAll(p, idxs); } };
+    }));
+  }
+  function menu(i, anchor, extra) {
+    var t = T()[i]; if (!t) return;
+    var items = [];
+    if (TRP.current() !== i) items.push({ label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(i, true); } });
+    items.push({ label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(i); } });
+    var alb = t.album ? albums().filter(function (a) { return !a.single && a.tracks.indexOf(i) > -1; })[0] : null;
+    if (alb && route !== 'album/' + alb.id) items.push({ label: 'Go to album', icon: IC.album, fn: function () { TRP.close && TRP.close(); go('album/' + alb.id); } });
+    (extra || []).forEach(function (x) { items.push({ label: x.label, icon: x.icon || IC.rm, cls: x.cls, fn: x.fn }); });
+    showMenu(anchor, t.title, [t.artist, t.album || 'Single'].filter(Boolean).join(' · '), items.concat({ sep: 1 }, plItems([i])));
+  }
+  function albumMenu(a, anchor) {
+    showMenu(anchor, a.title, (a.single ? 'Single' : 'Album') + ' · ' + songs(a.tracks.length), [
+      { label: 'Play', icon: IC.play, fn: function () { TRP.playList(a.tracks, null, false, a.title); } },
+      { label: 'Shuffle', icon: IC.shuf, fn: function () { TRP.playList(a.tracks, null, true, a.title); } },
+      { label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(a.tracks, true); } },
+      { label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(a.tracks); } },
+      { sep: 1 }].concat(plItems(a.tracks)));
+  }
+  function plMenu(p, anchor) {
+    var idx = plIdx(p), items = [];
+    if (idx.length) items.push(
+      { label: 'Play', icon: IC.play, fn: function () { TRP.playList(idx, null, false, p.name); } },
+      { label: 'Shuffle', icon: IC.shuf, fn: function () { TRP.playList(idx, null, true, p.name); } },
+      { label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(idx, true); } },
+      { label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(idx); } }, { sep: 1 });
+    items.push({ label: 'Rename', icon: IC.edit, fn: function () { renamePL(p); } }, { label: 'Delete playlist', icon: IC.rm, cls: 'danger', fn: function () { deletePL(p); } });
+    showMenu(anchor, p.name, 'Playlist · ' + songs(idx.length), items);
+  }
+  function addAll(p, idxs) {
+    var tr = T(), n = 0;
+    idxs.forEach(function (i) { var s = tr[i] && tr[i].src; if (s && p.srcs.indexOf(s) < 0) { p.srcs.push(s); n++; } });
+    if (!n) { toast(idxs.length === 1 ? 'Already in ' + p.name : 'Already in ' + p.name); return; }
+    p.updated = new Date().toISOString(); savePL();
+    toast((idxs.length === 1 ? 'Added' : n + (n === 1 ? ' song' : ' songs') + ' added') + ' to ' + p.name);
+    if (route === 'playlist/' + p.id || route === '') rerender();
+  }
+  function renamePL(p) { ask({ title: 'Rename playlist', value: p.name, ok: 'Save' }).then(function (v) { if (v) { p.name = v; savePL(); rerender(); } }); }
+  function deletePL(p) {
+    ask({ title: 'Delete “' + p.name + '”?', body: 'This only removes the playlist from this device. The songs stay on the site.', ok: 'Delete', danger: true }).then(function (v) {
+      if (!v) return; playlists = playlists.filter(function (x) { return x !== p; }); savePL(); if (route === 'playlist/' + p.id) go(''); else rerender(); toast('Playlist deleted');
+    });
+  }
+  function closeIfPopover(e) {
+    if (!menuEl || menuEl.classList.contains('ipm-asheet')) return;
+    if (e && e.type === 'scroll' && Math.abs(window.pageYOffset - (menuEl._y || 0)) < 40) return;   // ignore tiny drifts
+    closeMenu();
+  }
+  window.addEventListener('resize', closeIfPopover);
+  window.addEventListener('scroll', closeIfPopover, { passive: true });
 
   /* ── small dialog (name / confirm) ─────────────────── */
   function ask(o) {
@@ -331,7 +409,7 @@
   window.IPSMusic = {
     render: render,
     setRoute: function (r) { route = r || ''; },
-    menu: menu,
+    menu: menu, toast: toast, go: go,
     albums: albums, allSongs: allSongs,
     playlists: function () { return playlists; }
   };
