@@ -203,6 +203,18 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 .tr-list-pod .tr-row-art { width: 76px; height: 76px; border-radius: 10px; }
 .tr-list-pod .tr-row-n, .tr-list-pod .tr-row-d { margin-top: 2px; }
 .tr-list-pod .tr-row + .tr-row::before { left: 136px; }
+.tr-list-noart .tr-row { grid-template-columns: 34px minmax(0,1fr) auto; }
+.tr-list-noart .tr-row + .tr-row::before { left: 58px; }
+.tr-list-acts .tr-row { grid-template-columns: 34px 52px minmax(0,1fr) auto 34px; }
+.tr-list-acts.tr-list-noart .tr-row { grid-template-columns: 34px minmax(0,1fr) auto 34px; }
+.tr-row-acts { display: flex; justify-content: flex-end; }
+.tr-row-act { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: rgba(26,22,18,0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: background .15s, color .15s, transform .12s; }
+.tr-row-act svg { width: 17px; height: 17px; }
+.tr-row-act:hover { background: rgba(26,22,18,0.08); color: #1a1612; }
+.tr-row-act:active { transform: scale(.88); }
+.tr-row-act:focus-visible { outline: 2px solid #b8841f; outline-offset: 1px; }
+.tr4 .tr-sheet-r { display: flex; gap: 2px; }
+.tr4 .tr-sheet-top #tr-sheet-add svg { width: 19px; height: 19px; }
 .tr-empty { padding: 48px 12px; text-align: center; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; color: rgba(26,22,18,0.45); }
 
 /* equalizer on the playing row */
@@ -229,6 +241,10 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
   .tr-row { grid-template-columns: 26px 46px minmax(0,1fr) auto; gap: 11px; padding: 8px 6px; }
   .tr-row-art { width: 46px; height: 46px; }
   .tr-row + .tr-row::before { left: 89px; right: 6px; }
+  .tr-list-noart .tr-row { grid-template-columns: 26px minmax(0,1fr) auto; }
+  .tr-list-noart .tr-row + .tr-row::before { left: 43px; }
+  .tr-list-acts .tr-row { grid-template-columns: 26px 46px minmax(0,1fr) auto 32px; gap: 9px; }
+  .tr-list-acts.tr-list-noart .tr-row { grid-template-columns: 26px minmax(0,1fr) auto 32px; }
   .tr-list-pod .tr-row { grid-template-columns: 26px 60px minmax(0,1fr); }
   .tr-list-pod .tr-row-art { width: 60px; height: 60px; }
   .tr-list-pod .tr-row-d { display: none; }

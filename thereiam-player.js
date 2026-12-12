@@ -72,7 +72,8 @@ var trCurrentFilter = 'all';
       title: t.title || 'Untitled', artist: t.artist || t.host || t.show || (k === 'podcast' ? 'In Plain Sight' : ''),
       show: t.show || '', src: src, art: t.art || t.cover || t.image || '', dur: t.dur && t.dur !== '—' ? t.dur : '',
       date: t.date || '', project: t.project || '', favorite: !!t.favorite, desc: t.desc || t.description || '',
-      kind: k, id: t.id || t._id || src, file: src, url: src
+      kind: k, id: t.id || t._id || src, file: src, url: src,
+      album: t.project || '', trackNo: +t.trackNo || 0, created: t.createdAt || ''
     };
   }
   function gather() {
@@ -102,6 +103,8 @@ var trCurrentFilter = 'all';
     fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-family="Space Mono,monospace" stroke="none" fill="currentColor">30</text></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     volLo: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/></svg>',
     volHi: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
@@ -132,7 +135,8 @@ var trCurrentFilter = 'all';
         '<header class="tr-sheet-top">' +
           '<button class="tr-ic" id="tr-sheet-close" aria-label="Close">' + I.down + '</button>' +
           '<span class="tr-sheet-label" id="tr-sheet-label">Now Playing</span>' +
-          '<button class="tr-ic" id="tr-sheet-q" aria-label="Up Next">' + I.list + '</button>' +
+          '<span class="tr-sheet-r"><button class="tr-ic" id="tr-sheet-add" aria-label="Add to a playlist" hidden>' + I.plus + '</button>' +
+          '<button class="tr-ic" id="tr-sheet-q" aria-label="Up Next">' + I.list + '</button></span>' +
         '</header>' +
         '<div class="tr-sheet-body">' +
           '<div class="tr-np" id="tr-np">' +
@@ -168,6 +172,7 @@ var trCurrentFilter = 'all';
     $('tr-sheet-close').onclick = closeSheet;
     $('tr-veil').onclick = closeSheet;
     $('tr-sheet-q').onclick = function () { $('tr-sheet').classList.toggle('show-q'); };
+    $('tr-sheet-add').onclick = function () { if (window.IPSMusic && trIdx > -1) IPSMusic.menu(trIdx, $('tr-sheet-add')); };
     var vol = $('tr-vol');
     vol.value = st.vol != null ? st.vol : 1;
     vol.oninput = function () { trAudio.volume = +vol.value; st.vol = +vol.value; persist(); paintVol(); };
@@ -258,6 +263,7 @@ var trCurrentFilter = 'all';
     $('tr-np-sub').textContent = [t.artist, t.project].filter(Boolean).join(' · ');
     $('tr-sheet-label').textContent = isPod(t) ? 'Podcast' : 'Now Playing';
     var pod = isPod(t);
+    $('tr-sheet-add').hidden = pod || !window.IPSMusic;
     $('tr-player').classList.toggle('is-pod', pod);
     $('tr-prev').innerHTML = pod ? I.back : I.prev;
     $('tr-next').innerHTML = pod ? I.fwd : I.next;
@@ -520,25 +526,35 @@ var trCurrentFilter = 'all';
     lists = lists.filter(function (l) { return l.el !== el && document.body.contains(l.el); });
     lists.push({ el: el, idxs: idxs, opts: opts });
     if (!idxs.length) { el.innerHTML = '<div class="tr-empty">' + esc(opts.empty || 'Nothing here yet.') + '</div>'; return; }
-    var pod = opts.kind === 'podcast';
+    var pod = opts.kind === 'podcast', noArt = opts.art === false, acts = !!(opts.add || opts.remove);
     el.classList.add('tr-list');
     el.classList.toggle('tr-list-pod', pod);
+    el.classList.toggle('tr-list-noart', noArt);
+    el.classList.toggle('tr-list-acts', acts);
     el.innerHTML = idxs.map(function (i, n) {
       var t = TR_TRACKS[i];
       wantDur(t);
       var saved = pod && podPos[t.src] && durs[t.src] ? Math.min(1, podPos[t.src] / durs[t.src]) : 0;
+      var sub = opts.sub ? opts.sub(t, i) : pod ? [niceDate(t.date), t.artist].filter(Boolean).join(' · ') : [t.artist, t.project].filter(Boolean).join(' · ');
       return '<div class="tr-row" data-i="' + i + '" role="button" tabindex="0" aria-label="Play ' + esc(t.title) + '">' +
-        '<span class="tr-row-n"><span class="tr-row-num">' + (n + 1) + '</span>' + EQ + '<span class="tr-row-play">' + I.play + '</span></span>' +
-        artHTML(t, 'tr-row-art') +
+        '<span class="tr-row-n"><span class="tr-row-num">' + (opts.num ? opts.num(t, n) : n + 1) + '</span>' + EQ + '<span class="tr-row-play">' + I.play + '</span></span>' +
+        (noArt ? '' : artHTML(t, 'tr-row-art')) +
         '<span class="tr-row-meta"><span class="tr-row-t">' + esc(t.title) + (t.favorite ? ' <em class="tr-fav">♥</em>' : '') + '</span>' +
-          '<span class="tr-row-s">' + esc(pod ? [niceDate(t.date), t.artist].filter(Boolean).join(' · ') : [t.artist, t.project].filter(Boolean).join(' · ')) + '</span>' +
+          (sub ? '<span class="tr-row-s">' + esc(sub) + '</span>' : '') +
           (pod && t.desc ? '<span class="tr-row-desc">' + esc(t.desc) + '</span>' : '') +
           (saved > 0.01 ? '<span class="tr-row-prog"><i style="width:' + (saved * 100).toFixed(1) + '%"></i></span>' : '') +
         '</span>' +
-        '<span class="tr-row-d">' + esc(durOf(t)) + '</span></div>';
+        '<span class="tr-row-d">' + esc(durOf(t)) + '</span>' +
+        (acts ? '<span class="tr-row-acts">' + (opts.add ? '<button class="tr-row-act" type="button" data-act="add" aria-label="Add ' + esc(t.title) + ' to a playlist" title="Add to a playlist">' + I.plus + '</button>' : '') +
+          (opts.remove ? '<button class="tr-row-act" type="button" data-act="remove" aria-label="Remove ' + esc(t.title) + '" title="Remove from this playlist">' + I.minus + '</button>' : '') + '</span>' : '') +
+        '</div>';
     }).join('');
+    el.querySelectorAll('.tr-row-act').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); var i = +b.closest('.tr-row').dataset.i; (b.dataset.act === 'add' ? opts.add : opts.remove)(i, b); };
+      b.onkeydown = function (e) { e.stopPropagation(); };
+    });
     el.querySelectorAll('.tr-row').forEach(function (r) {
-      var go = function () { jump(+r.dataset.i, false, idxs); };
+      var go = function () { opts.play ? opts.play(+r.dataset.i, idxs) : jump(+r.dataset.i, false, idxs); };
       r.onclick = go;
       r.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
@@ -645,7 +661,28 @@ var trCurrentFilter = 'all';
     shuffleAll: function (list) {
       shuffle = true; setContext(list); paintModes();
       if (!order.length) return;
+      // a fresh shuffle shouldn't just restart the song that's already on
+      if (order.length > 1 && order[0] === trIdx) { order.push(order.shift()); }
       persist(); loadTrack(order[0]); playNow();
+    },
+    // play a list in order (or shuffled), starting from track i (defaults to the first)
+    playList: function (list, i, shuf) {
+      list = (list || []).filter(function (k) { return TR_TRACKS[k]; });
+      if (!list.length) return;
+      if (shuf) { window.TRP.shuffleAll(list); return; }
+      shuffle = false; setContext(list); paintModes();
+      var k = i != null && list.indexOf(i) > -1 ? i : list[0];
+      if (k === trIdx && trAudio.src && ctx.length) { if (trAudio.paused) playNow(); paintQueue(); return; }
+      persist(); loadTrack(k); playNow();
+    },
+    // put a track right after the one playing
+    queueNext: function (i) {
+      if (!TR_TRACKS[i]) return;
+      if (trIdx < 0 || !trAudio.src) { jump(i, false, [i]); return; }
+      if (ctx.indexOf(i) < 0) ctx.push(i);
+      var p = order.indexOf(i); if (p > -1) order.splice(p, 1);
+      order.splice(order.indexOf(trIdx) + 1, 0, i);
+      paintQueue();
     },
     playItem: function (o) {
       var n = norm(o, o.kind || 'music'); if (!n.src) return;

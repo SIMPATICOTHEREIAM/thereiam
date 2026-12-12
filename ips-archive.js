@@ -11,7 +11,8 @@
   var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
   var TABS = ['all', 'photography', 'words', 'music', 'podcast'];
   var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
-  var state = { tab: 'all', wordType: 'All' };
+  var state = { tab: 'all', sub: '', wordType: 'All' };
+  function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab; }
   var data = { photos: [], words: [] };
 
   function $(id) { return document.getElementById(id); }
@@ -123,11 +124,11 @@
   function renderAudio(limit) {
     if (!window.TRP) return;
     var m = trackIdx('music'), p = trackIdx('podcast');
-    $('music-count').textContent = m.length + (m.length === 1 ? ' track' : ' tracks');
+    $('music-count').textContent = m.length + (m.length === 1 ? ' song' : ' songs');
     $('pod-count').textContent = p.length + (p.length === 1 ? ' episode' : ' episodes');
     $('pod-title').textContent = state.tab === 'podcast' ? 'Episodes' : 'Podcast';
-    $('music-actions').hidden = !m.length;
-    TRP.list($('music-list'), limit ? m.slice(0, LIMIT.music) : m, { kind: 'music', empty: 'No tracks yet.' });
+    if (window.IPSMusic) { $('music-actions').style.display = 'none'; IPSMusic.render($('music-list'), !!limit); }
+    else { $('music-actions').hidden = !m.length; TRP.list($('music-list'), limit ? m.slice(0, LIMIT.music) : m, { kind: 'music', empty: 'No tracks yet.' }); }
     TRP.list($('pod-list'), limit ? p.slice(0, LIMIT.podcast) : p, { kind: 'podcast', empty: 'First episodes coming soon.' });
     $('music-actions').querySelectorAll('.la-btn').forEach(function (b) {
       b.onclick = function () { if (!m.length) return; b.dataset.act === 'shuffle' ? TRP.shuffleAll(m) : TRP.play(m[0], m); };
@@ -153,7 +154,11 @@
     el.onclick = function () { history.pushState(null, '', '#' + el.dataset.go); show(el.dataset.go); window.scrollTo({ top: document.querySelector('.pub-tabs').offsetTop - 10, behavior: 'smooth' }); };
   }
   function show(tab) {
+    var sub = '';
+    if (/^music\//.test(tab || '')) { sub = tab.slice(6); tab = 'music'; }
     tab = ALIAS[tab] || tab;
+    state.sub = tab === 'music' ? sub : '';
+    if (window.IPSMusic) IPSMusic.setRoute(state.sub);
     if (TABS.indexOf(tab) < 0) tab = 'all';
     if (tab !== state.tab && tab === 'words') state.wordType = 'All';
     state.tab = tab;
@@ -171,14 +176,14 @@
     renderWords(all ? LIMIT.words : 0);
     renderAudio(all);
     document.querySelectorAll('.see-all').forEach(function (b) {
-      var g = b.dataset.go, n = g === 'photography' ? data.photos.length : g === 'words' ? data.words.length : g === 'music' ? m : p;
+      var g = b.dataset.go, n = g === 'photography' ? data.photos.length : g === 'words' ? data.words.length : g === 'music' ? (window.IPSMusic && m ? 99 : m) : p;
       b.hidden = !all || n <= LIMIT[g];
       if (!b._wired) { goLink(b); b._wired = 1; }
     });
     restore();
   }
 
-  function render() { gather(); renderSide(); show(state.tab); }
+  function render() { gather(); renderSide(); show(full()); }
 
   /* ── overlays ──────────────────────────────────────── */
   var lastFocus = null;
@@ -229,11 +234,13 @@
     // overlays live directly under <body> so no transformed ancestor can trap their fixed position
     ['reader', 'lightbox'].forEach(function (id) { var el = $(id); if (el && el.parentNode !== document.body) document.body.appendChild(el); });
     wireOverlays();
-    state.tab = ALIAS[location.hash.slice(1)] || location.hash.slice(1) || 'all';
+    var h0 = location.hash.slice(1);
+    if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
+    state.tab = ALIAS[h0] || h0 || 'all';
     render();
     window.addEventListener('popstate', function () { show(location.hash.slice(1) || 'all'); });
     document.addEventListener('thereiam:cloud-ready', render);
-    document.addEventListener('thereiam:player-ready', function () { renderSide(); show(state.tab); });
+    document.addEventListener('thereiam:player-ready', function () { renderSide(); show(full()); });
   }
   window.IPS = { show: show, render: render };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

@@ -121,6 +121,10 @@ main{min-width:0;padding:30px 40px 80px}
 .list{overflow:hidden}
 .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--rule);transition:background .12s}
 .row:last-child{border-bottom:0}
+.grp{display:flex;align-items:baseline;gap:10px;padding:14px 16px 8px;background:var(--panel2);border-bottom:1px solid var(--rule)}
+.grp b{font:600 14px var(--serif);color:var(--ink)}
+.grp span{font-size:12px;color:var(--dim)}
+.hint b{color:var(--ink);font-weight:600}
 .row:hover{background:rgba(26,22,18,.022)}
 .row.off .th,.row.off .t{opacity:.5}
 .th{width:56px;height:56px;border-radius:9px;background:#e7e0cf center/cover no-repeat;position:relative;overflow:hidden;flex:0 0 auto}
@@ -388,12 +392,13 @@ var SECTIONS = {
   music: { key: 'music', label: 'Music', one: 'track', icon: 'music', blurb: 'Tracks in the Music tab and the player.',
     fields: [
       { k: 'title', label: 'Title', req: true },
+      { k: 'project', label: 'Album', ph: 'Leave empty for a single', half: true, list: 'albums', hint: 'Pick an album you’ve used before and its cover, artist and date fill in.' },
+      { k: 'trackNo', label: 'Track #', type: 'num', ph: '1', half: true },
       { k: 'artist', label: 'Artist', ph: 'ete', half: true },
-      { k: 'project', label: 'Project / album', ph: 'Optional', half: true },
-      { k: 'url', label: 'Audio', type: 'audio', req: true },
-      { k: 'art', label: 'Cover art', type: 'image', hint: 'Square works best. Leave empty to use the smiley.' },
       { k: 'date', label: 'Release date', type: 'date', half: true },
-      { k: 'dur', label: 'Length', ph: '3:42 (optional)', half: true },
+      { k: 'url', label: 'Audio', type: 'audio', req: true },
+      { k: 'art', label: 'Cover art', type: 'image', hint: 'Square works best. Songs on the same album share one cover. Leave empty to use the smiley.' },
+      { k: 'dur', label: 'Length', ph: '3:42 (optional)' },
       { k: 'favorite', label: 'Mark as a favorite ♥', type: 'check' }
     ] },
   podcasts: { key: 'podcasts', label: 'Podcast', one: 'episode', icon: 'mic', blurb: 'Episodes in the Podcast tab. Newest shows first.',
@@ -672,7 +677,7 @@ function lines(sec, d) {
   if (sec === 'essentials') return { t: d.name || 'Untitled', s: [money(d.price), d.spec].filter(Boolean).join(' · '), e: d.checkout ? '' : 'No Stripe link yet' };
   if (sec === 'ones') return { t: d.name || 'Untitled', s: [money(d.price), d.size ? 'Size ' + d.size : '', d.condition].filter(Boolean).join(' · '), e: d.note || '' };
   if (sec === 'photography') return { t: d.city || 'Untitled', s: d.date || '', e: d.caption || '' };
-  if (sec === 'music') return { t: (d.title || 'Untitled') + (d.favorite ? ' ♥' : ''), s: [d.artist, d.project].filter(Boolean).join(' · '), e: '' };
+  if (sec === 'music') return { t: (d.trackNo && d.project ? d.trackNo + '. ' : '') + (d.title || 'Untitled') + (d.favorite ? ' ♥' : ''), s: [d.artist, d.project || 'Single', d.date ? isoDay(d.date).slice(0, 4) : ''].filter(Boolean).join(' · '), e: '' };
   if (sec === 'podcasts') return { t: d.title || 'Untitled', s: [d.artist, d.date].filter(Boolean).join(' · '), e: d.desc || '' };
   return { t: d.title || 'Untitled', s: [d.type, d.author || 'Anonymous', d.date].filter(Boolean).join(' · '), e: (d.body || '').split('\n').filter(Boolean)[0] || '' };
 }
@@ -684,7 +689,14 @@ function vSection(sec) {
   if (fromFile(sec) && all.length) h += '<div class="note info">' + ic('info') + '<div>These are coming from the site file. Edit, hide or delete any of them and the section switches to being managed here — nothing on the site changes until you do.</div></div>';
   h += '<div class="card list">';
   if (!list.length) h += '<div class="empty"><b>' + (q ? 'No matches' : 'Nothing here yet') + '</b>' + (q ? 'Try a different search.' : 'Add your first ' + S.one + ' with the button above.') + '</div>';
+  var lastGrp = null, grouped = sec === 'music' && !q;
+  if (grouped) list = musicSorted(list);
   list.forEach(function (x) {
+    if (grouped) {
+      var g = albumKey(x.d);
+      if (g !== lastGrp) { lastGrp = g; var A = g ? albumIndex().filter(function (a) { return albumKey({ project: a.name }) === g; })[0] : null;
+        h += '<div class="grp">' + (A ? '<b>' + esc(A.name) + '</b><span>Album · ' + A.count + (A.count === 1 ? ' song' : ' songs') + (A.date ? ' · ' + esc(isoDay(A.date).slice(0, 4)) : '') + '</span>' : '<b>Singles</b><span>Songs with no album</span>') + '</div>'; }
+    }
     var L = lines(sec, x.d), live = isLive(x.d);
     h += '<div class="row' + (live ? '' : ' off') + '" data-id="' + esc(x.id) + '">' + thumb(sec, x.d) +
       '<div class="t" data-edit="' + esc(x.id) + '" style="cursor:pointer"><b>' + esc(L.t) + '</b><span>' + esc(L.s) + '</span>' + (L.e ? '<em>' + esc(L.e) + '</em>' : '') + '</div>' +
@@ -747,7 +759,11 @@ function field(f, v) {
       '<div class="hint">' + esc(f.hint || (f.type === 'audio' ? (canUpload() ? 'Upload an MP3, or paste a direct link (Cloudinary, or any link ending in .mp3).' : 'Paste a direct link to the audio file (Cloudinary, or any link ending in .mp3). Uploads turn on in Settings.') : (canUpload() ? '' : 'Paste an image link. Uploads turn on in Settings.'))) + '</div>';
     if (String(val).indexOf('data:') === 0) dataHold[f.k] = val;
   }
-  else h = '<input class="inp" id="' + id + '" type="' + (f.type === 'date' ? 'date' : 'text') + '" value="' + esc(f.type === 'date' ? isoDay(val) : val) + '" placeholder="' + esc(f.ph || '') + '"/>';
+  else {
+    h = '<input class="inp" id="' + id + '" type="' + (f.type === 'date' ? 'date' : f.type === 'num' ? 'number' : 'text') + '"' + (f.type === 'num' ? ' min="1" step="1" inputmode="numeric"' : '') + (f.list ? ' list="dl_' + f.list + '" autocomplete="off"' : '') + ' value="' + esc(f.type === 'date' ? isoDay(val) : val) + '" placeholder="' + esc(f.ph || '') + '"/>';
+    if (f.list === 'albums') h += '<datalist id="dl_albums">' + albumIndex().map(function (a) { return '<option value="' + esc(a.name) + '">' + esc(a.count + (a.count === 1 ? ' song' : ' songs')) + '</option>'; }).join('') + '</datalist>';
+    if (f.hint) h += '<div class="hint" id="hint_' + f.k + '">' + esc(f.hint) + '</div>';
+  }
   return '<label class="fld">' + lab + h + '</label>';
 }
 function isoDay(v) { if (!v) return ''; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); var t = when(v); return t ? new Date(t).toISOString().slice(0, 10) : ''; }
@@ -768,6 +784,81 @@ function paintPrev(k, kind) {
   var v = inp.value.trim() || dataHold[k] || '';
   box.hidden = !v;
   box.innerHTML = !v ? '' : kind === 'image' ? '<img src="' + esc(IMG(v, 1000)) + '" alt=""/>' : '<audio controls preload="none" src="' + esc(v) + '"></audio>';
+}
+/* ── albums (music) ── */
+function albumKey(d) { return String(d.project || '').trim().toLowerCase(); }
+function common(arr) { var c = {}, best = '', n = 0; arr.forEach(function (v) { if (!v) return; c[v] = (c[v] || 0) + 1; if (c[v] > n) { n = c[v]; best = v; } }); return best; }
+function albumIndex(skipId) {
+  var map = {}, out = [];
+  items('music').forEach(function (x) {
+    if (x.id === skipId) return;
+    var k = albumKey(x.d); if (!k) return;
+    if (!map[k]) { map[k] = { key: k, name: String(x.d.project).trim(), tracks: [] }; out.push(map[k]); }
+    map[k].tracks.push(x);
+  });
+  out.forEach(function (a) {
+    var ds = a.tracks.map(function (x) { return x.d; });
+    a.count = ds.length; a.art = common(ds.map(function (d) { return d.art; })); a.date = common(ds.map(function (d) { return d.date; }));
+    a.artist = common(ds.map(function (d) { return d.artist; }));
+    a.maxNo = ds.reduce(function (m, d) { return Math.max(m, +d.trackNo || 0); }, 0);
+    a.latest = ds.reduce(function (m, d) { return String(d.createdAt || '') > m ? String(d.createdAt || '') : m; }, '');
+  });
+  return out.sort(function (a, b) { return b.latest.localeCompare(a.latest); });
+}
+function findAlbum(name, skipId) { var k = String(name || '').trim().toLowerCase(); if (!k) return null; return albumIndex(skipId).filter(function (a) { return a.key === k; })[0] || null; }
+// newest album first, songs in track order; singles last
+function musicSorted(list) {
+  var order = {}, eff = {};
+  albumIndex().forEach(function (a, i) {
+    order[a.key] = i;
+    a.tracks.slice().sort(function (x, y) { return String(x.d.createdAt || '').localeCompare(String(y.d.createdAt || '')); })
+      .forEach(function (x, r) { eff[x.id] = +x.d.trackNo || r + 1; });
+  });
+  return list.slice().sort(function (x, y) {
+    var a = albumKey(x.d), b = albumKey(y.d);
+    if (a !== b) return (a ? order[a] : 1e6) - (b ? order[b] : 1e6);
+    if (!a) return String(y.d.createdAt || '').localeCompare(String(x.d.createdAt || ''));
+    return (eff[x.id] - eff[y.id]) || ((+y.d.trackNo ? 1 : 0) - (+x.d.trackNo ? 1 : 0)) || String(x.d.createdAt || '').localeCompare(String(y.d.createdAt || ''));
+  });
+}
+// album memory in the music drawer: reuse cover, artist, date and the next track number
+function wireAlbum(editing) {
+  var alb = $('f_project'); if (!alb) return;
+  var F = { date: $('f_date'), artist: $('f_artist'), art: $('f_art'), trackNo: $('f_trackNo') }, hint = $('hint_project'), base = hint ? hint.textContent : '';
+  var DEF = { date: !editing && F.date ? F.date.value : '' };   // a new song starts on today's date until an album says otherwise
+  if (DEF.date) F.date.dataset.auto = '1';
+  Object.keys(F).forEach(function (k) { if (F[k]) F[k].addEventListener('input', function () { delete F[k].dataset.auto; }); });
+  function set(k, v) { var el = F[k]; if (!el) return; if (el.value.trim() && !el.dataset.auto) return; el.value = v || ''; if (v) el.dataset.auto = '1'; else delete el.dataset.auto; if (k === 'art') { delete dataHold.art; paintPrev('art', 'image'); } }
+  function apply() {
+    var a = findAlbum(alb.value, editing);
+    if (a) {
+      set('date', isoDay(a.date)); set('artist', a.artist); set('art', a.art);
+      if (!editing) set('trackNo', String((a.maxNo || a.count) + 1));
+      if (hint) hint.innerHTML = 'Using <b>' + esc(a.name) + '</b>’s cover, artist and date (' + a.count + (a.count === 1 ? ' song' : ' songs') + ' so far). Change any of them below.';
+    } else {
+      Object.keys(F).forEach(function (k) { if (F[k] && F[k].dataset.auto) set(k, DEF[k] || ''); });
+      if (hint) hint.textContent = alb.value.trim() ? 'New album. The cover and date you add here get offered to the next songs on it.' : base;
+    }
+  }
+  alb.addEventListener('input', apply);
+  alb.addEventListener('change', function () { var a = findAlbum(alb.value, editing); if (a && alb.value !== a.name) alb.value = a.name; apply(); });
+  if (!editing && !alb.value) { var last = ''; try { last = localStorage.getItem('adm_last_album') || ''; } catch (e) {} if (last && findAlbum(last)) alb.value = findAlbum(last).name; }
+  if (alb.value) apply();
+}
+// after saving a song, offer to make the rest of its album match (cover, date, artist)
+function albumOffer(id, d) {
+  if (!d.project) return false;
+  var others = items('music').filter(function (x) { return x.id !== id && albumKey(x.d) === albumKey(d) && !x.file; });
+  var diff = others.filter(function (x) { return (d.art && x.d.art !== d.art) || (d.date && x.d.date !== d.date) || (d.artist && x.d.artist !== d.artist); });
+  if (!diff.length) return false;
+  toast('Saved. ' + diff.length + ' other song' + (diff.length === 1 ? ' on ' : 's on ') + d.project + ' ha' + (diff.length === 1 ? 's' : 've') + ' a different cover or date.', 'Match them', async function () {
+    var patch = {}; ['art', 'date', 'artist'].forEach(function (k) { if (d[k]) patch[k] = d[k]; });
+    try {
+      for (var i = 0; i < diff.length; i++) { await api('PATCH', '/content/music/' + diff[i].id, patch); Object.assign(cloud.music[diff[i].id], patch); }
+      render(); toast('Whole album updated');
+    } catch (e) { toast('Couldn’t update: ' + e.message); }
+  }, 12000);
+  return true;
 }
 function openDrawer(sec, id, prefill, sub) {
   var S = SECTIONS[sec], x = id ? findItem(sec, id) : null, d = x ? x.d : (prefill || {});
@@ -818,6 +909,7 @@ function openDrawer(sec, id, prefill, sub) {
       up.disabled = false; up.value = ''; t.textContent = 'Upload';
     };
   });
+  if (sec === 'music') wireAlbum(x ? id : null);
   $('veil').classList.add('on'); $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
   setTimeout(function () { var first = $('dr-form').querySelector('input.inp:not([type=checkbox]),textarea'); if (first && !x) first.focus(); }, 300);
 }
@@ -827,7 +919,7 @@ $('veil').onclick = closeDrawer;
 $('dr-del').onclick = function () { if (dr && dr.id) delItem(dr.sec, dr.id); };
 $('dr-save').onclick = async function () {
   if (!dr) return;
-  var S = SECTIONS[dr.sec], key = S.key, data = {}, missing = null;
+  var S = SECTIONS[dr.sec], key = S.key, data = {}, missing = null, cleared = [];
   S.fields.forEach(function (f) {
     if (f.type === 'gallery') { var g = (gal[f.k] || []).slice(); if (f.req && !g.length && !missing) missing = f; data[f.k] = g; return; }
     var el = $('f_' + f.k); if (!el) return;
@@ -835,8 +927,10 @@ $('dr-save').onclick = async function () {
     if (f.type === 'money' && v !== '') v = Math.round(+v * 100) / 100;
     if ((f.type === 'image' || f.type === 'audio') && !v && dataHold[f.k]) v = dataHold[f.k];
     if (f.type === 'date' && v) v = v.slice(0, 10);
+    if (f.type === 'num' && v !== '') v = Math.max(1, Math.round(+v) || 1);
+    if (f.list === 'albums' && v) { var al = findAlbum(v, dr.id); if (al) v = al.name; }   // same spelling as the rest of the album
     if (f.req && !v && !missing) missing = f;
-    if (v !== '' && v !== false) data[f.k] = v; else if (f.type === 'check') data[f.k] = false;
+    if (v !== '' && v !== false) data[f.k] = v; else if (f.type === 'check') data[f.k] = false; else cleared.push(f.k);
   });
   if (missing) { toast(missing.type === 'gallery' ? 'Add at least one photo' : missing.label + ' is required'); var el = $('f_' + missing.k); el && el.focus(); return; }
   if (S.orderable && !dr.id) data.order = items(dr.sec).reduce(function (m, x) { return Math.max(m, x.d.order != null ? x.d.order : x.order); }, -1) + 1;
@@ -852,13 +946,16 @@ $('dr-save').onclick = async function () {
     data.createdAt = prev.createdAt || now(); data.updatedAt = now();
     if (dr.sub && dr.sub.id) data.fromSubmission = dr.sub.id;
     var id = dr.id;
-    if (id) await api('PUT', '/content/' + key + '/' + id, Object.assign({}, prev, data));
-    else { var r = await api('POST', '/content/' + key, data); id = r.name; }
-    cloud[key][id] = Object.assign({}, prev, data);
+    var merged = Object.assign({}, prev, data);
+    cleared.forEach(function (k) { delete merged[k]; });   // emptied fields really go away
+    if (id) await api('PUT', '/content/' + key + '/' + id, merged);
+    else { var r = await api('POST', '/content/' + key, data); id = r.name; merged = data; }
+    cloud[key][id] = merged;
     var fromSub = dr.sub;
     if (fromSub) { await api('PATCH', '/submissions/' + fromSub.id, { status: 'published', publishedTo: dr.sec + '/' + id, reviewedAt: now() }); Object.assign(subs[fromSub.id], { status: 'published', publishedTo: dr.sec + '/' + id }); }
-    var wasNew = !dr.id;
+    var wasNew = !dr.id, savedSec = dr.sec;
     closeDrawer(); render();
+    if (savedSec === 'music') { try { localStorage.setItem('adm_last_album', merged.project || ''); } catch (e) {} if (albumOffer(id, merged)) { btn.disabled = false; btn.textContent = lbl; return; } }
     toast(priceWarn ? 'Saved. The price changed: make a new Stripe link at the new price and paste it in.' : fromSub ? 'Published to ' + S.label : wasNew ? (data.published ? 'Added — it’s live' : 'Added as hidden') : 'Saved', null, null, priceWarn ? 8000 : 0);
   } catch (e) { toast('Couldn’t save: ' + e.message); }
   btn.disabled = false; btn.textContent = lbl;
