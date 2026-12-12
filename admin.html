@@ -286,8 +286,8 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
     <img src="logo2.png" alt=""/>
     <h1>In Plain Sight</h1>
     <p>Sign in to manage the archive.</p>
-    <label class="fld" id="lf-email-row"><span>Email</span><input class="inp" id="lf-email" type="email" autocomplete="username"/></label>
-    <label class="fld"><span>Password</span><input class="inp" id="lf-pw" type="password" autocomplete="current-password"/></label>
+    <label class="fld" id="lf-email-row"><span>Email</span><input class="inp" id="lf-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"/></label>
+    <label class="fld"><span>Password</span><input class="inp" id="lf-pw" name="password" type="password" autocomplete="current-password"/></label>
     <div class="err" id="lf-err"></div>
     <button class="btn primary wide" id="lf-go" type="submit">Sign in</button>
   </form>
@@ -484,7 +484,7 @@ function locked() { return !!CFG.apiKey; }
 function showLogin() {
   $('app').hidden = true; $('login').hidden = false;
   $('lf-email-row').hidden = !locked();
-  if (locked()) $('lf-email').value = CFG.adminEmail || '';
+  // no email filled in here: the browser's saved login fills it
   setTimeout(function () { (locked() && !$('lf-email').value ? $('lf-email') : $('lf-pw')).focus(); }, 50);
 }
 $('login-form').onsubmit = async function (e) {
