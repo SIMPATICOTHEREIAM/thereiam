@@ -1352,17 +1352,16 @@ function vClub() {
   var L = clubList(), owners = L.filter(function (x) { return ownsHoodie(x.id); }).length, letters = L.filter(function (x) { return x.d.updates; }).length;
   var reg = hoodieList().filter(function (x) { return x.d.claimedBy; }).length;
   var list = q ? L.filter(function (x) { return (String(x.d.name) + ' ' + x.d.email).toLowerCase().indexOf(q.toLowerCase()) > -1; }) : L;
-  var h = head('Members', L.length + ' member' + (L.length === 1 ? '' : 's') + ' · ' + reg + ' hoodie' + (reg === 1 ? '' : 's') + ' registered · ' + letters + ' want letters',
+  var h = head('Members', L.length + ' member' + (L.length === 1 ? '' : 's') + ' · ' + reg + ' hoodie' + (reg === 1 ? '' : 's') + ' registered · ' + letters + ' on the newsletter',
     '<label class="search">' + ic('search') + '<input class="inp" id="q" placeholder="Search names, emails" value="' + esc(q) + '"/></label>');
   h += lockNote();
-  h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn sm" id="c_copy">' + ic('copy') + 'Copy emails of members who want letters (' + letters + ')</button><button class="btn sm ghost" id="c_csv">' + ic('download') + 'Members CSV</button></div>';
+  h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn sm" id="c_copy">' + ic('copy') + 'Copy newsletter emails (' + letters + ')</button><button class="btn sm ghost" id="c_csv">' + ic('download') + 'Members CSV</button></div>';
   h += '<div class="card">' + (list.length ? list.map(function (x) {
     var nos = memberNos(x.id);
     return '<div class="crow"><div class="cav">' + esc((x.d.name || x.d.email || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'No name yet') + '</b><span>' + esc(x.d.email || '') + '</span></div>' +
       '<div class="cnos">' + (nos.length ? nos.map(function (n) { return '<span class="pill pub">No. ' + pad3(n) + '</span>'; }).join('') : (x.d.monthly ? '' : '<span class="pill hid">Not in</span>')) + '</div>' +
-      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Letters</span>' : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
+      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Newsletter</span>' : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
   }).join('') : '<div class="empty"><b>No members yet</b>When someone registers a hoodie from the QR code on their card, they show up here.</div>') + '</div>';
-  h += '<p class="dim" style="margin-top:12px;font-size:12.5px">' + owners + ' of ' + L.length + ' members are in (a registered hoodie or Rewards), so they can vote and are entered in giveaways. Tap Rewards to turn it on or off for $5-a-month rewards members. Passwords aren’t stored anywhere: members sign in with a link sent to their email.</p>';
   return h;
 }
 
@@ -1371,9 +1370,9 @@ function vCodes() {
   var shown = codeFilter === 'open' ? open : codeFilter === 'done' ? done : L;
   var names = [];
   ['essentials', 'ones'].forEach(function (s) { if (SECTIONS[s]) items(s).forEach(function (x) { if (x.d.name && names.indexOf(x.d.name) < 0) names.push(x.d.name); }); });
-  var h = head('Hoodie codes', 'Every hoodie gets a number and a code. The QR on the thank-you card opens its registration page. ' + L.length + ' made · ' + done.length + ' registered');
+  var h = head('Hoodie codes', L.length + ' made · ' + done.length + ' registered');
   h += lockNote();
-  h += '<div class="card set"><h3>Make codes for new hoodies</h3><p>Numbers keep counting up across every hoodie: the next one is <b>No. ' + pad3(nextNo()) + '</b>. Make one per hoodie you’re shipping.</p>' +
+  h += '<div class="card set"><h3>Make codes</h3><p>Next: <b>No. ' + pad3(nextNo()) + '</b></p>' +
     '<div class="two"><label class="fld"><span>Hoodie</span><input class="inp" id="g_prod" list="g_names" placeholder="Essential · Black"/><datalist id="g_names">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
     '<div class="two"><label class="fld"><span>Size</span><select class="inp" id="g_size"><option value="">Any</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option></select></label>' +
     '<label class="fld"><span>How many</span><input class="inp" id="g_n" type="number" min="1" max="50" value="1"/></label></div></div>' +
@@ -1462,7 +1461,7 @@ function commentList() {
 }
 function vComments() {
   var L = commentList();
-  var h = head('Comments', 'What members are saying on photos and pieces. Only signed-in members can comment; delete anything that doesn’t belong.');
+  var h = head('Comments', '');
   h += '<div class="card">' + (L.length ? L.map(function (x) {
     return '<div class="crow"><div class="cav">' + esc((x.d.name || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'Member') + ' <span class="dim" style="font-weight:400">on ' + esc(postTitle(x.pid)) + '</span></b><span style="white-space:normal;color:var(--ink);font-size:13.5px">' + esc(x.d.text) + '</span></div>' +
       '<div class="cside"><span class="dim">' + esc(dshort(x.d.at)) + '</span></div><div class="cside"><button class="icon-btn bad" title="Delete comment" data-delcom="' + esc(x.pid) + '|' + esc(x.id) + '">' + ic('trash') + '</button></div></div>';
@@ -1472,7 +1471,7 @@ function vComments() {
 function pollList() { return Object.keys(polls).map(function (k) { return { id: k, d: polls[k] || {} }; }).sort(function (a, b) { return String(b.d.createdAt).localeCompare(String(a.d.createdAt)); }); }
 function vPolls() {
   var L = pollList();
-  var h = head('Votes', 'Ask members what comes next. One vote per member with a registered hoodie; they can change it while the vote is open.');
+  var h = head('Votes', '');
   h += lockNote();
   h += '<div class="card set"><h3>New vote</h3><label class="fld"><span>Question</span><input class="inp" id="p_q" maxlength="140" placeholder="Next Essential color?"/></label>' +
     '<label class="fld"><span>Choices (one per line, 2 to 6)</span><textarea class="inp" id="p_o" rows="4" placeholder="Forest green&#10;Cream&#10;Navy"></textarea></label><button class="btn primary" id="p_go">' + ic('plus') + 'Open the vote</button></div>';
@@ -1501,15 +1500,15 @@ function eligible(g) {
 }
 function vGws() {
   var L = gwList();
-  var h = head('Giveaways', 'Members with a registered hoodie are entered automatically. Draw a winner here; the pick is random and saved.');
+  var h = head('Giveaways', '');
   h += lockNote();
   h += '<div class="card set"><h3>New giveaway</h3><div class="two"><label class="fld"><span>Title</span><input class="inp" id="w_t" maxlength="80" placeholder="Holiday one-of-one"/></label><label class="fld"><span>Prize</span><input class="inp" id="w_p" maxlength="120" placeholder="A bleach-dyed one-of-one in your size"/></label></div>' +
-    '<label class="chk-a"><input type="checkbox" id="w_l"/> Only members who said yes to letters</label><label class="chk-a"><input type="checkbox" id="w_s" checked/> Skip people who already won a giveaway</label>' +
+    '<label class="chk-a"><input type="checkbox" id="w_l"/> Newsletter members only</label><label class="chk-a"><input type="checkbox" id="w_s" checked/> Skip past winners</label>' +
     '<button class="btn primary" id="w_go" style="margin-top:10px">' + ic('plus') + 'Start giveaway</button></div>';
   h += L.length ? L.map(function (x) {
     var g = x.d, el = eligible(g), w = g.winner, wm = w && club[w.uid];
     return '<div class="card set"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3>' + esc(g.title) + '</h3><div class="dim" style="font-size:13px">' + esc(g.prize || '') + '</div>' +
-      '<div class="dim" style="font-size:12.5px;margin-top:4px">' + (w ? 'Drawn ' + esc(dshort(g.drawnAt)) : el.length + ' member' + (el.length === 1 ? '' : 's') + ' entered') + (g.lettersOnly ? ' · letters only' : '') + (g.skipPast ? ' · past winners skipped' : '') + '</div></div>' +
+      '<div class="dim" style="font-size:12.5px;margin-top:4px">' + (w ? 'Drawn ' + esc(dshort(g.drawnAt)) : el.length + ' member' + (el.length === 1 ? '' : 's') + ' entered') + (g.lettersOnly ? ' · newsletter only' : '') + (g.skipPast ? ' · past winners skipped' : '') + '</div></div>' +
       (g.visible === false ? '<span class="pill hid">Hidden from members</span>' : '') + '</div>' +
       (w ? '<div class="winner">' + ic('star') + '<div><b>' + esc(w.name || 'Member') + (w.no ? ' · No. ' + pad3(w.no) : '') + '</b><span>' + esc(wm && wm.email || 'email not on file') + '</span></div>' + (wm && wm.email ? '<a class="btn sm" href="mailto:' + esc(wm.email) + '?subject=' + encodeURIComponent('You won: ' + g.title) + '">' + ic('mail') + 'Email them</a>' : '') + '</div>' : '') +
       '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' + (w ? '<button class="btn sm" data-gd="' + x.id + '">Redraw</button>' : '<button class="btn sm primary" data-gd="' + x.id + '"' + (el.length ? '' : ' disabled') + '>' + ic('star') + 'Draw a winner</button>') +
@@ -1549,7 +1548,7 @@ function wireCommunity(m) {
     try { await navigator.clipboard.writeText(e.join(', ')); toast(e.length + ' email' + (e.length === 1 ? '' : 's') + ' copied. Paste them into BCC.'); } catch (x) { toast('Couldn’t copy'); }
   };
   if ((c = $('c_csv'))) c.onclick = function () {
-    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Wants letters']].concat(clubList().map(function (x) { return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no']; }));
+    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Newsletter']].concat(clubList().map(function (x) { return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no']; }));
     download('thereiam-members-' + now().slice(0, 10) + '.csv', rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'));
   };
   if ((c = $('g_go'))) c.onclick = makeCodes;
