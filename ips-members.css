@@ -102,7 +102,8 @@
 
 /* minimal sign-in */
 .ipmb .mn { max-width: 380px; margin: 6vh auto 0; text-align: center; }
-.ipmb .mn h1 { font-size: clamp(40px, 8vw, 56px); margin-bottom: 8px; }
+.ipmb .mn h1 { font-size: clamp(40px, 8vw, 56px); margin-bottom: 28px; }
+.ipmb .mn h1 + .sub { margin-top: -20px; }
 .ipmb .mn .sub { font-family: var(--mono); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); margin-bottom: 34px; }
 .ipmb .mn .tag { text-align: left; margin: 18px 0 22px; }
 .ipmb .mn > .inp { border-radius: 999px; padding: 14px 20px; margin-bottom: 10px; background: rgba(255,255,255,.6); }
@@ -115,3 +116,13 @@
 .ipmb .mn .chk { justify-content: center; margin: 14px 0 0; }
 .ipmb .mn .hint { font-size: 12.5px; color: var(--dim); margin-top: 16px; }
 .ipmb .mn .msg { margin-top: 6px; }
+.ipmb .mn > svg { width: 40px; height: 40px; margin: 0 auto 18px; display: block; color: var(--mid); }
+.ipmb .mn .btn { margin-top: 4px; min-width: 160px; }
+.ipmb > h1 + .sub { font-family: var(--mono); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); margin: -2px 0 28px; }
+.ipmb .tags { margin-bottom: 18px; }
+.ipmb .det summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.ipmb .det summary::-webkit-details-marker { display: none; }
+.ipmb .det summary::after { content: '+'; font: 300 22px/1 var(--sans); color: var(--dim); }
+.ipmb .det[open] summary::after { content: '–'; }
+.ipmb .det summary h2 { margin: 0; }
+.ipmb .det[open] summary { margin-bottom: 14px; }

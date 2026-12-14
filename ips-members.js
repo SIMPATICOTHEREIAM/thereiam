@@ -72,11 +72,11 @@
     app.innerHTML = '<div class="mn">' + (reg
         ? '<div class="eye">Register your hoodie</div><h1>You found one.</h1>' + tagHTML(hoodie) +
           '<input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="Your name" aria-label="Your name"/>'
-        : '<h1>Members</h1><p class="sub">Votes, giveaways, first look.</p>') +
+        : '<h1>Members</h1>') +
       '<div class="pill"><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
       '<button id="go" aria-label="' + (reg ? 'Register' : 'Sign in') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
       (reg ? '<label class="chk"><input type="checkbox" id="up" checked/><span>Get the letter</span></label>' : '') +
-      '<p class="hint">No password. We’ll email you a link.</p><div class="msg" id="msg"></div></div>';
+      '<div class="msg" id="msg"></div></div>';
     var go = function () {
       var em = $('em').value.trim(), m = $('msg');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = 'Enter a real email.'; $('em').focus(); return; }
@@ -88,8 +88,8 @@
     $('em').onkeydown = function (e) { if (e.key === 'Enter') go(); };
   }
   function vSent(em) {
-    app.innerHTML = '<div class="card sent">' + MAIL + '<h2>Check your email</h2><p>Link sent to <b>' + esc(em) + '</b>. Open it on this ' + (/(iPhone|Android|Mobile)/i.test(navigator.userAgent) ? 'phone' : 'device') + '.</p>' +
-      '<div class="row-actions"><button class="link" id="again">Use a different email</button></div></div>';
+    app.innerHTML = '<div class="mn">' + MAIL + '<h1>Check your email</h1><p class="sub">' + esc(em) + '</p>' +
+      '<div class="row-actions"><button class="link" id="again">Different email</button></div></div>';
     $('again').onclick = function () { store(PEND, null); vSignIn(); };
   }
   function vConfirmEmail(oob, cont) {
@@ -106,18 +106,24 @@
 
   /* member home */
   var polls = {}, votes = {}, gws = {};
-  function owns() { return !!(me && me.hoodies && Object.keys(me.hoodies).length); }
+  function owns() { return !!(me && (me.monthly === true || (me.hoodies && Object.keys(me.hoodies).length))); }
   function vHome(fresh) {
     var codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
+    var first = me.name ? esc(me.name.split(' ')[0]) : '';
+    if (!owns()) {
+      app.innerHTML = '<div class="mn"><h1>Members</h1><p class="sub">Not on the list</p><a class="btn solid" href="page-shop.html">Shop</a>' +
+        '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div></div>';
+      $('out').onclick = function () { signOut(); }; $('del').onclick = delAccount; return;
+    }
     var h = '';
-    if (fresh) h += '<div class="welcome"><div class="eye">Welcome to THEREIAM</div><div class="big">No. ' + esc(pad(fresh.no)) + '</div><p class="lede" style="margin:0 auto 26px">Your hoodie is registered' + (me.name ? ', ' + esc(me.name.split(' ')[0]) : '') + '. You’re part of the archive now.</p></div>';
-    else h += '<h1>' + (me.name ? 'Hey, ' + esc(me.name.split(' ')[0]) + '.' : 'Welcome back.') + '</h1><p class="lede">Member since ' + esc(month(me.joined)) + '.</p>';
-    h += '<div class="card"><h2>Your hoodies</h2>' + (codes.length ? '<p>Every THEREIAM hoodie is numbered. These are yours.</p><div id="hoodies"><div class="spin" style="margin:20px auto"></div></div>' : '<p>No hoodies registered yet. Scan the QR code on your thank-you card to add one.</p>') + '</div>';
+    if (fresh) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(fresh.no)) + '</div></div>';
+    else h += '<h1>' + (first ? first + '.' : 'Members') + '</h1><p class="sub">Since ' + esc(month(me.joined)) + (me.monthly ? ' · Monthly' : '') + '</p>';
+    if (codes.length) h += '<div id="hoodies" class="tags"><div class="spin" style="margin:20px auto"></div></div>';
     h += '<div class="card"><h2>Votes</h2><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
     h += '<div class="card"><h2>Giveaways</h2><div id="gws"><div class="spin" style="margin:20px auto"></div></div></div>';
-    h += '<div class="card"><h2>Your details</h2><p>Signed in as ' + esc(me.email) + '.</p><label class="fld"><span>Name</span><input class="inp" id="nm" maxlength="80" value="' + esc(me.name || '') + '"/></label>' +
-      '<label class="chk"><input type="checkbox" id="up"' + (me.updates ? ' checked' : '') + '/><span>Send me the occasional letter: new drops, votes and giveaways.</span></label><button class="btn" id="save">Save</button><div class="msg" id="smsg"></div></div>';
-    h += '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete my account</button></div>';
+    h += '<details class="card det"><summary><h2>You</h2></summary><p class="small">' + esc(me.email) + '</p><label class="fld"><span>Name</span><input class="inp" id="nm" maxlength="80" value="' + esc(me.name || '') + '"/></label>' +
+      '<label class="chk"><input type="checkbox" id="up"' + (me.updates ? ' checked' : '') + '/><span>The letter</span></label><button class="btn" id="save">Save</button><div class="msg" id="smsg"></div></details>';
+    h += '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div>';
     app.innerHTML = h;
     $('save').onclick = function () {
       var b = this; b.disabled = true;
@@ -141,15 +147,15 @@
   function paintPolls() {
     var box = $('polls'); if (!box) return;
     var ids = Object.keys(polls).filter(function (k) { return polls[k] && polls[k].visible !== false; }).sort(function (a, b) { return String(polls[b].createdAt).localeCompare(String(polls[a].createdAt)); });
-    if (!ids.length) { box.innerHTML = '<p class="small">No votes right now. When there’s a decision to make, it shows up here.</p>'; return; }
-    box.innerHTML = (owns() ? '' : '<p class="small" style="margin-bottom:12px">Register a hoodie to vote. You can still see the results.</p>') + ids.map(function (k) {
+    if (!ids.length) { box.innerHTML = '<p class="small">Nothing open.</p>'; return; }
+    box.innerHTML = ids.map(function (k) {
       var p = polls[k], v = votes[k] || {}, opts = p.options || {}, total = Object.keys(v).length, mine = v[auth.uid], open = !!p.open, show = !open || !!mine || !owns();
       var cnt = {}; Object.keys(v).forEach(function (u) { cnt[v[u]] = (cnt[v[u]] || 0) + 1; });
       return '<div class="poll"><h3>' + esc(p.question) + '</h3>' + Object.keys(opts).map(function (o) {
         var pct = total ? Math.round(100 * (cnt[o] || 0) / total) : 0;
         return '<button class="opt' + (mine === o ? ' mine' : '') + '" data-p="' + esc(k) + '" data-o="' + esc(o) + '"' + (open && owns() ? '' : ' disabled') + '>' + (show ? '<i class="bar" style="width:' + pct + '%"></i>' : '') +
           '<span>' + esc(opts[o]) + (mine === o ? ' &nbsp;·&nbsp; your vote' : '') + '</span>' + (show ? '<span class="pct">' + pct + '%</span>' : '') + '</button>';
-      }).join('') + '<div class="small">' + (open ? 'Open' : 'Closed') + ' · ' + total + (total === 1 ? ' vote' : ' votes') + (open && mine ? ' · tap another option to change your vote' : '') + '</div></div>';
+      }).join('') + '<div class="small">' + (open ? 'Open' : 'Closed') + ' · ' + total + (total === 1 ? ' vote' : ' votes') + '</div></div>';
     }).join('');
     box.querySelectorAll('.opt:not([disabled])').forEach(function (b) {
       b.onclick = function () {
@@ -162,12 +168,12 @@
   function paintGws() {
     var box = $('gws'); if (!box) return;
     var ids = Object.keys(gws).filter(function (k) { return gws[k] && gws[k].visible !== false; }).sort(function (a, b) { return String(gws[b].createdAt).localeCompare(String(gws[a].createdAt)); });
-    if (!ids.length) { box.innerHTML = '<p class="small">No giveaways right now. Members with a registered hoodie are entered automatically.</p>'; return; }
+    if (!ids.length) { box.innerHTML = '<p class="small">Nothing open.</p>'; return; }
     box.innerHTML = ids.map(function (k) {
       var g = gws[k], w = g.winner, won = w && w.uid === auth.uid;
       return '<div class="gw"><div><b>' + esc(g.title) + '</b>' + (g.prize ? '<div class="small">' + esc(g.prize) + '</div>' : '') +
         (w ? '<div class="small">' + (won ? 'You won! Check your email.' : 'Won by ' + esc(w.name || 'a member') + (w.no ? ', No. ' + esc(pad(w.no)) : '')) + '</div>' : '') + '</div>' +
-        '<span class="pill ' + (won ? 'win' : w ? '' : owns() ? 'on' : '') + '">' + (won ? 'Winner' : w ? 'Drawn' : owns() ? 'You’re entered' : 'Register to enter') + '</span></div>';
+        '<span class="pill ' + (won ? 'win' : w ? '' : 'on') + '">' + (won ? 'Winner' : w ? 'Drawn' : 'Entered') + '</span></div>';
     }).join('');
   }
   function alertBox(t) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = t; var b = $('polls'); if (b) b.prepend(m); }
