@@ -106,7 +106,7 @@
             '<div class="il-row csz"><input class="il-in il-city" id="il-city" placeholder="City" autocomplete="address-level2"/>' +
               '<select class="il-in" id="il-state" autocomplete="address-level1"><option value="">State</option>' + STATES.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select>' +
               '<input class="il-in" id="il-zip" placeholder="ZIP" inputmode="numeric" autocomplete="postal-code" maxlength="10"/></div>' +
-            '<label class="il-chk"><input type="checkbox" id="il-sub"/><span><b>Become a rewards member.</b> $5 a month for stickers, a tiny THEREIAM canvas and member perks.</span></label>' +
+            '<label class="il-chk"><input type="checkbox" id="il-sub"/><span><b>Become a THEREIAM member.</b> $5 a month for stickers, a tiny THEREIAM canvas and member perks.</span></label>' +
             '<div class="il-err" id="il-err"></div>' +
             '<button class="il-btn" id="il-go" type="submit">Send my free pack</button>' +
             '<button class="il-skip" type="button" data-close>Not now</button>' +
