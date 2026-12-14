@@ -120,3 +120,8 @@
 .ipm-asheet .ipm-mh { padding: 10px 14px 10px; font-size: 14px; color: #1a1612; border-bottom: 1px solid rgba(26,22,18,.08); margin-bottom: 4px; white-space: normal; }
 .ipm-asheet button { padding: 13px 14px; font-size: 15.5px; }
 .ipm-asheet .ipm-mcancel { justify-content: center; margin-top: 6px; border-top: 1px solid rgba(26,22,18,.08); border-radius: 0 0 10px 10px; font-weight: 600; }
+
+/* favorites */
+.ipm-art-fav { display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, #e9584a 0%, #b8392b 55%, #8a2a1c 100%); color: rgba(255,248,240,.95); }
+.ipm-art-fav svg { width: 36%; height: 36%; filter: drop-shadow(0 4px 12px rgba(0,0,0,.18)); }
+.ipm-menu button.fav svg { color: #c0392b; }

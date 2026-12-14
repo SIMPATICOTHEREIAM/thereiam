@@ -107,6 +107,7 @@ var trCurrentFilter = 'all';
     fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-family="Space Mono,monospace" stroke="none" fill="currentColor">30</text></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
     grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
@@ -140,7 +141,7 @@ var trCurrentFilter = 'all';
         '<header class="tr-sheet-top">' +
           '<button class="tr-ic" id="tr-sheet-close" aria-label="Close">' + I.down + '</button>' +
           '<span class="tr-sheet-label" id="tr-sheet-label">Now Playing</span>' +
-          '<span class="tr-sheet-r"><button class="tr-ic" id="tr-sheet-add" aria-label="Add to a playlist" hidden>' + I.plus + '</button>' +
+          '<span class="tr-sheet-r"><button class="tr-ic" id="tr-sheet-fav" aria-label="Favorite" aria-pressed="false" hidden>' + I.heart + '</button><button class="tr-ic" id="tr-sheet-add" aria-label="Add to a playlist" hidden>' + I.plus + '</button>' +
           '<button class="tr-ic" id="tr-sheet-q" aria-label="Up Next">' + I.list + '</button></span>' +
         '</header>' +
         '<div class="tr-sheet-body">' +
@@ -177,6 +178,7 @@ var trCurrentFilter = 'all';
     $('tr-sheet-close').onclick = closeSheet;
     $('tr-veil').onclick = closeSheet;
     $('tr-sheet-q').onclick = function () { $('tr-sheet').classList.toggle('show-q'); };
+    $('tr-sheet-fav').onclick = function () { if (window.IPSMusic && trIdx > -1) IPSMusic.toggleFav(trIdx); };
     $('tr-sheet-add').onclick = function () { if (window.IPSMusic && trIdx > -1) IPSMusic.menu(trIdx, $('tr-sheet-add')); };
     var vol = $('tr-vol');
     vol.value = st.vol != null ? st.vol : 1;
@@ -292,6 +294,8 @@ var trCurrentFilter = 'all';
     $('tr-sheet-label').textContent = isPod(t) ? 'Podcast' : 'Now Playing';
     var pod = isPod(t);
     $('tr-sheet-add').hidden = pod || !window.IPSMusic;
+    $('tr-sheet-fav').hidden = pod || !window.IPSMusic;
+    paintFav();
     $('tr-player').classList.toggle('is-pod', pod);
     $('tr-prev').innerHTML = pod ? I.back : I.prev;
     $('tr-next').innerHTML = pod ? I.fwd : I.next;
@@ -305,6 +309,12 @@ var trCurrentFilter = 'all';
     media();
   }
 
+  function paintFav() {
+    var b = $('tr-sheet-fav'); if (!b || trIdx < 0 || !window.IPSMusic) return;
+    var on = IPSMusic.isFav(trIdx);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'Remove from Favorites' : 'Add to Favorites');
+  }
   function paintPlay() {
     if (!built) return;
     var playing = trAudio && !trAudio.paused;
@@ -867,6 +877,7 @@ var trCurrentFilter = 'all';
     queue: function () { return userQ.slice(); },
     clearQueue: function () { userQ = []; afterQ(); },
     gest: gest,
+    paintFav: function () { paintFav(); },
     playItem: function (o) {
       var n = norm(o, o.kind || 'music'); if (!n.src) return;
       var k = -1; TR_TRACKS.some(function (t, x) { if (t.src === n.src) { k = x; return true; } });

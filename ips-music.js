@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var PL_KEY = 'ips_playlists_v1', SMILEY = 'logo2.png';
+  var PL_KEY = 'ips_playlists_v1', FAV_KEY = 'ips_favorites_v1', SMILEY = 'logo2.png';
   var route = '', storageOK = true, playlists = loadPL();
 
   /* ── utils ─────────────────────────────────────────── */
@@ -80,9 +80,23 @@
     catch (e) { storageOK = false; return []; }
   }
   function savePL() {
-    try { localStorage.setItem(PL_KEY, JSON.stringify(playlists)); storageOK = true; } catch (e) { storageOK = false; }
+    try { localStorage.setItem(PL_KEY, JSON.stringify(playlists)); localStorage.setItem(FAV_KEY, JSON.stringify(FAV.srcs)); storageOK = true; } catch (e) { storageOK = false; }
   }
-  function findPL(id) { for (var i = 0; i < playlists.length; i++) if (playlists[i].id === id) return playlists[i]; return null; }
+  function findPL(id) { if (id === FAV.id) return FAV; for (var i = 0; i < playlists.length; i++) if (playlists[i].id === id) return playlists[i]; return null; }
+
+  /* ── favorites: a built-in playlist on this device ── */
+  var FAV = { id: 'favorites', name: 'Favorites', fav: true, srcs: loadFav() };
+  function loadFav() { try { var v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
+  function isFav(i) { var t = T()[i]; return !!t && FAV.srcs.indexOf(t.src) > -1; }
+  function toggleFav(i) {
+    var t = T()[i]; if (!t) return;
+    var on = !isFav(i);
+    if (on) FAV.srcs.unshift(t.src); else FAV.srcs = FAV.srcs.filter(function (s) { return s !== t.src; });
+    savePL();
+    toast(on ? 'Added to Favorites' : 'Removed from Favorites', on ? '' : 'Undo', on ? null : function () { toggleFav(i); });
+    if (window.TRP && TRP.paintFav) TRP.paintFav();
+    if (route === '' || route === 'playlist/favorites') rerender();
+  }
   function plIdx(p) {
     var tr = T(), by = {};
     tr.forEach(function (t, i) { if (t.kind === 'music') by[t.src] = i; });
@@ -100,6 +114,7 @@
     return '<div class="ipm-art ipm-art-fb ' + (cls || '') + '"><img src="' + SMILEY + '" alt=""/></div>';
   }
   function plCover(p, w, cls) {
+    if (p.fav) return '<div class="ipm-art ipm-art-fav ' + (cls || '') + '"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></div>';
     var tr = T(), arts = [];
     plIdx(p).forEach(function (i) { var a = tr[i].art; if (a && arts.indexOf(a) < 0) arts.push(a); });
     if (arts.length >= 4) return '<div class="ipm-art ipm-mosaic ' + (cls || '') + '">' + arts.slice(0, 4).map(function (a) { return '<img src="' + esc(img(a, Math.round(w / 2))) + '" alt="" loading="lazy"/>'; }).join('') + '</div>';
@@ -130,7 +145,7 @@
     var n = plIdx(p).length;
     return '<div class="ipm-card" data-pl="' + esc(p.id) + '" role="link" tabindex="0" aria-label="Playlist ' + esc(p.name) + '">' +
       '<div class="ipm-cover">' + plCover(p, 480) + (n ? '<button class="ipm-cplay" data-play-pl="' + esc(p.id) + '" aria-label="Play ' + esc(p.name) + '">' + PLAY + '</button>' : '') + '</div>' +
-      '<div class="ipm-ct">' + esc(p.name) + '</div><div class="ipm-cs">Playlist · ' + songs(n) + '</div></div>';
+      '<div class="ipm-ct">' + esc(p.name) + '</div><div class="ipm-cs">' + (p.fav ? (n ? songs(n) : 'Tap ♡ on a song') : 'Playlist · ' + songs(n)) + '</div></div>';
   }
 
   function vHome(el, limit) {
@@ -138,10 +153,11 @@
     var h = actions('ipm-play-all', 'ipm-shuf-all', 'Play', 'Shuffle all');
     h += '<div class="ipm-h"><span>Albums &amp; Singles</span></div>';
     h += '<div class="ipm-grid">' + (limit ? A.slice(0, 6) : A).map(albumCard).join('') + '</div>';
-    if (!limit || playlists.length) {
+    var showFav = !limit || FAV.srcs.length;
+    if (!limit || playlists.length || FAV.srcs.length) {
       h += '<div class="ipm-h"><span>Your Playlists</span><em>' + (storageOK ? 'Saved on this device' : 'Your browser isn’t saving these, so they’ll clear when you leave') + '</em></div>';
       h += '<div class="ipm-grid">' + (limit ? '' : '<div class="ipm-card ipm-new" data-newpl role="button" tabindex="0" aria-label="New playlist"><div class="ipm-cover"><div class="ipm-art ipm-art-new">' + PLUS + '</div></div><div class="ipm-ct">New Playlist</div><div class="ipm-cs">Tap + on any song to add it</div></div>') +
-        (limit ? playlists.slice(0, 6) : playlists).map(plCard).join('') + '</div>';
+        (showFav ? plCard(FAV) : '') + (limit ? playlists.slice(0, 5) : playlists).map(plCard).join('') + '</div>';
     }
     if (!limit) {
       h += '<div class="ipm-h"><span>All Songs</span><em>' + songs(all.length) + '</em></div><div id="ipm-songs"></div>';
@@ -188,19 +204,18 @@
       art: plCover(p, 900, 'ipm-big'), eye: 'Playlist', title: p.name, artist: '',
       sub: [songs(idx.length), totalTime(idx), 'Saved on this device'].filter(Boolean).join(' · '),
       buttons: idx.length ? actions('ipm-p-play', 'ipm-p-shuf') : '',
-      extra: '<div class="ipm-links"><button class="ipm-link" id="ipm-p-ren">Rename</button><button class="ipm-link" id="ipm-p-del">Delete playlist</button></div>'
+      extra: p.fav ? '' : '<div class="ipm-links"><button class="ipm-link" id="ipm-p-ren">Rename</button><button class="ipm-link" id="ipm-p-del">Delete playlist</button></div>'
     }) + '<div id="ipm-tracks" class="ipm-tracks"></div>';
     if (idx.length) {
       $('ipm-p-play').onclick = function () { TRP.playList(idx, null, false, p.name); };
       $('ipm-p-shuf').onclick = function () { TRP.playList(idx, null, true, p.name); };
     }
-    $('ipm-p-ren').onclick = function () { renamePL(p); };
-    $('ipm-p-del').onclick = function () { deletePL(p); };
-    if (!idx.length) { $('ipm-tracks').innerHTML = '<div class="ipm-empty">No songs yet. Tap <b>+</b> next to any song to add it here.<br/><button class="ipm-link" data-back>Browse music</button></div>'; wireCards(el); return; }
+    if (!p.fav) { $('ipm-p-ren').onclick = function () { renamePL(p); }; $('ipm-p-del').onclick = function () { deletePL(p); }; }
+    if (!idx.length) { $('ipm-tracks').innerHTML = '<div class="ipm-empty">' + (p.fav ? 'No favorites yet. Tap the <b>♡</b> in the player, or press and hold any song and choose Favorite.' : 'No songs yet. Tap <b>+</b> next to any song to add it here.') + '<br/><button class="ipm-link" data-back>Browse music</button></div>'; wireCards(el); return; }
     TRP.list($('ipm-tracks'), idx, {
       kind: 'music', sub: function (t) { return [t.artist, t.album || 'Single'].filter(Boolean).join(' · '); },
       remove: function (i) {
-        var src = T()[i].src; p.srcs = p.srcs.filter(function (s) { return s !== src; }); savePL(); rerender();
+        var src = T()[i].src; p.srcs = p.srcs.filter(function (s) { return s !== src; }); savePL(); rerender(); if (p.fav && TRP.paintFav) TRP.paintFav();
         toast('Removed from ' + p.name, 'Undo', function () { p.srcs.push(src); savePL(); rerender(); });
       },
       add: menu,
@@ -308,6 +323,8 @@
     album: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
     shuf: SHUF, plus: PLUS,
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
+    heartOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
     rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'
   };
@@ -322,7 +339,8 @@
   }
   function menu(i, anchor, extra) {
     var t = T()[i]; if (!t) return;
-    var items = [];
+    var items = [], fav = isFav(i);
+    items.push({ label: fav ? 'Remove from Favorites' : 'Favorite', icon: fav ? IC.heartOn : IC.heart, cls: fav ? 'fav' : '', fn: function () { toggleFav(i); } });
     if (TRP.current() !== i) items.push({ label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(i, true); } });
     items.push({ label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(i); } });
     var alb = t.album ? albums().filter(function (a) { return !a.single && a.tracks.indexOf(i) > -1; })[0] : null;
@@ -345,7 +363,8 @@
       { label: 'Shuffle', icon: IC.shuf, fn: function () { TRP.playList(idx, null, true, p.name); } },
       { label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(idx, true); } },
       { label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(idx); } }, { sep: 1 });
-    items.push({ label: 'Rename', icon: IC.edit, fn: function () { renamePL(p); } }, { label: 'Delete playlist', icon: IC.rm, cls: 'danger', fn: function () { deletePL(p); } });
+    if (!p.fav) items.push({ label: 'Rename', icon: IC.edit, fn: function () { renamePL(p); } }, { label: 'Delete playlist', icon: IC.rm, cls: 'danger', fn: function () { deletePL(p); } });
+    else if (items.length && items[items.length - 1].sep) items.pop();
     showMenu(anchor, p.name, 'Playlist · ' + songs(idx.length), items);
   }
   function addAll(p, idxs) {
@@ -368,7 +387,7 @@
     closeMenu();
   }
   window.addEventListener('resize', closeIfPopover);
-  window.addEventListener('scroll', closeIfPopover, { passive: true });
+  // (menus stay open while the page scrolls: a two-finger trackpad click nudges the page)
 
   /* ── small dialog (name / confirm) ─────────────────── */
   function ask(o) {
@@ -404,12 +423,15 @@
   }
 
   // another tab changed the playlists: pick it up
-  window.addEventListener('storage', function (e) { if (e.key === PL_KEY) { playlists = loadPL(); rerender(); } });
+  window.addEventListener('storage', function (e) {
+    if (e.key === PL_KEY) { playlists = loadPL(); rerender(); }
+    if (e.key === FAV_KEY) { FAV.srcs = loadFav(); rerender(); if (TRP.paintFav) TRP.paintFav(); }
+  });
 
   window.IPSMusic = {
     render: render,
     setRoute: function (r) { route = r || ''; },
-    menu: menu, toast: toast, go: go,
+    menu: menu, toast: toast, go: go, isFav: isFav, toggleFav: toggleFav,
     albums: albums, allSongs: allSongs,
     playlists: function () { return playlists; }
   };
