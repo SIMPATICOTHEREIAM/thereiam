@@ -233,7 +233,7 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 .tr4 .tr-sheet-r { display: flex; gap: 2px; }
 .tr4 .tr-sheet-top #tr-sheet-add svg { width: 19px; height: 19px; }
 .tr4 .tr-sheet-top #tr-sheet-fav svg { width: 19px; height: 19px; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
-.tr4 .tr-sheet-top #tr-sheet-fav.on { color: #c0392b; }
+.tr4 .tr-sheet-top #tr-sheet-fav.on { color: #1a1612; }
 .tr4 .tr-sheet-top #tr-sheet-fav.on svg { fill: currentColor; transform: scale(1.08); }
 /* swipe + long-press on song rows (phones) */
 .tr-row, .tr4 .tr-q-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
