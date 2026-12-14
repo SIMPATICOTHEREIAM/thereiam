@@ -330,13 +330,13 @@
     opts = opts || {};
     if (!box || !postId) return;
     var key = String(postId).replace(/[.#$\[\]\/]/g, '_').slice(0, 80);
-    box.classList.add('ipc');
-    box.innerHTML = '<div class="ipc-h">Comments <em id="ipc-n"></em></div><div class="ipc-list"><div class="ipc-wait"></div></div><div class="ipc-form"></div>';
+    box.classList.add('ipc'); box.classList.toggle('ipc-panel', !!opts.panel);
+    box.innerHTML = '<div class="ipc-h">Comments <em class="ipc-n"></em></div><div class="ipc-list"><div class="ipc-wait"></div></div><div class="ipc-form"></div>';
     var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form'), likes = {}, data = {};
     function paint() {
       var arr = Object.keys(data || {}).map(function (k) { var c = data[k]; c._k = k; return c; }).filter(function (c) { return c && c.text; })
         .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-      box.querySelector('#ipc-n').textContent = arr.length ? arr.length : '';
+      box.querySelector('.ipc-n').textContent = arr.length ? arr.length : ''; if (opts.onCount) opts.onCount(arr.length);
       list.innerHTML = arr.length ? arr.map(function (c) {
         var mine = auth && c.uid === auth.uid, L = likes[c._k] || {}, n = Object.keys(L).length, liked = !!(auth && L[auth.uid]);
         return '<div class="ipc-c">' + cav(c.name, c.photo) + '<div class="ipc-b"><p><b>' + esc(c.name || 'Member') + '</b> ' + esc(c.text) + '</p>' +
@@ -376,12 +376,43 @@
           go.disabled = true;
           var c = { uid: auth.uid, name: m.name, text: t.slice(0, 500), at: now() }; if (m.photo) c.photo = m.photo;
           api('POST', '/comments/' + key, c)
-            .then(function () { ta.value = ''; ta.oninput(); return refresh(); })
+            .then(function () { ta.value = ''; ta.oninput(); return refresh(); }).then(function () { list.scrollTop = list.scrollHeight; })
             .catch(function () { go.disabled = false; });
         };
       });
     }
     refresh(); paintForm();
+  }
+  /* phone: comments in a sheet that slides up */
+  var sheet = null;
+  function keyOf(id) { return String(id).replace(/[.#$\[\]\/]/g, '_').slice(0, 80); }
+  function openSheet(postId, onCount) {
+    if (!sheet) {
+      sheet = document.createElement('div'); sheet.className = 'ipc-sheet';
+      sheet.innerHTML = '<div class="ipc-veil"></div><div class="ipc-pane"><div class="ipc-grab"><i></i></div><div class="ipc-body"></div></div>';
+      document.body.appendChild(sheet);
+      var pane = sheet.querySelector('.ipc-pane'), y0 = null, dy = 0;
+      sheet.querySelector('.ipc-veil').onclick = closeSheet;
+      var start = function (e) { y0 = e.touches[0].clientY; dy = 0; pane.style.transition = 'none'; };
+      var move = function (e) { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); pane.style.transform = 'translateY(' + dy + 'px)'; };
+      var end = function () { if (y0 == null) return; y0 = null; pane.style.transition = ''; pane.style.transform = ''; if (dy > 90) closeSheet(); };
+      [sheet.querySelector('.ipc-grab')].forEach(function (g) { g.addEventListener('touchstart', start, { passive: true }); g.addEventListener('touchmove', move, { passive: true }); g.addEventListener('touchend', end); });
+      pane.addEventListener('touchstart', function (e) { if (e.target.closest('.ipc-h')) start(e); }, { passive: true });
+      pane.addEventListener('touchmove', function (e) { if (y0 != null) move(e); }, { passive: true });
+      pane.addEventListener('touchend', function () { if (y0 != null) end(); });
+    }
+    comments(postId, sheet.querySelector('.ipc-body'), { panel: true, onCount: onCount });
+    requestAnimationFrame(function () { sheet.classList.add('on'); });
+  }
+  function closeSheet() { if (sheet) { sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); } }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
+  function opener(btn, postId) {
+    if (!btn) return;
+    var lab = btn.querySelector('span');
+    var set = function (n) { lab.textContent = n ? (n === 1 ? '1 comment' : n + ' comments') : 'Comments'; };
+    set(0); btn.hidden = false;
+    btn.onclick = function () { openSheet(postId, set); };
+    api('GET', '/comments/' + keyOf(postId), undefined, true).then(function (d) { set(Object.keys(d || {}).length); }).catch(function () {});
   }
   function wireHome(el) {
     el.querySelectorAll('[data-member-home]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (opts_close) opts_close(); goMember(); }; });
@@ -404,6 +435,8 @@
       route();
     },
     comments: comments,
+    opener: opener,
+    closeSheet: closeSheet,
     go: goMember,
     signedIn: function () { return !!(auth || load(AUTH)); }
   };

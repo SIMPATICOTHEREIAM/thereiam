@@ -227,8 +227,14 @@
     $('rd-text').textContent = w.text;
     var l = $('rd-listen'); l.hidden = !w.audio; l.onclick = function () { listen(id); };
     var sh = $('rd-share'); if (sh) { sh.hidden = !window.IPSShare; sh.onclick = function () { poemMenu(w, sh); }; }
-    if (window.IPSMembers && $('rd-comments')) IPSMembers.comments(w.id, $('rd-comments'), { emptyText: 'No comments yet. Members can be the first.' });
-    $('reader').querySelector('.reader-box').scrollTop = 0;
+    var wide = matchMedia('(min-width: 900px)').matches, rbox = $('reader').querySelector('.reader-box');
+    rbox.classList.toggle('has-c', !!window.IPSMembers && wide);
+    if (window.IPSMembers) {
+      if (wide) IPSMembers.comments(w.id, $('rd-comments'), { panel: true });
+      else { $('rd-comments').innerHTML = ''; IPSMembers.opener($('rd-talk'), w.id); }
+    }
+    rbox.querySelector('.rd-main').scrollTop = 0;
+    rbox.scrollTop = 0;
     openOv($('reader'));
   }
   var lbI = 0, lbList = [];
@@ -238,15 +244,11 @@
     $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(img(p.url, 2000)) + '" alt="' + esc(p.caption) + '"/>';
     $('lb-cap').innerHTML = esc(p.city) + (p.date ? ' · ' + esc(p.date) : '') + (p.caption ? '<em>' + esc(p.caption) + '</em>' : '') + '<span style="opacity:.5"> ' + (lbI + 1) + ' / ' + lbList.length + '</span>';
     $('lb-prev').style.visibility = $('lb-next').style.visibility = lbList.length > 1 ? '' : 'hidden';
-    // comments stay tucked away until asked for
-    var talk = $('lb-talk'), box = $('lb-comments');
-    if (talk && box && window.IPSMembers) {
-      talk.hidden = false; box.hidden = true; box.innerHTML = ''; $('lightbox').classList.remove('talk'); talk.textContent = 'Comments';
-      talk.onclick = function () {
-        var open = box.hidden; box.hidden = !open; $('lightbox').classList.toggle('talk', open);
-        talk.textContent = open ? 'Hide comments' : 'Comments';
-        if (open) IPSMembers.comments(p.id, box, { dark: true });
-      };
+    var wide = matchMedia('(min-width: 900px)').matches, fig = $('lightbox').querySelector('.lb-fig');
+    fig.classList.toggle('has-c', !!window.IPSMembers && wide); $('lightbox').classList.toggle('has-c', !!window.IPSMembers && wide);
+    if (window.IPSMembers) {
+      if (wide) IPSMembers.comments(p.id, $('lb-comments'), { panel: true });
+      else { $('lb-comments').innerHTML = ''; IPSMembers.opener($('lb-talk'), p.id); }
     }
   }
   function lbStep(d) { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; paintLb(); }

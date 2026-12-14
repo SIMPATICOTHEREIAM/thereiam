@@ -1021,7 +1021,6 @@
     .lb .ov-close { color: rgba(245,242,235,.7); }
     .lb-fig { margin: 0; max-width: min(1100px, 100%); width: 100%; display: flex; flex-direction: column; align-items: center; }
     .lb-img { width: 100%; height: min(78vh, 900px); display: flex; align-items: center; justify-content: center; transition: height .3s ease; }
-    .lb.talk .lb-img { height: min(42vh, 560px); }
     .lb-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
     .lb-img .lb-wall { width: min(100%, 900px); aspect-ratio: 4/3; position: relative; }
     .lb figcaption { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(245,242,235,.75); margin-top: 16px; text-align: center; line-height: 1.8; }
@@ -1037,6 +1036,33 @@
       .reader-text { font-size: 17px; }
       .lb-nav { display: none; }
       .pub-tabs { scrollbar-width: none; }
+    }
+  </style>
+
+  <style id="ips-comments-layout">
+    /* comments beside the post on desktop, in a sheet on phones */
+    .c-open { display: none; align-items: center; gap: 9px; background: none; border: 0; padding: 10px 0; cursor: pointer; font: 500 13.5px Inter, -apple-system, sans-serif; color: inherit; }
+    .lb .c-open { color: rgba(245,242,235,.85); margin: 10px auto 0; }
+    .rd-talk { margin-top: 30px; color: var(--ink-mid); border-top: 1px solid var(--rule); width: 100%; padding-top: 18px; }
+    @media (min-width: 900px) {
+      .reader-box.has-c { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; padding: 0; overflow: hidden; height: min(88vh, 900px); }
+      .reader-box.has-c .rd-main { overflow-y: auto; padding: 56px 56px 60px; }
+      .reader-box.has-c .c-side { border-left: 1px solid var(--rule); background: #f8f5ee; min-height: 0; }
+      .reader-box.has-c .ov-close { right: 392px; }
+      .lb-fig.has-c { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1fr) 380px; max-width: min(1320px, 100%); height: min(88vh, 900px); background: #0b0907; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+      .lb-fig.has-c .lb-img { height: 100%; min-height: 0; }
+      .lb-fig.has-c .lb-img img { box-shadow: none; }
+      .lb-fig.has-c .lb-side { background: #f5f2eb; display: flex; flex-direction: column; min-height: 0; }
+      .lb-fig.has-c figcaption { color: #5c554c; text-align: left; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid rgba(26,22,18,.08); }
+      .lb-fig.has-c figcaption em { color: #1a1612; }
+      .lb-fig.has-c .c-side { flex: 1; min-height: 0; }
+      .lb.has-c .ov-close { z-index: 3; }
+      .lb.has-c .lb-next { right: 398px; }
+    }
+    @media (max-width: 899px) {
+      .c-side { display: none !important; }
+      .c-open { display: flex; }
+      .c-open[hidden] { display: none; }
     }
   </style>
 </head>
@@ -1169,13 +1195,16 @@
   <div class="ips-overlay" id="reader" aria-hidden="true">
     <article class="reader-box" role="dialog" aria-modal="true" aria-labelledby="rd-title">
       <button class="ov-close" data-close aria-label="Close">&#10005;&#xFE0E;</button>
+      <div class="rd-main">
       <div class="piece-category" id="rd-cat"></div>
       <h2 class="reader-title" id="rd-title"></h2>
       <div class="piece-byline" id="rd-by"></div>
       <button class="la-btn la-solid rd-listen" id="rd-listen" hidden>&#9654;&#xFE0E;&nbsp; Listen</button>
       <button class="la-btn rd-share" id="rd-share" hidden>Share</button>
       <div class="reader-text" id="rd-text"></div>
-      <div id="rd-comments"></div>
+      <button class="c-open rd-talk" id="rd-talk" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg><span>Comments</span></button>
+      </div>
+      <aside class="c-side" id="rd-comments"></aside>
     </article>
   </div>
 
@@ -1183,7 +1212,7 @@
   <div class="ips-overlay lb" id="lightbox" aria-hidden="true">
     <button class="ov-close" data-close aria-label="Close">&#10005;&#xFE0E;</button>
     <button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous photo">&#8592;&#xFE0E;</button>
-    <figure class="lb-fig"><div class="lb-img" id="lb-img"></div><figcaption id="lb-cap"></figcaption><button class="lb-talk" id="lb-talk" hidden>Comments</button><div class="lb-comments" id="lb-comments" hidden></div></figure>
+    <figure class="lb-fig"><div class="lb-img" id="lb-img"></div><div class="lb-side"><figcaption id="lb-cap"></figcaption><div class="c-side lb-comments" id="lb-comments"></div><button class="c-open lb-talk" id="lb-talk" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg><span>Comments</span></button></div></figure>
     <button class="lb-nav lb-next" id="lb-next" aria-label="Next photo">&#8594;&#xFE0E;</button>
   </div>
 
