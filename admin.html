@@ -394,6 +394,7 @@ var IC = {
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   tag: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
   vote: '<path d="m9 12 2 2 4-4"/><path d="M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M8 7V4h8v3"/>',
@@ -648,6 +649,7 @@ function navHTML() {
   html += '<div class="nav-l">Community</div>' +
     '<a href="#members" data-view="members">' + ic('users') + 'Members<span class="cnt">' + Object.keys(club).length + '</span></a>' +
     '<a href="#codes" data-view="codes">' + ic('tag') + 'Hoodie codes<span class="cnt">' + Object.keys(hoodies).length + '</span></a>' +
+    '<a href="#comments" data-view="comments">' + ic('chat') + 'Comments<span class="cnt">' + commentList().length + '</span></a>' +
     '<a href="#votes" data-view="votes">' + ic('vote') + 'Votes<span class="cnt">' + pollList().filter(function (x) { return x.d.open; }).length + '</span></a>' +
     '<a href="#giveaways" data-view="giveaways">' + ic('gift') + 'Giveaways<span class="cnt">' + gwList().filter(function (x) { return !x.d.winner; }).length + '</span></a>';
   $('nav').innerHTML = html;
@@ -669,11 +671,12 @@ function render() {
   else if (view === 'members') m.innerHTML = vClub();
   else if (view === 'codes') m.innerHTML = vCodes();
   else if (view === 'votes') m.innerHTML = vPolls();
+  else if (view === 'comments') m.innerHTML = vComments();
   else if (view === 'giveaways') m.innerHTML = vGws();
   else if (SECTIONS[view]) m.innerHTML = vSection(view);
   wire();
 }
-function route() { var h = location.hash.slice(1); view = (['overview', 'submissions', 'settings', 'checkout', 'list', 'members', 'codes', 'votes', 'giveaways'].indexOf(h) > -1 || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
+function route() { var h = location.hash.slice(1); view = (['overview', 'submissions', 'settings', 'checkout', 'list', 'members', 'codes', 'votes', 'giveaways', 'comments'].indexOf(h) > -1 || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 $('menu').onclick = function () { $('side').classList.toggle('on'); };
 
@@ -1334,7 +1337,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 /* ── community: members, hoodie codes, votes, giveaways ── */
-var club = {}, hoodies = {}, polls = {}, votes = {}, gws = {}, clubErr = '', codeFilter = 'open';
+var club = {}, hoodies = {}, polls = {}, votes = {}, gws = {}, comments = {}, clubErr = '', codeFilter = 'open';
 var SITE = 'https://inplainsight.us.com';
 function pad3(n) { n = String(n || 0); return n.length < 3 ? ('00' + n).slice(-3) : n; }
 function clubList() { return Object.keys(club).map(function (k) { return { id: k, d: club[k] || {} }; }).sort(function (a, b) { return String(b.d.joined || '').localeCompare(String(a.d.joined || '')); }); }
@@ -1446,6 +1449,26 @@ async function deleteCode(c) {
   try { await api('DELETE', '/hoodies/' + c); delete hoodies[c]; render(); toast('Code deleted'); } catch (e) { toast('Couldn’t delete: ' + e.message); }
 }
 
+function postTitle(pid) {
+  var m = /^([sp])_(.+)$/.exec(pid); if (!m) return pid;
+  var src = m[1] === 's' ? (cloud.sightings || {}) : (cloud.archive || {}), d = src[m[2]];
+  if (!d) return (m[1] === 's' ? 'Photo' : 'Piece') + ' (removed)';
+  return m[1] === 's' ? 'Photo · ' + (d.city || d.location || d.caption || 'untitled') : (d.type || 'Piece') + ' · ' + (d.title || 'Untitled');
+}
+function commentList() {
+  var out = [];
+  Object.keys(comments).forEach(function (pid) { var c = comments[pid] || {}; Object.keys(c).forEach(function (k) { if (c[k]) out.push({ pid: pid, id: k, d: c[k] }); }); });
+  return out.sort(function (a, b) { return String(b.d.at).localeCompare(String(a.d.at)); });
+}
+function vComments() {
+  var L = commentList();
+  var h = head('Comments', 'What members are saying on photos and pieces. Only signed-in members can comment; delete anything that doesn’t belong.');
+  h += '<div class="card">' + (L.length ? L.map(function (x) {
+    return '<div class="crow"><div class="cav">' + esc((x.d.name || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'Member') + ' <span class="dim" style="font-weight:400">on ' + esc(postTitle(x.pid)) + '</span></b><span style="white-space:normal;color:var(--ink);font-size:13.5px">' + esc(x.d.text) + '</span></div>' +
+      '<div class="cside"><span class="dim">' + esc(dshort(x.d.at)) + '</span></div><div class="cside"><button class="icon-btn bad" title="Delete comment" data-delcom="' + esc(x.pid) + '|' + esc(x.id) + '">' + ic('trash') + '</button></div></div>';
+  }).join('') : '<div class="empty"><b>No comments yet</b>Members can comment when they open a photo or a piece.</div>') + '</div>';
+  return h;
+}
 function pollList() { return Object.keys(polls).map(function (k) { return { id: k, d: polls[k] || {} }; }).sort(function (a, b) { return String(b.d.createdAt).localeCompare(String(a.d.createdAt)); }); }
 function vPolls() {
   var L = pollList();
@@ -1535,6 +1558,11 @@ function wireCommunity(m) {
   m.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = function () { releaseCode(b.dataset.release); }; });
   m.querySelectorAll('[data-delcode]').forEach(function (b) { b.onclick = function () { deleteCode(b.dataset.delcode); }; });
   if ((c = $('p_go'))) c.onclick = makePoll;
+  m.querySelectorAll('[data-delcom]').forEach(function (b) { b.onclick = async function () {
+    var parts = b.dataset.delcom.split('|');
+    if (!(await confirmBox('Delete this comment?', 'It disappears from the site for everyone.', 'Delete'))) return;
+    try { await api('DELETE', '/comments/' + parts[0] + '/' + parts[1]); delete comments[parts[0]][parts[1]]; render(); toast('Comment deleted'); } catch (e) { toast('Couldn’t delete: ' + e.message); }
+  }; });
   m.querySelectorAll('[data-pt]').forEach(function (b) { b.onclick = function () { var p = polls[b.dataset.pt]; patchThing('/polls', polls, b.dataset.pt, { open: !p.open }, p.open ? 'Voting closed' : 'Voting reopened'); }; });
   m.querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { var p = polls[b.dataset.pv]; patchThing('/polls', polls, b.dataset.pv, { visible: p.visible === false }); }; });
   m.querySelectorAll('[data-pd]').forEach(function (b) { b.onclick = function () { delThing('/polls', polls, b.dataset.pd, 'this vote', '/votes'); }; });
@@ -1544,6 +1572,7 @@ function wireCommunity(m) {
   m.querySelectorAll('[data-gx]').forEach(function (b) { b.onclick = function () { delThing('/giveaways', gws, b.dataset.gx, 'this giveaway'); }; });
 }
 async function loadCommunity() {
+  try { comments = (await api('GET', '/comments')) || {}; } catch (e) { comments = {}; }
   var res = await Promise.all(['/members', '/hoodies', '/polls', '/votes', '/giveaways'].map(function (p) {
     return api('GET', p).catch(function (e) { if (e.status === 401 || /denied/i.test(e.message)) clubErr = 'Members, codes, votes and giveaways are locked until the updated database rules (firebase-rules.json) are published.'; return {}; });
   }));

@@ -178,6 +178,8 @@
   }
 
   function maybeShow() {
+    // not on top of a hoodie registration or a sign-in link
+    if (/^#member/.test(location.hash) || /[?&](c|oobCode)=/.test(location.search)) return;
     if (/[?&]nolist\b/.test(location.search)) return;
     var s = load();
     if (s && (s.state === 'joined' || (s.state === 'dismissed' && Date.now() - s.t < AGAIN_DAYS * 864e5))) return;

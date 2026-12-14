@@ -115,6 +115,30 @@
     "giveaways": {
       ".read": "(auth != null && auth.token.email_verified == true) || (auth != null && auth.token.email == 'martrell@thereiam.info')",
       ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
+    },
+    "comments": {
+      ".read": true,
+      "$post": {
+        "$cid": {
+          ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (auth != null && auth.token.email_verified == true && ((!data.exists() && newData.child('uid').val() == auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid)))",
+          ".validate": "$post.length <= 80 && newData.hasChildren(['uid', 'name', 'text', 'at']) && newData.child('name').val() == root.child('members').child(newData.child('uid').val()).child('name').val()",
+          "uid": {
+            ".validate": "newData.isString()"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+          },
+          "at": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

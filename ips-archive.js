@@ -9,7 +9,7 @@
 
   var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
   var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
-  var TABS = ['all', 'photography', 'words', 'music', 'podcast'];
+  var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'member'];
   var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
   var state = { tab: 'all', sub: '', wordType: 'All' };
   function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab; }
@@ -192,8 +192,14 @@
       if (all && sec === 'music' && !m) on = false;
       if (all && sec === 'podcast' && !p) on = false;
       if (all && sec === 'photography' && !data.photos.length) on = false;
+      if (sec === 'member') on = tab === 'member';
       el.hidden = !on;
     });
+    if (tab === 'member') {
+      if (window.IPSMembers && !state.memberOn) IPSMembers.render($('member-view'));
+      state.memberOn = true; restore(); return;
+    }
+    state.memberOn = false;
     renderPhotos(all ? LIMIT.photography : 0);
     renderWords(all ? LIMIT.words : 0);
     renderAudio(all);
@@ -221,6 +227,7 @@
     $('rd-text').textContent = w.text;
     var l = $('rd-listen'); l.hidden = !w.audio; l.onclick = function () { listen(id); };
     var sh = $('rd-share'); if (sh) { sh.hidden = !window.IPSShare; sh.onclick = function () { poemMenu(w, sh); }; }
+    if (window.IPSMembers && $('rd-comments')) IPSMembers.comments(w.id, $('rd-comments'), { emptyText: 'No comments yet. Members can be the first.' });
     $('reader').querySelector('.reader-box').scrollTop = 0;
     openOv($('reader'));
   }
@@ -231,6 +238,16 @@
     $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(img(p.url, 2000)) + '" alt="' + esc(p.caption) + '"/>';
     $('lb-cap').innerHTML = esc(p.city) + (p.date ? ' · ' + esc(p.date) : '') + (p.caption ? '<em>' + esc(p.caption) + '</em>' : '') + '<span style="opacity:.5"> ' + (lbI + 1) + ' / ' + lbList.length + '</span>';
     $('lb-prev').style.visibility = $('lb-next').style.visibility = lbList.length > 1 ? '' : 'hidden';
+    // comments stay tucked away until asked for
+    var talk = $('lb-talk'), box = $('lb-comments');
+    if (talk && box && window.IPSMembers) {
+      talk.hidden = false; box.hidden = true; box.innerHTML = ''; $('lightbox').classList.remove('talk'); talk.textContent = 'Comments';
+      talk.onclick = function () {
+        var open = box.hidden; box.hidden = !open; $('lightbox').classList.toggle('talk', open);
+        talk.textContent = open ? 'Hide comments' : 'Comments';
+        if (open) IPSMembers.comments(p.id, box, { dark: true });
+      };
+    }
   }
   function lbStep(d) { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; paintLb(); }
 
@@ -248,8 +265,9 @@
       var lb = $('lightbox').classList.contains('open'), rd = $('reader').classList.contains('open');
       if (!lb && !rd) return;
       if (e.key === 'Escape') { e.stopPropagation(); closeOv(lb ? $('lightbox') : $('reader')); }
-      if (lb && e.key === 'ArrowLeft') lbStep(-1);
-      if (lb && e.key === 'ArrowRight') lbStep(1);
+      var typing = /^(TEXTAREA|INPUT)$/.test((e.target && e.target.tagName) || '');
+      if (lb && !typing && e.key === 'ArrowLeft') lbStep(-1);
+      if (lb && !typing && e.key === 'ArrowRight') lbStep(1);
     }, true);
   }
 
@@ -262,6 +280,7 @@
     var h0 = location.hash.slice(1);
     if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
     if (/^words\//.test(h0)) { state.readPending = h0.slice(6); h0 = 'words'; }
+    if (/[?&](c|oobCode)=/.test(location.search)) h0 = 'member';   // a QR scan or a sign-in link
     state.tab = ALIAS[h0] || h0 || 'all';
     render();
     window.addEventListener('popstate', function () { show(location.hash.slice(1) || 'all'); });
