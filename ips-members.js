@@ -30,7 +30,14 @@
     INVALID_OOB_CODE: 'That sign-in link was already used or is too old. Send yourself a new one.',
     EXPIRED_OOB_CODE: 'That sign-in link expired. Send yourself a new one.',
     TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes and try again.',
-    QUOTA_EXCEEDED: 'Too many sign-in emails today. Try again tomorrow.'
+    QUOTA_EXCEEDED: 'Too many sign-in emails today. Try again tomorrow.',
+    INVALID_LOGIN_CREDENTIALS: 'Wrong email or password.',
+    INVALID_PASSWORD: 'Wrong email or password.',
+    EMAIL_NOT_FOUND: 'Wrong email or password.',
+    USER_DISABLED: 'This account is turned off.',
+    WEAK_PASSWORD: 'Use at least 6 characters.',
+    CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'For safety, sign out and back in, then set your password.',
+    TOKEN_EXPIRED: 'For safety, sign out and back in, then set your password.'
   };
   function idt(path, body) {
     return fetch('https://identitytoolkit.googleapis.com/v1/' + path + '?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -67,25 +74,42 @@
     return '<div class="tag">' + SMILEY + '<div><div class="no">No. ' + esc(pad(h.no)) + '</div><div class="what">' + esc([h.product, h.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</div></div>' +
       (claimedAt ? '<div class="when">Registered <span>' + esc(day(claimedAt)) + '</span></div>' : '') + '</div>';
   }
+  var ARROW = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   function vSignIn(intro) {
     var reg = !!(code && hoodie);
-    app.innerHTML = '<div class="mn">' + (reg
-        ? '<div class="eye">Register your hoodie</div><h1>You found one.</h1>' + tagHTML(hoodie) +
-          '<input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="Your name" aria-label="Your name"/>'
-        : '<h1>Members</h1>') +
-      '<div class="pill"><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
-      '<button id="go" aria-label="' + (reg ? 'Register' : 'Sign in') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
-      (reg ? '<label class="chk"><input type="checkbox" id="up" checked/><span>Get the letter</span></label>' : '') +
-      '<div class="msg" id="msg"></div></div>';
-    var go = function () {
-      var em = $('em').value.trim(), m = $('msg');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = 'Enter a real email.'; $('em').focus(); return; }
+    if (reg) {
+      app.innerHTML = '<div class="mn"><div class="eye">Register your hoodie</div><h1>You found one.</h1>' + tagHTML(hoodie) +
+        '<input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="Your name" aria-label="Your name"/>' +
+        '<div class="pill"><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
+        '<button id="go" aria-label="Register">' + ARROW + '</button></div>' +
+        '<label class="chk"><input type="checkbox" id="up" checked/><span>The newsletter</span></label><div class="msg" id="msg"></div></div>';
+    } else {
+      app.innerHTML = '<div class="mn"><h1>Members</h1>' +
+        '<input class="inp" id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
+        '<div class="pill"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"/>' +
+        '<button id="go" aria-label="Sign in">' + ARROW + '</button></div>' +
+        '<button class="link" id="lnk">Email me a link instead</button><div class="msg" id="msg"></div></div>';
+    }
+    var m = $('msg');
+    var okEmail = function () { var em = $('em').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = 'Enter a real email.'; $('em').focus(); return ''; } return em; };
+    var link = function () {
+      var em = okEmail(); if (!em) return;
       $('go').disabled = true; m.textContent = '';
       sendLink(em, reg ? { name: $('nm').value.trim(), updates: $('up').checked } : {}).then(function () { vSent(em); })
         .catch(function (e) { m.textContent = e.message; $('go').disabled = false; });
     };
+    var go = function () {
+      var pw = $('pw') ? $('pw').value : '';
+      if (!pw) return link();
+      var em = okEmail(); if (!em) return;
+      $('go').disabled = true; m.textContent = '';
+      idt('accounts:signInWithPassword', { email: em, password: pw, returnSecureToken: true }).then(function (j) {
+        keep(j); notify(); vLoading(); return ensureMember().then(afterSignIn);
+      }).catch(function (e) { vSignIn(); $('em').value = em; $('msg').textContent = e.code === 'INVALID_LOGIN_CREDENTIALS' || e.code === 'INVALID_PASSWORD' || e.code === 'EMAIL_NOT_FOUND' ? 'Wrong email or password. No password yet? Use the email link.' : e.message; });
+    };
     $('go').onclick = go;
-    $('em').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    if ($('lnk')) $('lnk').onclick = link;
+    [$('em'), $('pw')].forEach(function (x) { if (x) x.onkeydown = function (e) { if (e.key === 'Enter') go(); }; });
   }
   function vSent(em) {
     app.innerHTML = '<div class="mn">' + MAIL + '<h1>Check your email</h1><p class="sub">' + esc(em) + '</p>' +
@@ -107,35 +131,75 @@
   /* member home */
   var polls = {}, votes = {}, gws = {};
   function owns() { return !!(me && (me.monthly === true || (me.hoodies && Object.keys(me.hoodies).length))); }
+  function avURL(u, w) { return u ? u.replace('/upload/', '/upload/c_fill,g_face,w_' + w + ',h_' + w + ',f_webp,q_auto/') : ''; }
+  function avHTML(cls, src) {
+    var l = esc(((me && (me.name || me.email)) || '?').charAt(0).toUpperCase());
+    return '<div class="' + cls + '">' + (src ? '<img src="' + esc(src) + '" alt=""/>' : '<span>' + l + '</span>') + '</div>';
+  }
   function vHome(fresh) {
     var codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
     var first = me.name ? esc(me.name.split(' ')[0]) : '';
     if (!owns()) {
       app.innerHTML = '<div class="mn"><h1>Welcome' + (first ? ', ' + first : '') + '.</h1><a class="btn solid" href="page-shop.html">Become a member</a>' +
-        '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div></div>';
-      $('out').onclick = function () { signOut(); }; $('del').onclick = delAccount; return;
+        '<div class="row-actions"><button class="link" id="edit">Edit profile</button><button class="link" id="out">Sign out</button></div></div>';
+      $('out').onclick = function () { signOut(); }; $('edit').onclick = vEdit; return;
     }
     var h = '';
     if (fresh) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(fresh.no)) + '</div></div>';
-    else h += '<h1>' + (first ? first + '.' : 'Members') + '</h1><p class="sub">Since ' + esc(month(me.joined)) + (me.monthly ? ' · Rewards' : '') + '</p>';
+    h += '<div class="prof">' + avHTML('av', avURL(me.photo, 240)) + '<div class="pm"><div class="pn">' + esc(me.name || 'Member') + '</div><div class="ps">Since ' + esc(month(me.joined)) + (me.monthly ? ' · Rewards' : '') + '</div></div></div>' +
+      '<button class="btn wide ep" id="edit">Edit profile</button>';
     if (codes.length) h += '<div id="hoodies" class="tags"><div class="spin" style="margin:20px auto"></div></div>';
     h += '<div class="card"><h2>Votes</h2><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
     h += '<div class="card"><h2>Giveaways</h2><div id="gws"><div class="spin" style="margin:20px auto"></div></div></div>';
-    h += '<details class="card det"><summary><h2>You</h2></summary><p class="small">' + esc(me.email) + '</p><label class="fld"><span>Name</span><input class="inp" id="nm" maxlength="80" value="' + esc(me.name || '') + '"/></label>' +
-      '<label class="chk"><input type="checkbox" id="up"' + (me.updates ? ' checked' : '') + '/><span>The letter</span></label><button class="btn" id="save">Save</button><div class="msg" id="smsg"></div></details>';
-    h += '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div>';
     app.innerHTML = h;
-    $('save').onclick = function () {
-      var b = this; b.disabled = true;
-      api('PATCH', '/members/' + auth.uid, { name: $('nm').value.trim().slice(0, 80), updates: $('up').checked }).then(function () { me.name = $('nm').value.trim(); me.updates = $('up').checked; $('smsg').className = 'msg ok'; $('smsg').textContent = 'Saved.'; })
-        .catch(function () { $('smsg').className = 'msg'; $('smsg').textContent = 'Couldn’t save. Try again.'; }).then(function () { b.disabled = false; });
+    $('edit').onclick = vEdit;
+    if (codes.length) Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c)).catch(function () { return null; }).then(function (d) { return d && { c: c, d: d }; }); }))
+      .then(function (list) { list = list.filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); }); $('hoodies').innerHTML = list.map(function (x) { return tagHTML(x.d, x.c, x.d.claimedAt); }).join(''); });
+    loadCommunity();
+  }
+  function shrink(file) {
+    return new Promise(function (res) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { var k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(function (b) { res(b || file); }, 'image/jpeg', .86); };
+      im.onerror = function () { URL.revokeObjectURL(u); res(file); };
+      im.src = u;
+    });
+  }
+  function upload(blob) {
+    var c = CFG.cloudinary || {}, fd = new FormData();
+    fd.append('file', blob); fd.append('upload_preset', c.preset); fd.append('folder', 'members');
+    return fetch('https://api.cloudinary.com/v1_1/' + c.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.secure_url) throw new Error('Couldn’t upload that photo.'); return j.secure_url; });
+  }
+  function vEdit() {
+    var file = null;
+    app.innerHTML = '<div class="edit"><div class="eh"><button class="link" id="x">Cancel</button><b>Edit profile</b><button class="link strong" id="done">Done</button></div>' +
+      '<div class="eav"><label>' + avHTML('av big', avURL(me.photo, 300)) + '<input type="file" id="ph" accept="image/*" hidden/><span class="link">Change photo</span></label></div>' +
+      '<div class="erow"><span>Name</span><input id="nm" maxlength="80" autocomplete="name" value="' + esc(me.name || '') + '" placeholder="Name"/></div>' +
+      '<div class="erow"><span>Email</span><div class="ro">' + esc(me.email || auth.email || '') + '</div></div>' +
+      '<div class="erow"><span>Password</span><input id="npw" type="password" autocomplete="new-password" placeholder="New password"/></div>' +
+      '<label class="erow sw"><span>Newsletter</span><input type="checkbox" id="up"' + (me.updates ? ' checked' : '') + '/><i></i></label>' +
+      '<div class="msg" id="smsg"></div>' +
+      '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div></div>';
+    $('ph').onchange = function () {
+      file = this.files && this.files[0]; if (!file) return;
+      var u = URL.createObjectURL(file), box = app.querySelector('.eav .av');
+      box.innerHTML = '<img src="' + u + '" alt=""/>';
     };
+    $('x').onclick = function () { vHome(); };
     $('out').onclick = function () { signOut(); };
     $('del').onclick = delAccount;
-    // hoodies
-    if (codes.length) Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c)).catch(function () { return null; }).then(function (d) { return d && { c: c, d: d }; }); }))
-      .then(function (list) { list = list.filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); }); $('hoodies').innerHTML = list.map(function (x) { return tagHTML(x.d, x.c, x.d.claimedAt); }).join('') || '<p class="small">Couldn’t load your hoodies.</p>'; });
-    loadCommunity();
+    $('done').onclick = function () {
+      var b = this, msg = $('smsg'), pw = $('npw').value;
+      if (pw && pw.length < 6) { msg.className = 'msg'; msg.textContent = 'Use at least 6 characters.'; return; }
+      b.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      var patch = { name: $('nm').value.trim().slice(0, 80), updates: $('up').checked };
+      (file ? shrink(file).then(upload).then(function (u) { patch.photo = u; }) : Promise.resolve())
+        .then(function () { return api('PATCH', '/members/' + auth.uid, patch); })
+        .then(function () { Object.assign(me, patch); if (!pw) return; return token().then(function (t) { return idt('accounts:update', { idToken: t, password: pw, returnSecureToken: true }); }).then(keep); })
+        .then(function () { vHome(); })
+        .catch(function (e) { msg.textContent = e.message || 'Couldn’t save. Try again.'; b.disabled = false; });
+    };
   }
   function loadCommunity() {
     Promise.all([api('GET', '/polls').catch(function () { return {}; }), api('GET', '/giveaways').catch(function () { return {}; })]).then(function (r) {

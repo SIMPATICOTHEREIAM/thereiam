@@ -87,6 +87,9 @@
         "updates": {
           ".validate": "newData.isBoolean()"
         },
+        "photo": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://res.cloudinary.com/dldobufsx/')"
+        },
         "monthly": {
           ".validate": "newData.isBoolean() && ((auth != null && auth.token.email == 'martrell@thereiam.info') || newData.val() == data.val())"
         },
