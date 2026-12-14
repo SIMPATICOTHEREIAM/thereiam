@@ -13,16 +13,28 @@
       "$id": {
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
         ".validate": "$id.length <= 40 && newData.hasChildren(['name', 'email', 'category', 'createdAt'])",
-        "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
-        "email": { ".validate": "newData.isString() && newData.val().length <= 254" },
-        "text": { ".validate": "newData.isString() && newData.val().length <= 40000" },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 254"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 40000"
+        },
         "files": {
           "$f": {
-            "data": { ".validate": "newData.isString() && newData.val().length <= 3000000" },
-            "$x": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 2000)" }
+            "data": {
+              ".validate": "newData.isString() && newData.val().length <= 3000000"
+            },
+            "$x": {
+              ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 2000)"
+            }
           }
         },
-        "$other": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000)" }
+        "$other": {
+          ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000)"
+        }
       }
     },
     "smiles": {
@@ -37,8 +49,72 @@
       "$id": {
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
         ".validate": "$id.length <= 254 && newData.hasChildren(['name', 'email', 'createdAt'])",
-        "$other": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 300)" }
+        "$other": {
+          ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 300)"
+        }
       }
+    },
+    "hoodies": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      "$code": {
+        ".read": true,
+        "claimedBy": {
+          ".write": "auth != null && auth.token.email_verified == true && !data.exists() && newData.val() == auth.uid && data.parent().child('no').exists()",
+          ".validate": "newData.isString()"
+        },
+        "claimedAt": {
+          ".write": "auth != null && auth.token.email_verified == true && !data.exists() && data.parent().child('no').exists() && newData.parent().child('claimedBy').val() == auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
+      }
+    },
+    "members": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      "$uid": {
+        ".read": "(auth != null && auth.token.email == 'martrell@thereiam.info') || auth.uid == $uid",
+        ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (auth != null && auth.token.email_verified == true && auth.uid == $uid)",
+        ".validate": "newData.hasChildren(['email', 'joined'])",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 254 && (newData.val() == auth.token.email || (auth != null && auth.token.email == 'martrell@thereiam.info'))"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "joined": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "updates": {
+          ".validate": "newData.isBoolean()"
+        },
+        "hoodies": {
+          "$code": {
+            ".validate": "newData.val() == true && root.child('hoodies').child($code).child('claimedBy').val() == $uid"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "polls": {
+      ".read": "(auth != null && auth.token.email_verified == true) || (auth != null && auth.token.email == 'martrell@thereiam.info')",
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
+    },
+    "votes": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      "$pid": {
+        ".read": "auth != null && auth.token.email_verified == true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && root.child('polls').child($pid).child('open').val() == true && root.child('members').child($uid).child('hoodies').exists()",
+          ".validate": "newData.isString() && root.child('polls').child($pid).child('options').child(newData.val()).exists()"
+        }
+      }
+    },
+    "giveaways": {
+      ".read": "(auth != null && auth.token.email_verified == true) || (auth != null && auth.token.email == 'martrell@thereiam.info')",
+      ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
     }
   }
 }

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>THEREIAM Members</title>
+  <meta name="description" content="Register your THEREIAM hoodie and join the members: votes, giveaways and early access." />
+  <meta name="theme-color" content="#f3efe6" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="In Plain Sight" />
+  <meta property="og:title" content="THEREIAM Members" />
+  <meta property="og:description" content="Register your hoodie. Vote on what's next, enter giveaways, get early access." />
+  <meta property="og:image" content="https://inplainsight.us.com/og-shop.jpg" />
+  <meta name="robots" content="noindex" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&family=Space+Mono&display=swap" rel="stylesheet" />
+  <style>
+    @font-face { font-family: 'Northpoint'; src: url('North point.ttf') format('truetype'); }
+    :root { --bg: #f5f2eb; --paper: #fbf9f4; --ink: #1a1612; --mid: #5c554c; --dim: #a09890; --rule: rgba(26,22,18,.1); --rule2: rgba(26,22,18,.18); --ember: #b8841f; --ok: #2f7a4b; --bad: #a33a2b;
+      --serif: 'Playfair Display', Georgia, serif; --sans: Inter, -apple-system, 'Segoe UI', sans-serif; --mono: 'Space Mono', ui-monospace, monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+    a { color: inherit; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; }
+    [hidden] { display: none !important; }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid var(--rule); padding-top: max(18px, env(safe-area-inset-top)); }
+    .top a.home { font-family: var(--mono); font-size: 9px; letter-spacing: .28em; text-transform: uppercase; color: var(--mid); text-decoration: none; }
+    .top a.home:hover { color: var(--ink); }
+    .top .brand { font-family: 'Northpoint', var(--serif); font-size: 20px; letter-spacing: .06em; text-decoration: none; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 48px 22px 90px; }
+    .eye { font-family: var(--mono); font-size: 9px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); margin-bottom: 12px; }
+    h1 { font: 700 clamp(32px, 6vw, 46px)/1.08 var(--serif); margin-bottom: 12px; }
+    .lede { color: var(--mid); font-size: 16px; max-width: 520px; margin-bottom: 30px; }
+    .card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 24px; margin-bottom: 18px; }
+    .card h2 { font: 700 21px/1.2 var(--serif); margin-bottom: 6px; }
+    .card > p { color: var(--mid); font-size: 14px; margin-bottom: 16px; }
+    .fld { display: block; margin-bottom: 14px; }
+    .fld > span { display: block; font-size: 12px; font-weight: 500; color: var(--mid); margin-bottom: 6px; }
+    .inp { width: 100%; background: #fff; border: 1px solid var(--rule2); border-radius: 10px; padding: 13px 14px; font-size: 16px; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .inp:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(26,22,18,.07); }
+    .chk { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--mid); margin: 4px 0 18px; cursor: pointer; }
+    .chk input { margin-top: 3px; accent-color: var(--ink); width: 16px; height: 16px; flex: none; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border: 1px solid var(--ink); font-family: var(--mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; transition: background .2s, color .2s, transform .1s; }
+    .btn:active { transform: scale(.98); }
+    .btn.solid { background: var(--ink); color: var(--bg); }
+    .btn.solid:hover { background: #000; }
+    .btn:not(.solid):hover { background: var(--ink); color: var(--bg); }
+    .btn.wide { width: 100%; }
+    .btn[disabled] { opacity: .5; pointer-events: none; }
+    .link { font-family: var(--mono); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--mid); border-bottom: 1px solid transparent; padding: 4px 0; }
+    .link:hover { color: var(--ink); border-bottom-color: currentColor; }
+    .link.bad { color: var(--bad); }
+    .msg { font-size: 13.5px; min-height: 20px; margin-top: 10px; color: var(--bad); }
+    .msg.ok { color: var(--ok); }
+    .center { text-align: center; }
+    /* hoodie tag */
+    .tag { position: relative; display: flex; align-items: center; gap: 18px; padding: 20px 22px; border-radius: 14px; background: linear-gradient(150deg, rgba(255,255,255,.7), rgba(214,208,197,.35)); border: 1px solid rgba(255,255,255,.8); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px rgba(26,22,18,.08); margin-bottom: 12px; }
+    .tag img { width: 46px; opacity: .9; flex: none; }
+    .tag .no { font-family: 'Northpoint', var(--serif); font-size: 34px; letter-spacing: .04em; line-height: 1; }
+    .tag .what { font-size: 13.5px; color: var(--mid); margin-top: 4px; }
+    .tag .when { margin-left: auto; text-align: right; font-family: var(--mono); font-size: 8.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+    .tag > div:nth-child(2) { min-width: 0; }
+    .tag .when span { display: block; }
+    .tag .no { white-space: nowrap; }
+    @media (max-width: 560px) { .tag { flex-wrap: wrap; } .tag .no { font-size: 30px; } .tag .when { flex-basis: 100%; text-align: left; margin: 2px 0 0 64px; } .tag .when span { display: inline !important; } }
+    /* states */
+    .sent { text-align: center; padding: 10px 0; }
+    .sent svg { width: 46px; height: 46px; color: var(--ember); margin: 0 auto 14px; display: block; }
+    .welcome { text-align: center; padding: 18px 0 6px; }
+    .welcome .big { font-family: 'Northpoint', var(--serif); font-size: clamp(54px, 14vw, 88px); line-height: 1; margin: 10px 0 8px; }
+    /* polls */
+    .poll { padding: 18px 0; border-top: 1px solid var(--rule); }
+    .poll:first-of-type { border-top: 0; padding-top: 4px; }
+    .poll h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+    .opt { position: relative; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--rule2); border-radius: 10px; margin-bottom: 8px; overflow: hidden; background: #fff; transition: border-color .15s; }
+    .opt:hover:not([disabled]) { border-color: var(--ink); }
+    .opt .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(184,132,31,.14); transition: width .5s cubic-bezier(.2,.7,.2,1); }
+    .opt.mine { border-color: var(--ink); }
+    .opt.mine .bar { background: rgba(26,22,18,.1); }
+    .opt span { position: relative; }
+    .opt .pct { font-family: var(--mono); font-size: 11px; color: var(--mid); }
+    .opt[disabled] { cursor: default; }
+    .small { font-size: 12.5px; color: var(--dim); }
+    .gw { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); }
+    .gw:first-of-type { border-top: 0; }
+    .gw b { font-weight: 600; }
+    .pill { font-family: var(--mono); font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; padding: 5px 9px; border-radius: 20px; white-space: nowrap; background: rgba(26,22,18,.06); color: var(--mid); }
+    .pill.on { background: rgba(47,122,75,.12); color: var(--ok); }
+    .pill.win { background: var(--ink); color: var(--bg); }
+    .row-actions { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 28px; }
+    .spin { width: 22px; height: 22px; border: 2px solid var(--rule2); border-top-color: var(--ink); border-radius: 50%; animation: s .8s linear infinite; margin: 60px auto; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    @media (max-width: 560px) { .wrap { padding-top: 34px; } .card { padding: 20px 18px; } .top { padding-left: 18px; padding-right: 18px; } }
+  </style>
+</head>
+<body>
+  <header class="top"><a class="brand" href="index.html">THEREIAM</a><a class="home" href="index.html">In Plain Sight &#8594;&#xFE0E;</a></header>
+  <main class="wrap" id="app"><div class="spin"></div></main>
+
+<script src="thereiam-firebase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG = window.THEREIAM_CONFIG, DB = CFG.db, KEY = CFG.apiKey;
+  var AUTH = 'ips_member_auth', PEND = 'ips_member_pending';
+  var auth = null, me = null, code = '', hoodie = null;
+  var app = document.getElementById('app');
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function now() { return new Date().toISOString(); }
+  function pad(n) { n = String(n || 0); return n.length < 3 ? ('00' + n).slice(-3) : n; }
+  function month(d) { var t = Date.parse(d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
+  function day(d) { var t = Date.parse(d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  var SMILEY = '<img src="logo2.png" alt=""/>';
+  var MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>';
+
+  /* ── Firebase sign-in links (no passwords anywhere) ── */
+  var ERR = {
+    OPERATION_NOT_ALLOWED: 'Member sign-in isn’t switched on yet. Check back soon.',
+    ADMIN_ONLY_OPERATION: 'New member sign-ups are paused right now. Check back soon.',
+    UNAUTHORIZED_DOMAIN: 'Member sign-in isn’t set up for this site yet. Check back soon.',
+    INVALID_CONTINUE_URI: 'Member sign-in isn’t set up for this site yet. Check back soon.',
+    UNAUTHORIZED_CONTINUE_URI: 'Member sign-in isn’t set up for this site yet. Check back soon.',
+    INVALID_EMAIL: 'That email doesn’t look right.',
+    INVALID_OOB_CODE: 'That sign-in link was already used or is too old. Send yourself a new one.',
+    EXPIRED_OOB_CODE: 'That sign-in link expired. Send yourself a new one.',
+    TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes and try again.',
+    QUOTA_EXCEEDED: 'Too many sign-in emails today. Try again tomorrow.'
+  };
+  function idt(path, body) {
+    return fetch('https://identitytoolkit.googleapis.com/v1/' + path + '?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) { var m = (j.error && j.error.message || '').split(' ')[0].split(':')[0]; var e = new Error(ERR[m] || 'Something went wrong. Try again.'); e.code = m; throw e; } return j; }); });
+  }
+  function keep(j) {
+    auth = { idToken: j.idToken || j.id_token, refreshToken: j.refreshToken || j.refresh_token, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000, uid: j.localId || j.user_id, email: j.email || (auth && auth.email) };
+    store(AUTH, auth);
+  }
+  function token() {
+    if (!auth) return Promise.reject(new Error('signed out'));
+    if (Date.now() < auth.exp - 60000) return Promise.resolve(auth.idToken);
+    return fetch('https://securetoken.googleapis.com/v1/token?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(auth.refreshToken) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.id_token) { signOut(true); throw new Error('Please sign in again.'); } keep(j); return auth.idToken; });
+  }
+  function api(method, path, body, anon) {
+    var go = function (t) {
+      return fetch(DB + path + '.json' + (t ? '?auth=' + t : ''), { method: method, headers: body !== undefined ? { 'Content-Type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined })
+        .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok) { var e = new Error(j && j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); });
+    };
+    return anon ? go('') : token().then(go);
+  }
+  function sendLink(email, extra) {
+    var back = location.origin + location.pathname + (code ? '?c=' + encodeURIComponent(code) : '');
+    store(PEND, Object.assign({ email: email, code: code, at: Date.now() }, extra || {}));
+    return idt('accounts:sendOobCode', { requestType: 'EMAIL_SIGNIN', email: email, continueUrl: back, canHandleCodeInApp: true });
+  }
+  function signOut(quiet) { auth = null; me = null; store(AUTH, null); if (!quiet) { history.replaceState(null, '', location.pathname); route(); } }
+
+  /* ── views ── */
+  function vLoading() { app.innerHTML = '<div class="spin"></div>'; }
+  function tagHTML(h, c, claimedAt) {
+    return '<div class="tag">' + SMILEY + '<div><div class="no">No. ' + esc(pad(h.no)) + '</div><div class="what">' + esc([h.product, h.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</div></div>' +
+      (claimedAt ? '<div class="when">Registered <span>' + esc(day(claimedAt)) + '</span></div>' : '') + '</div>';
+  }
+  function vSignIn(intro) {
+    var reg = !!(code && hoodie);
+    app.innerHTML = (reg ? '<div class="eye">Register your hoodie</div><h1>You found one.</h1><p class="lede">This hoodie is part of the THEREIAM archive. Register it to become a member: vote on what comes next, enter giveaways and get first look at drops.</p>' + tagHTML(hoodie)
+        : '<div class="eye">THEREIAM Members</div><h1>' + (intro || 'Members') + '</h1><p class="lede">Members vote on what comes next, get entered in giveaways and see drops first. Bought a hoodie? Scan the code on your thank-you card to register it.</p>') +
+      '<div class="card"><h2>' + (reg ? 'Register with your email' : 'Sign in') + '</h2><p>We’ll email you a link that signs you in. There’s no password to remember.</p>' +
+      (reg ? '<label class="fld"><span>Your name</span><input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="How we’ll greet you"/></label>' : '') +
+      '<label class="fld"><span>Email</span><input class="inp" id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"/></label>' +
+      (reg ? '<label class="chk"><input type="checkbox" id="up" checked/><span>Send me the occasional letter: new drops, votes and giveaways. You can turn this off anytime.</span></label>' : '') +
+      '<button class="btn solid wide" id="go">' + (reg ? 'Email me my link' : 'Email me a sign-in link') + '</button><div class="msg" id="msg"></div></div>';
+    var go = function () {
+      var em = $('em').value.trim(), m = $('msg');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = 'Enter a real email.'; $('em').focus(); return; }
+      $('go').disabled = true; m.textContent = '';
+      sendLink(em, reg ? { name: $('nm').value.trim(), updates: $('up').checked } : {}).then(function () { vSent(em); })
+        .catch(function (e) { m.textContent = e.message; $('go').disabled = false; });
+    };
+    $('go').onclick = go;
+    $('em').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+  function vSent(em) {
+    app.innerHTML = '<div class="card sent">' + MAIL + '<h2>Check your email</h2><p>We sent a sign-in link to <b>' + esc(em) + '</b>. Open it on this ' + (/(iPhone|Android|Mobile)/i.test(navigator.userAgent) ? 'phone' : 'device') + ' to finish. It can take a minute; check spam if it’s not there.</p>' +
+      '<div class="row-actions"><button class="link" id="again">Use a different email</button></div></div>';
+    $('again').onclick = function () { store(PEND, null); vSignIn(); };
+  }
+  function vConfirmEmail(oob, cont) {
+    app.innerHTML = '<div class="eye">Almost there</div><h1>Confirm your email</h1><p class="lede">You opened the link on a different device. Type the email you used so we can finish signing you in.</p>' +
+      '<div class="card"><label class="fld"><span>Email</span><input class="inp" id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off"/></label><button class="btn solid wide" id="go">Finish signing in</button><div class="msg" id="msg"></div></div>';
+    $('go').onclick = function () { $('go').disabled = true; finish(oob, $('em').value.trim(), cont).catch(function (e) { $('msg').textContent = e.message; $('go').disabled = false; }); };
+  }
+  function vNotFound() {
+    app.innerHTML = '<div class="eye">Register your hoodie</div><h1>We can’t find that code.</h1><p class="lede">Check that you scanned the whole code on your card. If it still doesn’t work, email <a href="mailto:martrell@thereiam.info">martrell@thereiam.info</a> with a photo of the card and we’ll sort it out.</p><div class="row-actions"><a class="link" href="members.html">Members sign in</a></div>';
+  }
+  function vTaken() {
+    app.innerHTML = '<div class="eye">Register your hoodie</div><h1>Already registered.</h1><p class="lede">This hoodie is registered to another member. If it’s yours and you didn’t register it, email <a href="mailto:martrell@thereiam.info">martrell@thereiam.info</a>.</p>' + tagHTML(hoodie) + '<div class="row-actions"><a class="link" href="members.html">Members sign in</a></div>';
+  }
+
+  /* member home */
+  var polls = {}, votes = {}, gws = {};
+  function owns() { return !!(me && me.hoodies && Object.keys(me.hoodies).length); }
+  function vHome(fresh) {
+    var codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
+    var h = '';
+    if (fresh) h += '<div class="welcome"><div class="eye">Welcome to THEREIAM</div><div class="big">No. ' + esc(pad(fresh.no)) + '</div><p class="lede" style="margin:0 auto 26px">Your hoodie is registered' + (me.name ? ', ' + esc(me.name.split(' ')[0]) : '') + '. You’re part of the archive now.</p></div>';
+    else h += '<div class="eye">THEREIAM Members</div><h1>' + (me.name ? 'Hey, ' + esc(me.name.split(' ')[0]) + '.' : 'Welcome back.') + '</h1><p class="lede">Member since ' + esc(month(me.joined)) + '.</p>';
+    h += '<div class="card"><h2>Your hoodies</h2>' + (codes.length ? '<p>Every THEREIAM hoodie is numbered. These are yours.</p><div id="hoodies"><div class="spin" style="margin:20px auto"></div></div>' : '<p>No hoodies registered yet. Scan the QR code on your thank-you card to add one.</p>') + '</div>';
+    h += '<div class="card"><h2>Votes</h2><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
+    h += '<div class="card"><h2>Giveaways</h2><div id="gws"><div class="spin" style="margin:20px auto"></div></div></div>';
+    h += '<div class="card"><h2>Your details</h2><p>Signed in as ' + esc(me.email) + '.</p><label class="fld"><span>Name</span><input class="inp" id="nm" maxlength="80" value="' + esc(me.name || '') + '"/></label>' +
+      '<label class="chk"><input type="checkbox" id="up"' + (me.updates ? ' checked' : '') + '/><span>Send me the occasional letter: new drops, votes and giveaways.</span></label><button class="btn" id="save">Save</button><div class="msg" id="smsg"></div></div>';
+    h += '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete my account</button></div>';
+    app.innerHTML = h;
+    $('save').onclick = function () {
+      var b = this; b.disabled = true;
+      api('PATCH', '/members/' + auth.uid, { name: $('nm').value.trim().slice(0, 80), updates: $('up').checked }).then(function () { me.name = $('nm').value.trim(); me.updates = $('up').checked; $('smsg').className = 'msg ok'; $('smsg').textContent = 'Saved.'; })
+        .catch(function () { $('smsg').className = 'msg'; $('smsg').textContent = 'Couldn’t save. Try again.'; }).then(function () { b.disabled = false; });
+    };
+    $('out').onclick = function () { signOut(); };
+    $('del').onclick = delAccount;
+    // hoodies
+    if (codes.length) Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c)).catch(function () { return null; }).then(function (d) { return d && { c: c, d: d }; }); }))
+      .then(function (list) { list = list.filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); }); $('hoodies').innerHTML = list.map(function (x) { return tagHTML(x.d, x.c, x.d.claimedAt); }).join('') || '<p class="small">Couldn’t load your hoodies.</p>'; });
+    loadCommunity();
+  }
+  function loadCommunity() {
+    Promise.all([api('GET', '/polls').catch(function () { return {}; }), api('GET', '/giveaways').catch(function () { return {}; })]).then(function (r) {
+      polls = r[0] || {}; gws = r[1] || {};
+      var ids = Object.keys(polls).filter(function (k) { return polls[k] && polls[k].visible !== false; });
+      return Promise.all(ids.map(function (k) { return api('GET', '/votes/' + k).catch(function () { return {}; }).then(function (v) { votes[k] = v || {}; }); }));
+    }).then(paintPolls).then(paintGws);
+  }
+  function paintPolls() {
+    var box = $('polls'); if (!box) return;
+    var ids = Object.keys(polls).filter(function (k) { return polls[k] && polls[k].visible !== false; }).sort(function (a, b) { return String(polls[b].createdAt).localeCompare(String(polls[a].createdAt)); });
+    if (!ids.length) { box.innerHTML = '<p class="small">No votes right now. When there’s a decision to make, it shows up here.</p>'; return; }
+    box.innerHTML = (owns() ? '' : '<p class="small" style="margin-bottom:12px">Register a hoodie to vote. You can still see the results.</p>') + ids.map(function (k) {
+      var p = polls[k], v = votes[k] || {}, opts = p.options || {}, total = Object.keys(v).length, mine = v[auth.uid], open = !!p.open, show = !open || !!mine || !owns();
+      var cnt = {}; Object.keys(v).forEach(function (u) { cnt[v[u]] = (cnt[v[u]] || 0) + 1; });
+      return '<div class="poll"><h3>' + esc(p.question) + '</h3>' + Object.keys(opts).map(function (o) {
+        var pct = total ? Math.round(100 * (cnt[o] || 0) / total) : 0;
+        return '<button class="opt' + (mine === o ? ' mine' : '') + '" data-p="' + esc(k) + '" data-o="' + esc(o) + '"' + (open && owns() ? '' : ' disabled') + '>' + (show ? '<i class="bar" style="width:' + pct + '%"></i>' : '') +
+          '<span>' + esc(opts[o]) + (mine === o ? ' &nbsp;·&nbsp; your vote' : '') + '</span>' + (show ? '<span class="pct">' + pct + '%</span>' : '') + '</button>';
+      }).join('') + '<div class="small">' + (open ? 'Open' : 'Closed') + ' · ' + total + (total === 1 ? ' vote' : ' votes') + (open && mine ? ' · tap another option to change your vote' : '') + '</div></div>';
+    }).join('');
+    box.querySelectorAll('.opt:not([disabled])').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.p, o = b.dataset.o;
+        box.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; });
+        api('PUT', '/votes/' + k + '/' + auth.uid, o).then(function () { votes[k] = votes[k] || {}; votes[k][auth.uid] = o; }).catch(function () { alertBox('Couldn’t save your vote. Try again.'); }).then(paintPolls);
+      };
+    });
+  }
+  function paintGws() {
+    var box = $('gws'); if (!box) return;
+    var ids = Object.keys(gws).filter(function (k) { return gws[k] && gws[k].visible !== false; }).sort(function (a, b) { return String(gws[b].createdAt).localeCompare(String(gws[a].createdAt)); });
+    if (!ids.length) { box.innerHTML = '<p class="small">No giveaways right now. Members with a registered hoodie are entered automatically.</p>'; return; }
+    box.innerHTML = ids.map(function (k) {
+      var g = gws[k], w = g.winner, won = w && w.uid === auth.uid;
+      return '<div class="gw"><div><b>' + esc(g.title) + '</b>' + (g.prize ? '<div class="small">' + esc(g.prize) + '</div>' : '') +
+        (w ? '<div class="small">' + (won ? 'You won! Check your email.' : 'Won by ' + esc(w.name || 'a member') + (w.no ? ', No. ' + esc(pad(w.no)) : '')) + '</div>' : '') + '</div>' +
+        '<span class="pill ' + (won ? 'win' : w ? '' : owns() ? 'on' : '') + '">' + (won ? 'Winner' : w ? 'Drawn' : owns() ? 'You’re entered' : 'Register to enter') + '</span></div>';
+    }).join('');
+  }
+  function alertBox(t) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = t; var b = $('polls'); if (b) b.prepend(m); }
+  function delAccount() {
+    if (!confirm('Delete your THEREIAM member account? Your hoodies stay registered to you in our records, but you’ll be signed out and your details removed.')) return;
+    api('DELETE', '/members/' + auth.uid).then(function () { return token(); }).then(function (t) { return idt('accounts:delete', { idToken: t }).catch(function () {}); })
+      .then(function () { signOut(true); app.innerHTML = '<div class="card sent"><h2>Account deleted</h2><p>Your member details are gone. Thanks for being part of THEREIAM.</p><div class="row-actions"><a class="link" href="index.html">Back to In Plain Sight</a></div></div>'; })
+      .catch(function () { alert('Couldn’t delete your account. Try again.'); });
+  }
+
+  /* ── signing in, claiming ── */
+  function finish(oob, email, cont) {
+    vLoading();
+    return idt('accounts:signInWithEmailLink', { email: email, oobCode: oob }).then(function (j) {
+      keep(j);
+      var p = load(PEND) || {};
+      if (!code && cont) code = cont;
+      if (!code && p.code) code = p.code;
+      history.replaceState(null, '', location.pathname + (code ? '?c=' + encodeURIComponent(code) : ''));
+      return ensureMember(p).then(function () { store(PEND, null); return afterSignIn(); });
+    });
+  }
+  function ensureMember(p) {
+    return api('GET', '/members/' + auth.uid).then(function (m) {
+      if (m) { me = m; if (p && p.name && !m.name) { me.name = p.name; return api('PATCH', '/members/' + auth.uid, { name: p.name.slice(0, 80) }); } return; }
+      me = { email: auth.email, name: (p && p.name || '').slice(0, 80), joined: now(), updates: !!(p && p.updates) };
+      return api('PUT', '/members/' + auth.uid, me);
+    });
+  }
+  function afterSignIn() {
+    if (!code) return vHome();
+    return api('GET', '/hoodies/' + encodeURIComponent(code), undefined, true).then(function (h) {
+      hoodie = h;
+      if (!h || !h.no) { code = ''; history.replaceState(null, '', location.pathname); return vNotFound(); }
+      if (h.claimedBy && h.claimedBy !== auth.uid) return vTaken();
+      var mine = h.claimedBy === auth.uid;
+      var claim = mine ? Promise.resolve() : api('PATCH', '/hoodies/' + encodeURIComponent(code), { claimedBy: auth.uid, claimedAt: now() });
+      return claim.then(function () { return api('PUT', '/members/' + auth.uid + '/hoodies/' + encodeURIComponent(code), true); })
+        .then(function () { me.hoodies = me.hoodies || {}; me.hoodies[code] = true; var no = h.no; code = ''; history.replaceState(null, '', location.pathname); vHome(mine ? null : { no: no }); });
+    }).catch(function (e) { app.innerHTML = '<div class="card"><h2>Couldn’t register that hoodie</h2><p>' + esc(e.message) + '</p><div class="row-actions"><a class="link" href="members.html">Back</a></div></div>'; });
+  }
+
+  function route() {
+    var q = new URLSearchParams(location.search);
+    code = (q.get('c') || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+    var oob = q.get('oobCode'), mode = q.get('mode'), cont = '';
+    try { var cu = q.get('continueUrl'); if (cu) cont = (new URL(cu).searchParams.get('c') || '').toUpperCase(); } catch (e) {}
+    // links for other account emails (password reset etc.) go to Firebase's own page
+    if (oob && mode && mode !== 'signIn') { location.replace('https://thereiam-d3127.firebaseapp.com/__/auth/action' + location.search); return; }
+    if (oob) {
+      var p = load(PEND);
+      if (p && p.email) return finish(oob, p.email, cont).catch(function (e) { vSignIn(); $('msg').textContent = e.message; });
+      return vConfirmEmail(oob, cont);
+    }
+    auth = load(AUTH);
+    if (auth) {
+      vLoading();
+      return token().then(function () { return ensureMember(); }).then(afterSignIn).catch(function () { signOut(true); route(); });
+    }
+    if (code) {
+      vLoading();
+      return api('GET', '/hoodies/' + encodeURIComponent(code), undefined, true).then(function (h) {
+        hoodie = h;
+        if (!h || !h.no) return vNotFound();
+        if (h.claimedBy) return vTaken();
+        vSignIn();
+      }).catch(function () { vSignIn(); });
+    }
+    vSignIn();
+  }
+  route();
+})();
+</script>
+</body>
+</html>
