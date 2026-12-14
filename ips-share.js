@@ -113,8 +113,7 @@
   function drawMusic(ctx, o, cover, smiley) {
     paper(ctx);
     if (cover) wash(ctx, cover);
-    header(ctx, 'In Plain Sight');
-    var S = 760, x = (W - S) / 2, y = 260;
+    var S = 780, x = (W - S) / 2, y = 250;
     ctx.save(); ctx.shadowColor = 'rgba(14,11,8,.32)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 36;
     rounded(ctx, x, y, S, S, 26); ctx.fillStyle = '#e7e0cf'; ctx.fill(); ctx.restore();
     ctx.save(); rounded(ctx, x, y, S, S, 26); ctx.clip();
@@ -131,14 +130,12 @@
     ctx.fillStyle = '#8f6514'; ctx.font = '400 38px ' + SANS;
     var sub = clampLines(ctx, wrap(ctx, o.sub || '', 900), 1, 900)[0] || '';
     ctx.fillText(sub, W / 2, ty);
-    ctx.fillStyle = DIM; ctx.font = '400 22px ' + MONO;
-    spaced(ctx, (o.kind === 'album' ? 'LISTEN TO THE ALBUM' : 'NOW PLAYING') + ' · IN PLAIN SIGHT', W / 2, ty + 92, 7, 'center');
     footer(ctx, smiley);
   }
 
   function drawPoem(ctx, o, smiley) {
     paper(ctx);
-    header(ctx, 'In Plain Sight · ' + (o.type || 'Words'));
+    header(ctx, o.type || 'Words');
     var L = 110, maxW = W - L * 2, y = 330;
     ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '700 76px ' + SERIF;
     var t = clampLines(ctx, wrap(ctx, o.title || 'Untitled', maxW), 3, maxW);
