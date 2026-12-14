@@ -69,13 +69,14 @@
   }
   function vSignIn(intro) {
     var reg = !!(code && hoodie);
-    app.innerHTML = (reg ? '<div class="eye">Register your hoodie</div><h1>You found one.</h1><p class="lede">This hoodie is part of the THEREIAM archive. Register it to become a member: vote on what comes next, enter giveaways and get first look at drops.</p>' + tagHTML(hoodie)
-        : '<h1>' + (intro || 'Members') + '</h1><p class="lede">Members vote on what comes next, get entered in giveaways and see drops first. Bought a hoodie? Scan the code on your thank-you card to register it.</p>') +
-      '<div class="card"><h2>' + (reg ? 'Register with your email' : 'Sign in') + '</h2><p>We’ll email you a link that signs you in. There’s no password to remember.</p>' +
-      (reg ? '<label class="fld"><span>Your name</span><input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="How we’ll greet you"/></label>' : '') +
-      '<label class="fld"><span>Email</span><input class="inp" id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"/></label>' +
-      (reg ? '<label class="chk"><input type="checkbox" id="up" checked/><span>Send me the occasional letter: new drops, votes and giveaways. You can turn this off anytime.</span></label>' : '') +
-      '<button class="btn solid wide" id="go">' + (reg ? 'Email me my link' : 'Email me a sign-in link') + '</button><div class="msg" id="msg"></div></div>';
+    app.innerHTML = '<div class="mn">' + (reg
+        ? '<div class="eye">Register your hoodie</div><h1>You found one.</h1>' + tagHTML(hoodie) +
+          '<input class="inp" id="nm" autocomplete="name" maxlength="80" placeholder="Your name" aria-label="Your name"/>'
+        : '<h1>Members</h1><p class="sub">Votes, giveaways, first look.</p>') +
+      '<div class="pill"><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
+      '<button id="go" aria-label="' + (reg ? 'Register' : 'Sign in') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
+      (reg ? '<label class="chk"><input type="checkbox" id="up" checked/><span>Get the letter</span></label>' : '') +
+      '<p class="hint">No password. We’ll email you a link.</p><div class="msg" id="msg"></div></div>';
     var go = function () {
       var em = $('em').value.trim(), m = $('msg');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = 'Enter a real email.'; $('em').focus(); return; }
@@ -87,7 +88,7 @@
     $('em').onkeydown = function (e) { if (e.key === 'Enter') go(); };
   }
   function vSent(em) {
-    app.innerHTML = '<div class="card sent">' + MAIL + '<h2>Check your email</h2><p>We sent a sign-in link to <b>' + esc(em) + '</b>. Open it on this ' + (/(iPhone|Android|Mobile)/i.test(navigator.userAgent) ? 'phone' : 'device') + ' to finish. It can take a minute; check spam if it’s not there.</p>' +
+    app.innerHTML = '<div class="card sent">' + MAIL + '<h2>Check your email</h2><p>Link sent to <b>' + esc(em) + '</b>. Open it on this ' + (/(iPhone|Android|Mobile)/i.test(navigator.userAgent) ? 'phone' : 'device') + '.</p>' +
       '<div class="row-actions"><button class="link" id="again">Use a different email</button></div></div>';
     $('again').onclick = function () { store(PEND, null); vSignIn(); };
   }

@@ -99,3 +99,19 @@
 .lb-talk:hover { background: rgba(245,242,235,.18); }
 .lb-comments { width: min(560px, 100%); max-height: 38vh; overflow-y: auto; background: #f5f2eb; border-radius: 12px; padding: 16px 18px 16px; margin-top: 12px; text-align: left; }
 .lb-comments .ipc { margin-top: 0; border-top: 0; }
+
+/* minimal sign-in */
+.ipmb .mn { max-width: 380px; margin: 6vh auto 0; text-align: center; }
+.ipmb .mn h1 { font-size: clamp(40px, 8vw, 56px); margin-bottom: 8px; }
+.ipmb .mn .sub { font-family: var(--mono); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); margin-bottom: 34px; }
+.ipmb .mn .tag { text-align: left; margin: 18px 0 22px; }
+.ipmb .mn > .inp { border-radius: 999px; padding: 14px 20px; margin-bottom: 10px; background: rgba(255,255,255,.6); }
+.ipmb .pill { display: flex; align-items: center; border: 1px solid var(--rule2); border-radius: 999px; background: rgba(255,255,255,.6); padding: 5px 5px 5px 20px; transition: border-color .15s, box-shadow .15s; }
+.ipmb .pill:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(26,22,18,.06); }
+.ipmb .pill input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; padding: 9px 0; }
+.ipmb .pill button { width: 42px; height: 42px; border-radius: 50%; background: var(--ink); color: var(--bg, #f5f2eb); display: grid; place-items: center; flex: none; transition: transform .1s, opacity .2s; }
+.ipmb .pill button:active { transform: scale(.94); }
+.ipmb .pill button[disabled] { opacity: .4; pointer-events: none; }
+.ipmb .mn .chk { justify-content: center; margin: 14px 0 0; }
+.ipmb .mn .hint { font-size: 12.5px; color: var(--dim); margin-top: 16px; }
+.ipmb .mn .msg { margin-top: 6px; }
