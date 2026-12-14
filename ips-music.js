@@ -145,7 +145,7 @@
     var n = plIdx(p).length;
     return '<div class="ipm-card" data-pl="' + esc(p.id) + '" role="link" tabindex="0" aria-label="Playlist ' + esc(p.name) + '">' +
       '<div class="ipm-cover">' + plCover(p, 480) + (n ? '<button class="ipm-cplay" data-play-pl="' + esc(p.id) + '" aria-label="Play ' + esc(p.name) + '">' + PLAY + '</button>' : '') + '</div>' +
-      '<div class="ipm-ct">' + esc(p.name) + '</div><div class="ipm-cs">' + (p.fav ? (n ? songs(n) : 'Tap ♡ on a song') : 'Playlist · ' + songs(n)) + '</div></div>';
+      '<div class="ipm-ct">' + esc(p.name) + '</div>' + (p.fav ? (n ? '<div class="ipm-cs">' + songs(n) + '</div>' : '') : '<div class="ipm-cs">Playlist · ' + songs(n) + '</div>') + '</div>';
   }
 
   function vHome(el, limit) {
@@ -156,7 +156,7 @@
     var showFav = !limit || FAV.srcs.length;
     if (!limit || playlists.length || FAV.srcs.length) {
       h += '<div class="ipm-h"><span>Your Playlists</span><em>' + (storageOK ? 'Saved on this device' : 'Your browser isn’t saving these, so they’ll clear when you leave') + '</em></div>';
-      h += '<div class="ipm-grid">' + (limit ? '' : '<div class="ipm-card ipm-new" data-newpl role="button" tabindex="0" aria-label="New playlist"><div class="ipm-cover"><div class="ipm-art ipm-art-new">' + PLUS + '</div></div><div class="ipm-ct">New Playlist</div><div class="ipm-cs">Tap + on any song to add it</div></div>') +
+      h += '<div class="ipm-grid">' + (limit ? '' : '<div class="ipm-card ipm-new" data-newpl role="button" tabindex="0" aria-label="New playlist"><div class="ipm-cover"><div class="ipm-art ipm-art-new">' + PLUS + '</div></div><div class="ipm-ct">New Playlist</div></div>') +
         (showFav ? plCard(FAV) : '') + (limit ? playlists.slice(0, 5) : playlists).map(plCard).join('') + '</div>';
     }
     if (!limit) {
