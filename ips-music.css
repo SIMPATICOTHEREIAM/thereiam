@@ -125,3 +125,6 @@
 .ipm-art-fav { display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, rgba(255,255,255,.62) 0%, rgba(214,208,197,.38) 55%, rgba(170,163,151,.30) 100%); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -18px 40px rgba(120,112,100,.08), 0 1px 2px rgba(26,22,18,.05), 0 10px 26px rgba(26,22,18,.07); color: rgba(26,22,18,.32); }
 .ipm-art-fav svg { width: 34%; height: 34%; filter: drop-shadow(0 1px 0 rgba(255,255,255,.7)); }
 .ipm-menu button.fav svg { color: #1a1612; }
+
+/* card titles centered under the cover */
+.ipm-card .ipm-ct, .ipm-card .ipm-cs { text-align: center; padding: 0 4px; }
