@@ -111,13 +111,13 @@
     var codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
     var first = me.name ? esc(me.name.split(' ')[0]) : '';
     if (!owns()) {
-      app.innerHTML = '<div class="mn"><h1>Members</h1><p class="sub">Not on the list</p><a class="btn solid" href="page-shop.html">Shop</a>' +
+      app.innerHTML = '<div class="mn"><h1>Welcome' + (first ? ', ' + first : '') + '.</h1><a class="btn solid" href="page-shop.html">Become a member</a>' +
         '<div class="row-actions"><button class="link" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div></div>';
       $('out').onclick = function () { signOut(); }; $('del').onclick = delAccount; return;
     }
     var h = '';
     if (fresh) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(fresh.no)) + '</div></div>';
-    else h += '<h1>' + (first ? first + '.' : 'Members') + '</h1><p class="sub">Since ' + esc(month(me.joined)) + (me.monthly ? ' · Monthly' : '') + '</p>';
+    else h += '<h1>' + (first ? first + '.' : 'Members') + '</h1><p class="sub">Since ' + esc(month(me.joined)) + (me.monthly ? ' · Rewards' : '') + '</p>';
     if (codes.length) h += '<div id="hoodies" class="tags"><div class="spin" style="margin:20px auto"></div></div>';
     h += '<div class="card"><h2>Votes</h2><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
     h += '<div class="card"><h2>Giveaways</h2><div id="gws"><div class="spin" style="margin:20px auto"></div></div></div>';

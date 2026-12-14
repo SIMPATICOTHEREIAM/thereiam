@@ -1360,9 +1360,9 @@ function vClub() {
     var nos = memberNos(x.id);
     return '<div class="crow"><div class="cav">' + esc((x.d.name || x.d.email || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'No name yet') + '</b><span>' + esc(x.d.email || '') + '</span></div>' +
       '<div class="cnos">' + (nos.length ? nos.map(function (n) { return '<span class="pill pub">No. ' + pad3(n) + '</span>'; }).join('') : (x.d.monthly ? '' : '<span class="pill hid">Not in</span>')) + '</div>' +
-      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying for the monthly care package">' + (x.d.monthly ? 'Monthly ✓' : 'Monthly') + '</button>' + (x.d.updates ? '<span class="pill cat">Letters</span>' : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
+      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Letters</span>' : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
   }).join('') : '<div class="empty"><b>No members yet</b>When someone registers a hoodie from the QR code on their card, they show up here.</div>') + '</div>';
-  h += '<p class="dim" style="margin-top:12px;font-size:12.5px">' + owners + ' of ' + L.length + ' members are in (a registered hoodie or Monthly), so they can vote and are entered in giveaways. Tap Monthly to turn it on or off for care package subscribers. Passwords aren’t stored anywhere: members sign in with a link sent to their email.</p>';
+  h += '<p class="dim" style="margin-top:12px;font-size:12.5px">' + owners + ' of ' + L.length + ' members are in (a registered hoodie or Rewards), so they can vote and are entered in giveaways. Tap Rewards to turn it on or off for $5-a-month rewards members. Passwords aren’t stored anywhere: members sign in with a link sent to their email.</p>';
   return h;
 }
 
@@ -1549,7 +1549,7 @@ function wireCommunity(m) {
     try { await navigator.clipboard.writeText(e.join(', ')); toast(e.length + ' email' + (e.length === 1 ? '' : 's') + ' copied. Paste them into BCC.'); } catch (x) { toast('Couldn’t copy'); }
   };
   if ((c = $('c_csv'))) c.onclick = function () {
-    var rows = [['Name', 'Email', 'Hoodies', 'Monthly', 'Joined', 'Wants letters']].concat(clubList().map(function (x) { return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no']; }));
+    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Wants letters']].concat(clubList().map(function (x) { return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no']; }));
     download('thereiam-members-' + now().slice(0, 10) + '.csv', rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'));
   };
   if ((c = $('g_go'))) c.onclick = makeCodes;
@@ -1557,7 +1557,7 @@ function wireCommunity(m) {
   m.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { codeFilter = b.dataset.cf; render(); }; });
   m.querySelectorAll('[data-monthly]').forEach(function (b) { b.onclick = async function () {
     var id = b.dataset.monthly, on = !(club[id] && club[id].monthly);
-    try { await api('PUT', '/members/' + id + '/monthly', on); club[id].monthly = on; render(); toast(on ? 'Monthly on' : 'Monthly off'); } catch (e) { toast('Couldn’t save: ' + e.message); }
+    try { await api('PUT', '/members/' + id + '/monthly', on); club[id].monthly = on; render(); toast(on ? 'Rewards on' : 'Rewards off'); } catch (e) { toast('Couldn’t save: ' + e.message); }
   }; });
   m.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = function () { releaseCode(b.dataset.release); }; });
   m.querySelectorAll('[data-delcode]').forEach(function (b) { b.onclick = function () { deleteCode(b.dataset.delcode); }; });
