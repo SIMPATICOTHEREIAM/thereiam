@@ -140,8 +140,22 @@
           "at": {
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
+          "photo": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://res.cloudinary.com/dldobufsx/')"
+          },
           "$other": {
             ".validate": false
+          }
+        }
+      }
+    },
+    "likes": {
+      ".read": true,
+      "$post": {
+        "$cid": {
+          "$uid": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && (root.child('members').child($uid).child('hoodies').exists() || root.child('members').child($uid).child('monthly').val() == true)",
+            ".validate": "newData.val() == true && $post.length <= 80 && root.child('comments').child($post).child($cid).exists()"
           }
         }
       }
