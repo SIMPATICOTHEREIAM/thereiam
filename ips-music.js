@@ -184,11 +184,12 @@
     el.innerHTML = header({
       art: cover(a.art, 900, 'ipm-big'), eye: a.single ? 'Single' : 'Album', title: a.title, artist: a.artist,
       sub: [year(a.date), songs(a.tracks.length), totalTime(a.tracks)].filter(Boolean).join(' · '),
-      buttons: actions('ipm-a-play', 'ipm-a-shuf')
+      buttons: actions('ipm-a-play', 'ipm-a-shuf').replace(/<\/div>$/, window.IPSShare ? '<button class="ipm-btn ipm-iconbtn" id="ipm-a-share" aria-label="Share ' + esc(a.title) + '">' + IC.share + '</button></div>' : '</div>')
     }) + '<div id="ipm-tracks" class="ipm-tracks"></div>' +
       '<div class="ipm-foot">' + esc(longDate(a.date)) + (a.date ? '<br/>' : '') + esc([songs(a.tracks.length), totalTime(a.tracks)].filter(Boolean).join(', ')) + '</div>';
     $('ipm-a-play').onclick = function () { TRP.playList(a.tracks, null, false, a.title); };
     $('ipm-a-shuf').onclick = function () { TRP.playList(a.tracks, null, true, a.title); };
+    if ($('ipm-a-share')) $('ipm-a-share').onclick = function () { showMenu($('ipm-a-share'), a.title, 'Share', shareItems(a)); };
     TRP.list($('ipm-tracks'), a.tracks, {
       kind: 'music', art: false,
       num: function (t, n) { return t.trackNo || n + 1; },
@@ -325,6 +326,8 @@
     shuf: SHUF, plus: PLUS,
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
     heartOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
+    story: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>',
     rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'
   };
@@ -345,6 +348,11 @@
     items.push({ label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(i); } });
     var alb = t.album ? albums().filter(function (a) { return !a.single && a.tracks.indexOf(i) > -1; })[0] : null;
     if (alb && route !== 'album/' + alb.id) items.push({ label: 'Go to album', icon: IC.album, fn: function () { TRP.close && TRP.close(); go('album/' + alb.id); } });
+    if (window.IPSShare) {
+      var home = albums().filter(function (a) { return a.tracks.indexOf(i) > -1; })[0];
+      items.push({ label: 'Share to Story', icon: IC.story, fn: function () { IPSShare.story(IPSShare.songSpec(t, home && home.id)); } },
+        { label: 'Share link', icon: IC.share, fn: function () { IPSShare.link({ title: t.title, url: IPSShare.absUrl(home ? 'music/album/' + home.id : 'music') }); } });
+    }
     (extra || []).forEach(function (x) { items.push({ label: x.label, icon: x.icon || IC.rm, cls: x.cls, fn: x.fn }); });
     showMenu(anchor, t.title, [t.artist, t.album || 'Single'].filter(Boolean).join(' · '), items.concat({ sep: 1 }, plItems([i])));
   }
@@ -353,8 +361,17 @@
       { label: 'Play', icon: IC.play, fn: function () { TRP.playList(a.tracks, null, false, a.title); } },
       { label: 'Shuffle', icon: IC.shuf, fn: function () { TRP.playList(a.tracks, null, true, a.title); } },
       { label: 'Play next', icon: IC.next, fn: function () { TRP.addQueue(a.tracks, true); } },
-      { label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(a.tracks); } },
-      { sep: 1 }].concat(plItems(a.tracks)));
+      { label: 'Add to queue', icon: IC.queue, fn: function () { TRP.addQueue(a.tracks); } }]
+      .concat(shareItems(a)).concat({ sep: 1 }, plItems(a.tracks)));
+  }
+  function albumSpec(a) {
+    var n = a.tracks.length;
+    return { kind: a.single ? 'song' : 'album', title: a.title, sub: [a.artist, a.single ? 'Single' : 'Album', year(a.date), a.single ? '' : songs(n)].filter(Boolean).join(' · '), art: a.art, url: IPSShare.absUrl('music/album/' + a.id) };
+  }
+  function shareItems(a) {
+    if (!window.IPSShare) return [];
+    return [{ label: 'Share to Story', icon: IC.story, fn: function () { IPSShare.story(albumSpec(a)); } },
+      { label: 'Share link', icon: IC.share, fn: function () { IPSShare.link({ title: a.title, url: IPSShare.absUrl('music/album/' + a.id) }); } }];
   }
   function plMenu(p, anchor) {
     var idx = plIdx(p), items = [];
@@ -431,7 +448,7 @@
   window.IPSMusic = {
     render: render,
     setRoute: function (r) { route = r || ''; },
-    menu: menu, toast: toast, go: go, isFav: isFav, toggleFav: toggleFav,
+    menu: menu, toast: toast, go: go, isFav: isFav, toggleFav: toggleFav, showMenu: showMenu, icons: function () { return IC; },
     albums: albums, allSongs: allSongs,
     playlists: function () { return playlists; }
   };

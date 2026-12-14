@@ -95,7 +95,7 @@
     if (!list.length) { box.innerHTML = '<div class="ips-empty">Nothing here yet.</div>'; return; }
     box.innerHTML = list.map(function (w, i) {
       var ex = excerpt(w.text);
-      return '<article class="piece" style="animation-delay:' + (0.08 * i).toFixed(2) + 's">' +
+      return '<article class="piece" data-piece-id="' + esc(w.id) + '" style="animation-delay:' + (0.08 * i).toFixed(2) + 's">' +
         '<div class="piece-category">' + esc(w.type) + '</div>' +
         '<h2 class="piece-title">' + esc(w.title) + '</h2>' +
         '<div class="piece-byline">' + esc(w.author || 'Anonymous') + (w.date ? ' &nbsp;·&nbsp; ' + esc(w.date) : '') + '</div>' +
@@ -103,10 +103,30 @@
         '<div class="piece-footer"><div class="piece-actions">' +
           '<a class="piece-read" data-w="' + esc(w.id) + '" href="#">' + (ex.more ? 'Read in full' : 'Open') + '</a>' +
           (w.audio ? '<button class="piece-listen" data-w="' + esc(w.id) + '">&#9654;&#xFE0E; Listen</button>' : '') +
+          (window.IPSShare ? '<button class="piece-listen piece-share" data-w="' + esc(w.id) + '">Share</button>' : '') +
         '</div>' + smile(w.id, true) + '</div></article>';
     }).join('');
     box.querySelectorAll('.piece-read').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); openReader(a.dataset.w); }; });
-    box.querySelectorAll('.piece-listen').forEach(function (b) { b.onclick = function () { listen(b.dataset.w); }; });
+    box.querySelectorAll('.piece-listen:not(.piece-share)').forEach(function (b) { b.onclick = function () { listen(b.dataset.w); }; });
+    box.querySelectorAll('.piece-share').forEach(function (b) { b.onclick = function () { poemMenu(findWord(b.dataset.w), b); }; });
+    // press and hold (or right-click / two-finger click) a piece to share it
+    if (window.TRP && TRP.gest) box.querySelectorAll('.piece').forEach(function (el) {
+      var w = findWord(el.dataset.pieceId); if (w) TRP.gest(el, { menu: function (pt) { poemMenu(w, pt); } });
+    });
+  }
+  function poemSpec(w) { return { kind: 'poem', title: w.title, author: w.author, type: w.type, text: w.text, url: IPSShare.absUrl('words/' + w.id) }; }
+  function poemMenu(w, anchor) {
+    if (!w || !window.IPSShare) return;
+    var items = [
+      { label: 'Share to Story', fn: function () { IPSShare.story(poemSpec(w)); } },
+      { label: 'Share link', fn: function () { IPSShare.link({ title: w.title, url: IPSShare.absUrl('words/' + w.id) }); } }
+    ];
+    if (window.IPSMusic && IPSMusic.showMenu) {
+      var ic = IPSMusic.icons(); items[0].icon = ic.story; items[1].icon = ic.share;
+      items.unshift({ label: 'Read', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>', fn: function () { openReader(w.id); } });
+      if ($('reader').classList.contains('open')) items.shift();
+      IPSMusic.showMenu(anchor, w.title, [w.type, w.author].filter(Boolean).join(' · '), items);
+    } else IPSShare.story(poemSpec(w));
   }
   function findWord(id) { for (var i = 0; i < data.words.length; i++) if (data.words[i].id === id) return data.words[i]; return null; }
   function listen(id) {
@@ -154,8 +174,10 @@
     el.onclick = function () { history.pushState(null, '', '#' + el.dataset.go); show(el.dataset.go); window.scrollTo({ top: document.querySelector('.pub-tabs').offsetTop - 10, behavior: 'smooth' }); };
   }
   function show(tab) {
-    var sub = '';
+    var sub = '', readId = '';
     if (/^music\//.test(tab || '')) { sub = tab.slice(6); tab = 'music'; }
+    if (/^words\//.test(tab || '')) { readId = tab.slice(6); tab = 'words'; }
+    if (readId) state.readPending = readId;
     tab = ALIAS[tab] || tab;
     state.sub = tab === 'music' ? sub : '';
     if (window.IPSMusic) IPSMusic.setRoute(state.sub);
@@ -181,6 +203,8 @@
       if (!b._wired) { goLink(b); b._wired = 1; }
     });
     restore();
+    // a shared link to a piece (#words/<id>) opens it once it has loaded
+    if (state.readPending && findWord(state.readPending)) { var rid = state.readPending; state.readPending = ''; setTimeout(function () { openReader(rid); }, 60); }
   }
 
   function render() { gather(); renderSide(); show(full()); }
@@ -196,6 +220,7 @@
     $('rd-by').innerHTML = esc(w.author || 'Anonymous') + (w.date ? ' &nbsp;·&nbsp; ' + esc(w.date) : '');
     $('rd-text').textContent = w.text;
     var l = $('rd-listen'); l.hidden = !w.audio; l.onclick = function () { listen(id); };
+    var sh = $('rd-share'); if (sh) { sh.hidden = !window.IPSShare; sh.onclick = function () { poemMenu(w, sh); }; }
     $('reader').querySelector('.reader-box').scrollTop = 0;
     openOv($('reader'));
   }
@@ -236,6 +261,7 @@
     wireOverlays();
     var h0 = location.hash.slice(1);
     if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
+    if (/^words\//.test(h0)) { state.readPending = h0.slice(6); h0 = 'words'; }
     state.tab = ALIAS[h0] || h0 || 'all';
     render();
     window.addEventListener('popstate', function () { show(location.hash.slice(1) || 'all'); });

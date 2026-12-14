@@ -128,3 +128,20 @@
 
 /* card titles centered under the cover */
 .ipm-card .ipm-ct, .ipm-card .ipm-cs { text-align: center; padding: 0 4px; }
+
+/* share-to-story preview */
+.ips-story { position: fixed; inset: 0; z-index: 2147483645; background: rgba(14,11,8,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; opacity: 0; transition: opacity .22s; }
+.ips-story.on { opacity: 1; }
+.ips-story-box { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; background: #f5f2eb; border-radius: 18px; padding: 22px 20px 20px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.35); transform: translateY(14px) scale(.98); transition: transform .28s cubic-bezier(.32,.72,0,1); }
+.ips-story.on .ips-story-box { transform: none; }
+.ips-story-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(26,22,18,.06); color: #1a1612; cursor: pointer; font-size: 13px; }
+.ips-story-frame { width: min(62vw, 250px, calc((100vh - 280px) * 0.5625)); aspect-ratio: 9 / 16; margin: 8px auto 18px; border-radius: 14px; overflow: hidden; background: #e9e3d6; box-shadow: 0 12px 34px rgba(14,11,8,.18); display: flex; align-items: center; justify-content: center; }
+.ips-story-frame img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-touch-callout: default; }
+.ips-story-wait { font: 400 9px 'Space Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: #8a8278; padding: 12px; }
+.ips-story-t { font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-weight: 700; color: #1a1612; margin-bottom: 6px; }
+.ips-story-h { font-family: 'DM Sans', 'Inter', sans-serif; font-size: 13.5px; line-height: 1.5; color: #5c554c; margin: 0 auto 16px; max-width: 320px; }
+.ips-story-b { display: flex; gap: 10px; justify-content: center; }
+.ips-story-b .ipm-btn { flex: 1; max-width: 170px; }
+.ips-story-b .ipm-btn:disabled { opacity: .45; cursor: default; }
+.ipm-iconbtn { width: 42px; padding: 0; justify-content: center; }
+.ipm-iconbtn svg { width: 16px; height: 16px; }
