@@ -28,6 +28,7 @@
   <meta name="twitter:image" content="https://inplainsight.us.com/og-shop.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="thereiam-ui.css"/>
+  <link rel="stylesheet" href="ips-lookbook.css"/>
   <style>
     @font-face{font-family:'Northpoint';src:url('North point.ttf') format('truetype');}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -268,7 +269,9 @@
       .hero-title{font-size:36px;}
       .tab .t-num{display:none;}
       .tab{padding:12px 8px 10px;}
-      .tab .t-name{font-size:15px;}
+      .tab .t-name{font-size:15px;white-space:nowrap;}
+      .tab{flex:none;padding:12px 14px 10px;}
+      .tab:first-child{padding-left:0;}
       .pd-title{font-size:22px;margin-bottom:12px;}
 
       .stage,.cstage{position:relative;top:0;}
@@ -278,7 +281,9 @@
       .pub-top-nav{gap:16px;}
       .tab{min-width:0;flex:1;padding:12px 8px 10px;}
       .tab .t-meta{display:none;}
-      .tab .t-name{font-size:16px;}
+      .tabs .tab{flex:none;min-width:0;padding:12px 16px 10px;}
+      .tabs .tab:first-child{padding-left:2px;}
+      .tabs .tab .t-name{font-size:15px;white-space:nowrap;}
     }
     @media(max-width:520px){
       .ooo-grid{grid-template-columns:1fr;}
@@ -314,11 +319,17 @@
     <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta" id="tm-ess">$60 · Ready to order</span></button>
     <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
     <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta" id="tm-cr">From $60 · Your colors</span></button>
+    <button class="tab" data-tab="lookbook" role="tab"><span class="t-num">04</span><span class="t-name">Lookbook</span><span class="t-meta">Every piece, laid out</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->
   <section class="panel active" id="p-essentials">
     <div class="ess-grid" id="ess-grid"></div>
+  </section>
+
+  <!-- 04 LOOKBOOK -->
+  <section class="panel" id="p-lookbook">
+    <div id="lk-wrap"></div>
   </section>
 
   <!-- 02 ONE OF ONES -->
@@ -404,6 +415,7 @@
 
 <script src="thereiam-content.js"></script>
 <script src="thereiam-firebase.js"></script>
+<script src="ips-lookbook.js"></script>
 <script>
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
@@ -443,7 +455,7 @@
     try{history.replaceState(null,'','#'+id);}catch(e){}
   }
   tabs.forEach(function(t){t.addEventListener('click',function(){showTab(t.dataset.tab);});});
-  if(['essentials','ones','creator'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
+  if(['essentials','ones','creator','lookbook'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
 
   function sizeRow(el, onPick){
     el.innerHTML='';
@@ -473,7 +485,7 @@
         '<button class="pd-arrow pd-prev" aria-label="Previous photo">&#8249;</button><button class="pd-arrow pd-next" aria-label="Next photo">&#8250;</button><div class="pd-bars"></div></div>'+
       '<div class="pd-info">'+
         '<div class="pd-head"><div class="pd-color"></div><div class="pd-price"></div></div>'+
-        '<p class="pd-desc">Printed by hand in Baltimore. Smiley on the front, wordmark on the hood, kraft hang tag.</p>'+
+        '<p class="pd-desc">Printed by hand in Baltimore.</p>'+
         '<div class="pd-spec mono"></div>'+
         '<div class="pd-sw">'+ESS.map(function(p,ci){ var P=pics(p); if(!P.length) P=['logo2.png']; return '<div class="row" data-c="'+ci+'">'+P.map(function(src,k){ return '<button class="'+(k?'':'first')+'" data-i="'+(starts[ci]+k)+'" aria-label="'+esc(colorOf(p))+' photo '+(k+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>'; }).join('')+'</div>'; }).join('')+'</div>'+
         '<div class="pd-buy"><label class="pd-size"><select aria-label="Size"><option value="" disabled selected>Size</option>'+SIZES.map(function(z){return '<option>'+z+'</option>';}).join('')+'</select></label><button class="btn pd-order"></button></div>'+
@@ -552,6 +564,17 @@
     thb.querySelectorAll('button').forEach(function(btn,i){btn.onclick=function(){S.photo=i; gal.querySelectorAll('.ph').forEach(function(p,j){p.classList.toggle('on',i===j);}); thb.querySelectorAll('button').forEach(function(x,j){x.classList.toggle('on',i===j);});};});
     paint();
   }
+  // swipe the creator photos on phones
+  (function(){
+    var x0=null,y0=0;
+    gal.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+    gal.addEventListener('touchend',function(e){
+      if(x0==null) return; var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
+      if(Math.abs(dx)<40||Math.abs(dy)>Math.abs(dx)) return;
+      var b=thb.querySelectorAll('button'), i=Math.max(0,Math.min(b.length-1,S.photo+(dx<0?1:-1)));
+      if(b[i]) b[i].click();
+    },{passive:true});
+  })();
   function paint(){
     var inks={logo:logoInk(),wordmark:wordInk(),tag:tagInk()};
     document.querySelectorAll('#p-creator .ink').forEach(function(el){
@@ -640,11 +663,29 @@
   }
   renderOOO();
 
+  /* ── 04 Lookbook ── */
+  function lookList(){
+    var a = C.shopLookbook ? toArr(C.shopLookbook).sort(function(x,y){return (x.order||0)-(y.order||0);}) : [];
+    a = a.filter(function(p){return p.published!==false && p.url;}).map(function(p){
+      return { src:img(p.url,1600), thumb:img(p.url,240), alt:p.title||'THEREIAM lookbook', head:p.title||'THEREIAM', lines:String(p.lines||'').split('\n') };
+    });
+    if(a.length) return a;
+    // until a lookbook is posted, lay out the essentials
+    essList().forEach(function(p){ pics(p).forEach(function(src){ a.push({ src:img(src,1600), thumb:img(src,240), alt:p.name, head:'THEREIAM', lines:[p.name, p.spec||''] }); }); });
+    return a;
+  }
+  function renderLook(){
+    var L=lookList(), w=document.getElementById('lk-wrap');
+    if(!L.length){ w.innerHTML='<div class="empty"><h3>LOOKBOOK SOON.</h3><p>The next season is being shot.</p></div>'; return; }
+    if(window.IPSLook) IPSLook.mount(w, L, { keys:function(){ return document.getElementById('p-lookbook').classList.contains('active') && !document.getElementById('modal').classList.contains('show'); } });
+  }
+  renderLook();
+
   // Admin changes arrive from Firebase a moment after load
   document.addEventListener('thereiam:cloud-ready', function(){
     C = window.THEREIAM_CONTENT || C; SHOP = C.shop || SHOP;
     SET = settings(); PAY_ON = SET.live || TEST;
-    renderEss(); renderOOO(); update();
+    renderEss(); renderOOO(); renderLook(); update();
   });
 
   /* ── Order modal ── */

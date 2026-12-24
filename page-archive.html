@@ -156,7 +156,12 @@
       .grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:repeat(2,1fr);}
       .pub-topbar,.pub-nameplate,.pub-tabs,.masthead,.arc-wrap,footer{padding-left:20px;padding-right:20px;}
     }
-    @media(max-width:520px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}}
+    @media(max-width:520px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}
+      .pub-date{display:none;}
+      .pub-topbar{justify-content:flex-end;}
+      .pub-top-nav{gap:16px;}
+      .pub-top-nav a{white-space:nowrap;}
+    }
   </style>
   <link rel="stylesheet" href="thereiam-player.css"/>
 </head>
@@ -169,7 +174,7 @@
       <a href="page-archive.html" class="active">Archive</a>
       <a href="page-shop.html">Shop</a>
       <a href="index.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">In Plain Sight</a>
-      <button class="nav-gear" onclick="openAdminModal()" title="Admin">&#9881;</button>
+      <a href="index.html#member">Members</a>
     </nav>
   </div>
   <div class="pub-nameplate">

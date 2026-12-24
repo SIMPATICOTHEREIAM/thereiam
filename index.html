@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="thereiam-player.css" />
   <link rel="stylesheet" href="thereiam-ui.css" />
   <link rel="stylesheet" href="ips-music.css" />
+  <link rel="stylesheet" href="ips-lookbook.css" />
   <link rel="stylesheet" href="ips-members.css" />
   <style>
     @font-face {
@@ -1065,6 +1066,13 @@
       .c-open[hidden] { display: none; }
     }
   </style>
+  <style>
+    #sightings-grid.lk-host { display: block; }
+    #sightings-grid.lk-host .lk { --lk-bg: transparent; color: var(--ink, #1a1612); }
+    .lk-extra .smile-wrap { margin: 0; }
+    .lk-talk { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; cursor: pointer; font: 500 13px Inter, -apple-system, sans-serif; color: inherit; opacity: .8; }
+    .lk-talk:hover { opacity: 1; }
+  </style>
 </head>
 <body>
 
@@ -1274,6 +1282,7 @@
   <script src="thereiam-media-db.js"></script>
   <script src="thereiam-player.js"></script>
   <script src="thereiam-submit.js"></script>
+  <script src="ips-lookbook.js"></script>
   <script src="ips-share.js"></script>
   <script src="ips-members.js"></script>
   <script src="ips-music.js"></script>

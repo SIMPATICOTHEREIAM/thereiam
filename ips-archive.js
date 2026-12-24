@@ -57,6 +57,10 @@
     var g = $('sightings-grid'), list = limit ? data.photos.slice(0, limit) : data.photos;
     $('photo-title').textContent = state.tab === 'photography' ? 'Photography' : 'Recent Sightings';
     $('photo-count').textContent = data.photos.length + ' documented';
+    var lookMode = !limit && state.tab === 'photography' && window.IPSLook && list.length;
+    g.classList.toggle('lk-host', !!lookMode);
+    if (lookMode) { renderLook(g, list); return; }
+    if (g._lk) g._lk.destroy();
     if (!list.length) { g.innerHTML = '<div class="ips-empty">No photos yet. Spot THEREIAM out in the world? <a href="#" onclick="trOpenSubmit();return false;" style="color:inherit">Send it in.</a></div>'; return; }
     g.innerHTML = list.map(function (p, i) {
       return '<div class="sighting-card" style="animation-delay:' + (0.06 * i + 0.05).toFixed(2) + 's">' +
@@ -68,6 +72,30 @@
       var go = function () { openLightbox(+el.dataset.i); };
       el.onclick = go;
       el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+  }
+
+  /* photography tab: one look at a time, lookbook style */
+  var TALK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
+  function renderLook(g, list) {
+    var wide = matchMedia('(min-width: 900px)').matches;
+    IPSLook.mount(g, list.map(function (p, i) {
+      var real = !isLogo(p.url);
+      return { src: real ? img(p.url, 1600) : '', thumb: real ? img(p.url, 240) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city,
+               head: p.city || '', lines: [p.date, p.caption] };
+    }), {
+      start: Math.min(state.lookI || 0, list.length - 1),
+      keys: function () { return !document.querySelector('.ov.open') && !document.querySelector('.ipc-sheet.on'); },
+      onChange: function (i) { state.lookI = i; },
+      onTap: wide ? function (i) { openLightbox(i); } : null,
+      extra: function (i, el) {
+        var p = list[i];
+        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
+        restore();
+        var b = el.querySelector('.lk-talk'); if (!b) return;
+        if (wide) { b.onclick = function () { openLightbox(i); }; }
+        else IPSMembers.opener(b, p.id);
+      }
     });
   }
 

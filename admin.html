@@ -353,6 +353,7 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 var CFG = window.THEREIAM_CONFIG || {}, DB = CFG.db, SITE = window.SITE_FILE || {};
 SITE.shopEssentials = (SITE.shop || {}).essentials || [];
 SITE.shopOneOfOnes = (SITE.shop || {}).oneOfOnes || [];
+SITE.shopLookbook = SITE.shopLookbook || [];
 var AUTH_KEY = 'ips_admin_auth', PW_OK = 'ips_admin_ok';
 var auth = null;
 var cloud = {}, subs = {}, pub = null, smiles = {}, members = {}, membersErr = '', listFilter = 'to-mail';
@@ -464,8 +465,14 @@ SECTIONS.ones = { key: 'shopOneOfOnes', label: 'One-of-Ones', one: 'piece', icon
     { k: 'checkout', label: 'Stripe payment link (optional)', ph: 'https://buy.stripe.com/…', hint: 'Without a link, buyers order by DM or email. Stripe charges whatever price is on the link.' },
     { k: 'sold', label: 'Sold — show the SOLD banner and turn off ordering', type: 'check' }
   ] };
+SECTIONS.lookbook = { key: 'shopLookbook', label: 'Lookbook', one: 'look', icon: 'photo', shop: true, orderable: true, blurb: 'The Lookbook tab in the shop. One photo per look, swiped in this order. Shoot them vertical (4:5) on the same background.',
+  fields: [
+    { k: 'url', label: 'Photo', type: 'image', req: true },
+    { k: 'title', label: 'Heading', ph: 'Winter 2026', hint: 'Shown in bold under the photo. Use the same heading for a whole season.' },
+    { k: 'lines', label: 'Pieces', type: 'textarea', ph: 'Essential Hoodie · Grey\nEssential Hoodie · Black', hint: 'One piece per line.' }
+  ] };
 var SEC_ORDER = ['photography', 'words', 'music', 'podcasts'];
-var SHOP_ORDER = ['essentials', 'ones'];
+var SHOP_ORDER = ['essentials', 'ones', 'lookbook'];
 function secForCategory(c) { if (c === 'Photography' || c === 'Sighting') return 'photography'; if (c === 'Music') return 'music'; if (c === 'Podcast') return 'podcasts'; return 'words'; }
 
 /* ── network ── */
@@ -702,8 +709,8 @@ function vOverview() {
 /* ── sections ── */
 function thumb(sec, d) {
   if (SECTIONS[sec].shop) { var c = (d.images || [])[0]; return c ? '<div class="th" style="background-image:url(\'' + esc(IMG(c, 200)).replace(/'/g, '%27') + '\')"></div>' : '<div class="th fb"><img src="logo2.png" alt=""/></div>'; }
-  var img = sec === 'photography' ? d.url : d.art;
-  if (img && !/(^|\/)logo[12]\.png$/.test(img)) return '<div class="th" style="background-image:url(\'' + esc(IMG(img, 200)).replace(/'/g, '%27') + '\')">' + (d.url && sec !== 'photography' && sec !== 'words' ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
+  var img = sec === 'photography' || sec === 'lookbook' ? d.url : d.art;
+  if (img && !/(^|\/)logo[12]\.png$/.test(img)) return '<div class="th" style="background-image:url(\'' + esc(IMG(img, 200)).replace(/'/g, '%27') + '\')">' + (d.url && sec !== 'photography' && sec !== 'lookbook' && sec !== 'words' ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
   if (sec === 'words') return '<div class="th fb"><img src="logo2.png" alt=""/>' + (d.audio ? '<button class="play" type="button" data-pv="' + esc(d.audio) + '">' + ic('play') + '</button>' : '') + '</div>';
   var dark = sec === 'podcasts' || (sec === 'photography' && /logo1/.test(img || ''));
   return '<div class="th ' + (dark ? 'fb dark' : 'fb') + '"><img src="' + (dark ? 'logo1.png' : 'logo2.png') + '" alt=""/>' + ((sec === 'music' || sec === 'podcasts') && d.url ? '<button class="play" type="button" data-pv="' + esc(d.url) + '">' + ic('play') + '</button>' : '') + '</div>';
@@ -713,6 +720,7 @@ function lines(sec, d) {
   if (sec === 'essentials') return { t: d.name || 'Untitled', s: [money(d.price), d.spec].filter(Boolean).join(' · '), e: d.checkout ? '' : 'No Stripe link yet' };
   if (sec === 'ones') return { t: d.name || 'Untitled', s: [money(d.price), d.size ? 'Size ' + d.size : '', d.condition].filter(Boolean).join(' · '), e: d.note || '' };
   if (sec === 'photography') return { t: d.city || 'Untitled', s: d.date || '', e: d.caption || '' };
+  if (sec === 'lookbook') return { t: d.title || 'Look', s: String(d.lines || '').split('\n').filter(Boolean).join(' · '), e: '' };
   if (sec === 'music') return { t: (d.trackNo && d.project ? d.trackNo + '. ' : '') + (d.title || 'Untitled') + (d.favorite ? ' ♥' : ''), s: [d.artist, d.project || 'Single', d.date ? isoDay(d.date).slice(0, 4) : ''].filter(Boolean).join(' · '), e: '' };
   if (sec === 'podcasts') return { t: d.title || 'Untitled', s: [d.artist, d.date].filter(Boolean).join(' · '), e: d.desc || '' };
   return { t: d.title || 'Untitled', s: [d.type, d.author || 'Anonymous', d.date].filter(Boolean).join(' · '), e: (d.body || '').split('\n').filter(Boolean)[0] || '' };
