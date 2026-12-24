@@ -1070,8 +1070,12 @@
     #sightings-grid.lk-host { display: block; }
     #sightings-grid.lk-host .lk { --lk-bg: transparent; color: var(--ink, #1a1612); }
     .lk-extra .smile-wrap { margin: 0; }
-    .lk-talk { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; cursor: pointer; font: 500 13px Inter, -apple-system, sans-serif; color: inherit; opacity: .8; }
-    .lk-talk:hover { opacity: 1; }
+    .lk-extra { gap: 26px; padding-top: 14px; border-top: 1px solid var(--rule, rgba(26,22,18,.12)); }
+    .lk-extra .smile-btn { width: 24px; height: 24px; }
+    .lk-talk { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink-mid, #5c554c); }
+    .lk-talk svg { width: 21px; height: 21px; opacity: .55; }
+    .lk-talk span { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: lowercase; color: var(--ink-dim, #a09890); }
+    .lk-talk:hover svg { opacity: 1; }
   </style>
 </head>
 <body>

@@ -93,8 +93,8 @@
         el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
         restore();
         var b = el.querySelector('.lk-talk'); if (!b) return;
-        if (wide) { b.onclick = function () { openLightbox(i); }; }
-        else IPSMembers.opener(b, p.id);
+        IPSMembers.opener(b, p.id);
+        if (wide) b.onclick = function () { openLightbox(i); };
       }
     });
   }

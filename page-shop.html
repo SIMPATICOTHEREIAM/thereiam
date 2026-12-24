@@ -281,9 +281,9 @@
       .pub-top-nav{gap:16px;}
       .tab{min-width:0;flex:1;padding:12px 8px 10px;}
       .tab .t-meta{display:none;}
-      .tabs .tab{flex:none;min-width:0;padding:12px 16px 10px;}
-      .tabs .tab:first-child{padding-left:2px;}
-      .tabs .tab .t-name{font-size:15px;white-space:nowrap;}
+      .tabs .tab{flex:1 1 auto;min-width:0;padding:12px 4px 10px;text-align:center;}
+      .tabs .tab .t-name{font-size:clamp(12.5px,3.6vw,15px);white-space:nowrap;}
+      .tabs{overflow:visible;}
     }
     @media(max-width:520px){
       .ooo-grid{grid-template-columns:1fr;}
@@ -316,10 +316,10 @@
   </section>
 
   <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span><span class="t-meta" id="tm-ess">$60 · Ready to order</span></button>
-    <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span><span class="t-meta">Single pieces · Once they're gone</span></button>
-    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span><span class="t-meta" id="tm-cr">From $60 · Your colors</span></button>
-    <button class="tab" data-tab="lookbook" role="tab"><span class="t-num">04</span><span class="t-name">Lookbook</span><span class="t-meta">Every piece, laid out</span></button>
+    <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span></button>
+    <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span></button>
+    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span></button>
+    <button class="tab" data-tab="lookbook" role="tab"><span class="t-num">04</span><span class="t-name">Lookbook</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->

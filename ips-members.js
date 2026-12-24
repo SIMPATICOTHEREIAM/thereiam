@@ -323,52 +323,50 @@
     return Math.floor(s / 31536000) + 'y';
   }
   var HEART = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.1 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+  var TONES = ['#8a6a3b', '#5f6b52', '#6b5a7a', '#7a4f45', '#476a72', '#7d6a4a', '#55606e', '#8b5d3c'];
   function cav(name, photo) {
-    return '<span class="ipc-av">' + (photo ? '<img src="' + esc(avURL(photo, 80)) + '" alt=""/>' : esc(String(name || '?').charAt(0).toUpperCase())) + '</span>';
+    var n = String(name || '?'), h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) | 0;
+    return '<span class="ipc-av"' + (photo ? '' : ' style="background:' + TONES[Math.abs(h) % TONES.length] + '"') + '>' +
+      (photo ? '<img src="' + esc(avURL(photo, 64)) + '" alt=""/>' : esc(n.charAt(0).toUpperCase())) + '</span>';
   }
   function comments(postId, box, opts) {
     opts = opts || {};
     if (!box || !postId) return;
     var key = String(postId).replace(/[.#$\[\]\/]/g, '_').slice(0, 80);
     box.classList.add('ipc'); box.classList.toggle('ipc-panel', !!opts.panel);
-    box.innerHTML = '<div class="ipc-h">Comments <em class="ipc-n"></em></div><div class="ipc-list"><div class="ipc-wait"></div></div><div class="ipc-form"></div>';
-    var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form'), likes = {}, data = {};
+    box.innerHTML = '<div class="ipc-h"><span class="ipc-n"></span>Comments</div><div class="ipc-form"></div><div class="ipc-list"><div class="ipc-wait"></div></div>';
+    if (opts.panel) box.appendChild(box.querySelector('.ipc-form'));
+    var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form'), data = {};
     function paint() {
       var arr = Object.keys(data || {}).map(function (k) { var c = data[k]; c._k = k; return c; }).filter(function (c) { return c && c.text; })
         .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-      box.querySelector('.ipc-n').textContent = arr.length ? arr.length : ''; if (opts.onCount) opts.onCount(arr.length);
+      box.querySelector('.ipc-n').textContent = arr.length ? arr.length + ' ' : ''; if (opts.onCount) opts.onCount(arr.length);
       list.innerHTML = arr.length ? arr.map(function (c) {
-        var mine = auth && c.uid === auth.uid, L = likes[c._k] || {}, n = Object.keys(L).length, liked = !!(auth && L[auth.uid]);
-        return '<div class="ipc-c">' + cav(c.name, c.photo) + '<div class="ipc-b"><p><b>' + esc(c.name || 'Member') + '</b> ' + esc(c.text) + '</p>' +
-          '<div class="ipc-m"><span>' + esc(ago(c.at)) + '</span>' + (n ? '<span>' + n + (n === 1 ? ' like' : ' likes') + '</span>' : '') +
-          '<button data-rep="' + esc((c.name || '').split(' ')[0]) + '">Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>' +
-          '<button class="ipc-like' + (liked ? ' on' : '') + '" data-like="' + esc(c._k) + '" aria-label="Like">' + HEART + '</button></div>';
-      }).join('') : '<div class="ipc-empty">' + (opts.emptyText || 'No comments yet.') + '</div>';
+        var mine = auth && c.uid === auth.uid;
+        return '<div class="ipc-c"><div class="ipc-top">' + cav(c.name, c.photo) + '<b>' + esc(c.name || 'Member') + '</b><span>· ' + esc(ago(c.at)) + '</span></div>' +
+          '<p>' + esc(c.text) + '</p>' +
+          '<div class="ipc-m"><button data-rep="' + esc((c.name || '').split(' ')[0]) + '">Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>';
+      }).join('') : '<div class="ipc-empty">' + (opts.emptyText || 'No comments yet. Start it off.') + '</div>';
       list.querySelectorAll('[data-del]').forEach(function (b) {
         b.onclick = function () { b.disabled = true; api('DELETE', '/comments/' + key + '/' + b.dataset.del).then(refresh).catch(function () { b.disabled = false; }); };
       });
       list.querySelectorAll('[data-rep]').forEach(function (b) {
         b.onclick = function () { var ta = form.querySelector('.ipc-in'); if (!ta) { goMember(); return; } ta.value = '@' + b.dataset.rep + ' '; ta.focus(); ta.oninput && ta.oninput(); };
       });
-      list.querySelectorAll('[data-like]').forEach(function (b) {
-        b.onclick = function () {
-          if (!auth || !me || !owns()) { goMember(); return; }
-          var k = b.dataset.like, L = likes[k] = likes[k] || {}, on = !L[auth.uid];
-          if (on) L[auth.uid] = true; else delete L[auth.uid]; paint();
-          api(on ? 'PUT' : 'DELETE', '/likes/' + key + '/' + k + '/' + auth.uid, on ? true : undefined).catch(function () { if (on) delete L[auth.uid]; else L[auth.uid] = true; paint(); });
-        };
-      });
     }
     function refresh() {
-      return Promise.all([api('GET', '/comments/' + key, undefined, true), api('GET', '/likes/' + key, undefined, true).catch(function () { return {}; })])
-        .then(function (r) { data = r[0] || {}; likes = r[1] || {}; paint(); }).catch(function () { list.innerHTML = '<div class="ipc-empty">Comments couldn’t load.</div>'; });
+      return api('GET', '/comments/' + key, undefined, true)
+        .then(function (r) { data = r || {}; paint(); }).catch(function () { list.innerHTML = '<div class="ipc-empty">Comments couldn’t load.</div>'; });
     }
     function paintForm() {
       ensureMe().then(function (m) {
-        if (!auth || !m || !owns()) { form.innerHTML = '<a class="ipc-bar ipc-login" href="#member" data-member-home><span class="ipc-av"><img src="logo2.png" alt="" style="width:70%;height:auto;opacity:.6"/></span><span>' + (auth && m ? 'Members can comment' : 'Log in to comment') + '</span></a>'; wireHome(form); return; }
-        form.innerHTML = '<div class="ipc-bar">' + cav(m.name || m.email, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment…"></textarea><button class="ipc-go" disabled>Post</button></div>';
+        if (!auth || !m || !owns()) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>' + (auth && m ? 'Members can join the conversation' : 'Log in to join the conversation') + '</a>'; wireHome(form); return; }
+        form.innerHTML = '<div class="ipc-box"><textarea class="ipc-in" maxlength="500" rows="1" placeholder="Join the conversation"></textarea><div class="ipc-bar"><span class="ipc-as">' + cav(m.name || m.email, m.photo) + esc(m.name || '') + '</span><button class="ipc-go" disabled>Comment</button></div></div>';
         var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go');
-        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; go.disabled = !ta.value.trim(); };
+        var bx = form.querySelector('.ipc-box');
+        ta.onfocus = function () { bx.classList.add('open'); };
+        ta.onblur = function () { if (!ta.value.trim()) bx.classList.remove('open'); };
+        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; go.disabled = !ta.value.trim(); if (ta.value) bx.classList.add('open'); };
         ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
         go.onclick = function () {
           var t = ta.value.trim(); if (!t) return;
