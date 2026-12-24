@@ -97,6 +97,45 @@
     .btn:active{transform:scale(.99);}
     .btn:disabled{opacity:.35;cursor:not-allowed;background:var(--ink);}
 
+
+    /* ESSENTIALS: one product, every color, swipe straight through */
+    .pd{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:56px;align-items:start;}
+    .pd-media{position:relative;}
+    .pd-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;background:#e9e8e4;}
+    .pd-track::-webkit-scrollbar{display:none;}
+    .pd-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;aspect-ratio:4/3;overflow:hidden;}
+    .pd-slide img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none;}
+    .pd-slide.out img{filter:grayscale(.5) opacity(.85);}
+    .pd-slide.out::after{content:'SOLD OUT';position:absolute;left:-25%;right:-25%;top:50%;transform:translateY(-50%) rotate(-14deg);background:rgba(58,54,48,.5);-webkit-backdrop-filter:blur(3px) saturate(.6);backdrop-filter:blur(3px) saturate(.6);color:rgba(245,242,235,.96);text-align:center;font-family:'Northpoint','Playfair Display',serif;letter-spacing:.34em;border-top:1px solid rgba(245,242,235,.28);border-bottom:1px solid rgba(245,242,235,.28);pointer-events:none;font-size:clamp(22px,3.4vw,38px);padding:16px 0 13px .34em;}
+    .pd-bars{display:flex;gap:4px;margin-top:10px;}
+    .pd-bars i{flex:1;height:2px;background:var(--rule);transition:background .25s;}
+    .pd-bars i.on{background:var(--ink);}
+    .pd-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(243,239,227,.85);color:var(--ink);cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .2s;font-size:18px;}
+    .pd-media:hover .pd-arrow{opacity:1;}
+    .pd-arrow:disabled{opacity:0!important;pointer-events:none;}
+    .pd-prev{left:14px;}.pd-next{right:14px;}
+    .pd-info{position:sticky;top:84px;display:flex;flex-direction:column;}
+    .pd-title{font-family:'Playfair Display',serif;font-weight:700;font-size:34px;line-height:1.1;}
+    .pd-color{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px;}
+    .pd-desc{font-family:'Playfair Display',serif;font-style:italic;font-size:15px;color:var(--ink-mid);line-height:1.55;margin-top:18px;max-width:420px;}
+    .pd-sw{display:grid;gap:6px;margin-top:24px;}
+    .pd-sw .row{display:flex;gap:6px;}
+    .pd-sw button{flex:0 0 68px;aspect-ratio:4/3;padding:0;border:1px solid transparent;background:#ddd;cursor:pointer;opacity:.6;transition:opacity .2s,border-color .2s;overflow:hidden;}
+    .pd-sw button img{width:100%;height:100%;object-fit:cover;display:block;}
+    .pd-sw button:hover{opacity:1;}
+    .pd-sw button.on{opacity:1;border-color:var(--ink);}
+    .pd-sw .row.sel button{opacity:.9;}
+    .pd-sw .row.sel button.on{opacity:1;}
+    .pd-price{font-family:'Space Mono',monospace;font-size:22px;margin-top:26px;}
+    .pd-buy{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;margin-top:14px;}
+    .pd-size{position:relative;}
+    .pd-size select{appearance:none;-webkit-appearance:none;width:100%;height:52px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:0 36px 0 16px;border-radius:0;cursor:pointer;}
+    .pd-size::after{content:'';position:absolute;right:16px;top:50%;margin-top:-3px;border:5px solid transparent;border-top:6px solid var(--ink);pointer-events:none;}
+    .pd-size.need select{border-color:var(--ember);box-shadow:0 0 0 2px rgba(184,132,31,.25);}
+    .pd-buy .btn{height:52px;justify-content:center;margin:0;padding:0 16px;}
+    .pd-fine{font-size:7.5px;color:var(--ink-dim);margin-top:14px;line-height:1.9;}
+    .pd-spec{font-size:8px;color:var(--ink-mid);line-height:1.9;margin-top:6px;}
+
     /* CREATOR */
     .creator{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;align-items:start;}
     .stage{position:sticky;top:84px;background:radial-gradient(120% 90% at 50% 35%,#f6f3ea 0%,#e6e0cf 70%,#ddd5bf 100%);border:1px solid var(--rule);aspect-ratio:1/1.02;display:flex;flex-direction:column;}
@@ -204,6 +243,34 @@
       footer{padding:20px 16px;flex-direction:column;gap:6px;}
       .hero{padding:34px 0 18px;}
       .ess-grid,.creator{grid-template-columns:1fr;gap:28px;}
+      .pd{grid-template-columns:1fr;gap:0;}
+      .pd-info{position:static;display:contents;}
+      .pd-title{order:-2;font-size:26px;margin-bottom:14px;}
+      .pd-media{order:-1;margin:0 -16px;}
+      .pd-bars{padding:0 16px;}
+      .pd-arrow{display:none;}
+      .pd-buy{order:1;margin-top:18px;}
+      .pd-head{order:2;display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;}
+      .pd-head .pd-price{margin:0;font-size:18px;}
+      .pd-head .pd-color{margin:0;}
+      .pd-sw{order:3;margin-top:14px;}
+      .pd-sw .row{display:contents;}
+      .pd-sw{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;}
+      .pd-sw button{display:none;flex:0 0 74px;}
+      .pd-sw button.first{display:block;}
+      .pd-sw .row.sel button.first{border-color:var(--ink);opacity:1;}
+      .pd-desc{order:4;font-size:14px;margin-top:20px;}
+      .pd-spec{order:5;}
+      .pd-fine{order:6;}
+      .panel#p-essentials{padding-top:22px;}
+      .hero-sub{display:none;}
+      .hero{padding:18px 0 6px;}
+      .hero-title{font-size:36px;}
+      .tab .t-num{display:none;}
+      .tab{padding:12px 8px 10px;}
+      .tab .t-name{font-size:15px;}
+      .pd-title{font-size:22px;margin-bottom:12px;}
+
       .stage,.cstage{position:relative;top:0;}
       .ooo-grid{grid-template-columns:1fr 1fr;gap:14px;}
       .tab{min-width:150px;padding:14px 12px 12px;}
@@ -387,34 +454,75 @@
     });
   }
 
-  /* ── 01 Essentials ── */
-  var grid=document.getElementById('ess-grid');
+  /* ── 01 Essentials: one product, colors in a row, photos swipe straight into the next color ── */
+  var grid=document.getElementById('ess-grid'), ESEL={c:0,size:''};
+  function colorOf(p){ var n=String(p.name||''); return n.indexOf('·')>-1 ? n.split('·').pop().trim() : n; }
+  function titleOf(L){ var n=String(L[0].name||'Essential'); n=n.indexOf('·')>-1?n.split('·')[0].trim():n; return /hoodie/i.test(n)?n:n+' Hoodie'; }
   function renderEss(){
-    var ESS=essList(); grid.innerHTML='';
-    if(!ESS.length){ grid.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>BACK SOON.</h3><p>The essentials are being restocked.</p></div>'; return; }
+    var ESS=essList(); grid.innerHTML=''; grid.className='';
+    if(!ESS.length){ grid.innerHTML='<div class="empty"><h3>BACK SOON.</h3><p>The essentials are being restocked.</p></div>'; return; }
     var low=Math.min.apply(null,ESS.map(function(p){return +p.price||0;}));
     var tm=document.getElementById('tm-ess'); if(tm) tm.textContent='$'+low+' · Ready to order';
-    ESS.forEach(function(p){
-      var P=pics(p), out=!!p.soldOut;
-      var card=document.createElement('article'); card.className='ess-card'+(out?' soldout':'');
-      card.innerHTML='<div class="gallery"><span class="g-tag mono">'+(out?'Sold out':'')+'</span>'+P.map(function(src,i){return '<img src="'+esc(img(src,1400))+'" alt="'+esc(p.name)+' photo '+(i+1)+'" loading="'+(i?'lazy':'eager')+'" class="'+(i?'':'on')+'"/>';}).join('')+'</div>'+
-        (P.length>1?'<div class="thumbs">'+P.map(function(src,i){return '<button class="'+(i?'':'on')+'" aria-label="Photo '+(i+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>';}).join('')+'</div>':'')+
-        '<div class="ess-body"><div class="ess-head"><h2 class="ess-name">'+esc(p.name)+'</h2><span class="price">$'+esc(p.price)+'</span></div>'+
-        '<div class="spec mono">'+esc(p.spec||'')+(p.spec?'<br/>':'')+esc(p.details||'Smiley front · Wordmark on hood · Kraft hang tag')+'</div>'+
-        '<div><span class="label mono">Size</span><div class="sizes"></div></div>'+
-        '<button class="btn" disabled><span>'+(out?'Sold out':'Select a size')+'</span><span>$'+esc(p.price)+'</span></button></div>';
-      grid.appendChild(card);
-      var imgs=card.querySelectorAll('.gallery img'), th=card.querySelectorAll('.thumbs button');
-      th.forEach(function(b,i){b.onclick=function(){imgs.forEach(function(im,j){im.classList.toggle('on',i===j);}); th.forEach(function(x,j){x.classList.toggle('on',i===j);});};});
-      var size=null, btn=card.querySelector('.btn');
-      if(out){ card.querySelector('.sizes').parentNode.style.opacity='.4'; return; }
-      sizeRow(card.querySelector('.sizes'),function(s){size=s; btn.disabled=false; btn.firstChild.textContent='Order · '+s;});
-      btn.onclick=function(){
-        var color=String(p.name).split('·').pop().trim();
-        openOrder(p.name, [p.name,'Size: '+size,'Price: $'+p.price].join('\n'), payUrl(p.checkout, code(['ESS',color,size])), p.price);
-      };
-    });
+    if(ESEL.c>=ESS.length) ESEL.c=0;
+    var slides=[], starts=[];
+    ESS.forEach(function(p,ci){ var P=pics(p); if(!P.length) P=['logo2.png']; starts.push(slides.length); P.forEach(function(src,k){ slides.push({c:ci,k:k,n:P.length,src:src}); }); });
+    var el=document.createElement('div'); el.className='pd';
+    el.innerHTML=
+      '<h2 class="pd-title">'+esc(titleOf(ESS))+'</h2>'+
+      '<div class="pd-media"><div class="pd-track">'+slides.map(function(x,i){ var p=ESS[x.c]; return '<div class="pd-slide'+(p.soldOut?' out':'')+'"><img src="'+esc(img(x.src,1400))+'" alt="'+esc(p.name)+' photo '+(x.k+1)+'" loading="'+(i<2?'eager':'lazy')+'" draggable="false"/></div>'; }).join('')+'</div>'+
+        '<button class="pd-arrow pd-prev" aria-label="Previous photo">&#8249;</button><button class="pd-arrow pd-next" aria-label="Next photo">&#8250;</button><div class="pd-bars"></div></div>'+
+      '<div class="pd-info">'+
+        '<div class="pd-head"><div class="pd-color"></div><div class="pd-price"></div></div>'+
+        '<p class="pd-desc">Printed by hand in Baltimore. Smiley on the front, wordmark on the hood, kraft hang tag.</p>'+
+        '<div class="pd-spec mono"></div>'+
+        '<div class="pd-sw">'+ESS.map(function(p,ci){ var P=pics(p); if(!P.length) P=['logo2.png']; return '<div class="row" data-c="'+ci+'">'+P.map(function(src,k){ return '<button class="'+(k?'':'first')+'" data-i="'+(starts[ci]+k)+'" aria-label="'+esc(colorOf(p))+' photo '+(k+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>'; }).join('')+'</div>'; }).join('')+'</div>'+
+        '<div class="pd-buy"><label class="pd-size"><select aria-label="Size"><option value="" disabled selected>Size</option>'+SIZES.map(function(z){return '<option>'+z+'</option>';}).join('')+'</select></label><button class="btn pd-order"></button></div>'+
+        '<div class="pd-fine mono">Price includes shipping and sales tax</div>'+
+      '</div>';
+    grid.appendChild(el);
+    var track=el.querySelector('.pd-track'), bars=el.querySelector('.pd-bars'), sel=el.querySelector('select'), sizeBox=el.querySelector('.pd-size'),
+        order=el.querySelector('.pd-order'), prev=el.querySelector('.pd-prev'), next=el.querySelector('.pd-next'), cur=-1;
+    // the info column sits beside the photos on desktop; on phones its pieces flow under them
+    var info=el.querySelector('.pd-info'); info.insertBefore(el.querySelector('.pd-title'), info.firstChild);
+    if(matchMedia('(min-width:901px)').matches){ var h=info.querySelector('.pd-head'); info.insertBefore(h.querySelector('.pd-color'), h); var pr=h.querySelector('.pd-price'); info.insertBefore(pr, info.querySelector('.pd-buy')); h.remove(); }
+    else el.insertBefore(info.querySelector('.pd-title'), el.firstChild);
+    sel.value=ESEL.size||'';
+    function paintBuy(){
+      var p=ESS[ESEL.c], out=!!p.soldOut;
+      order.disabled=out; sel.disabled=out;
+      order.innerHTML=out?'Sold out':(ESEL.size?'Order · '+esc(ESEL.size):'Order');
+    }
+    function setColor(ci){
+      if(ci===ESEL.c && cur>=0 && el.querySelector('.pd-color').textContent) return;
+      ESEL.c=ci; var p=ESS[ci];
+      el.querySelector('.pd-color').textContent=colorOf(p);
+      el.querySelector('.pd-price').textContent='$'+(p.price||'');
+      el.querySelector('.pd-spec').textContent=p.spec||'';
+      el.querySelectorAll('.pd-sw .row').forEach(function(r){ r.classList.toggle('sel', +r.dataset.c===ci); });
+      paintBuy();
+    }
+    function at(i){
+      if(i===cur) return; cur=i; var x=slides[i]; setColor(x.c);
+      bars.innerHTML=x.n>1?Array(x.n).join('.').split('.').map(function(_,k){return '<i class="'+(k===x.k?'on':'')+'"></i>';}).join(''):'';
+      el.querySelectorAll('.pd-sw button').forEach(function(b){ b.classList.toggle('on', +b.dataset.i===i); });
+      prev.disabled=i===0; next.disabled=i===slides.length-1;
+    }
+    function go(i,smooth){ i=Math.max(0,Math.min(slides.length-1,i)); track.scrollTo({left:i*track.clientWidth,behavior:smooth===false?'auto':'smooth'}); at(i); }
+    var raf=0; track.addEventListener('scroll',function(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(function(){ at(Math.round(track.scrollLeft/Math.max(1,track.clientWidth))); }); },{passive:true});
+    prev.onclick=function(){ go(cur-1); }; next.onclick=function(){ go(cur+1); };
+    el.querySelectorAll('.pd-sw button').forEach(function(b){ b.onclick=function(){ go(+b.dataset.i); }; });
+    el.tabIndex=-1; el.addEventListener('keydown',function(e){ if(e.target===sel) return; if(e.key==='ArrowRight'){ go(cur+1); e.preventDefault(); } if(e.key==='ArrowLeft'){ go(cur-1); e.preventDefault(); } });
+    sel.onchange=function(){ ESEL.size=sel.value; sizeBox.classList.remove('need'); paintBuy(); };
+    order.onclick=function(){
+      var p=ESS[ESEL.c]; if(p.soldOut) return;
+      if(!ESEL.size){ sizeBox.classList.add('need'); sel.focus(); try{ sel.showPicker && sel.showPicker(); }catch(e){} return; }
+      openOrder(p.name,[p.name,'Size: '+ESEL.size,'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['ESS',colorOf(p),ESEL.size])),p.price);
+    };
+    var startAt=starts[ESEL.c]||0; at(startAt); requestAnimationFrame(function(){ go(startAt,false); });
+    window._essFit=function(){ track.scrollTo({left:cur*track.clientWidth}); };
   }
+  addEventListener('resize',function(){ window._essFit && window._essFit(); });
+  matchMedia('(min-width:901px)').addEventListener('change',function(){ renderEss(); });
   renderEss();
 
   /* ── 03 Creator: real photos, recolored ink ── */
