@@ -51,7 +51,13 @@
     .pub-nameplate{padding:18px 48px 14px;display:flex;align-items:center;justify-content:space-between;gap:24px;}
     .pub-logo{height:30px;width:auto;opacity:.9;}
 .pub-spot{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 40px;text-decoration:none;color:var(--ink);flex-wrap:wrap;}
-    @media(min-width:761px){.sp-l{text-align:right;}}
+    .sp-eye{display:none;}
+    @media(min-width:761px){
+      .masthead-eye{display:none;}
+      .pub-spot{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;}
+      .sp-l{justify-self:center;text-align:left;font-size:10px;padding:0;}
+      .sp-eye{display:block;font-family:'Space Mono',monospace;font-size:clamp(14px,1.5vw,20px);letter-spacing:.32em;color:var(--ink);margin-bottom:18px;line-height:1.4;}
+    }
     @media(max-width:760px){.pub-spot{flex-wrap:nowrap;justify-content:flex-start;gap:18px;}.sp-n{font-size:64px;}}
     .pub-from{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim);text-decoration:none;}
     .pub-from em{font-style:normal;color:var(--ember);}
@@ -205,7 +211,7 @@
 <div class="masthead">
   <div class="masthead-lead">
     <div class="masthead-eye">In Plain Sight · The Archive</div>
-    <a class="pub-spot" href="index.html#photography"><span class="sp-n" id="spot-n">000</span><span class="sp-l">Times THEREIAM<br/>was spotted <em>in plain sight</em><br/><span class="sp-t"><b id="total-count">—</b> entries in the archive</span></span></a>
+    <a class="pub-spot" href="index.html#photography"><span class="sp-n" id="spot-n">000</span><span class="sp-l"><span class="sp-eye">In Plain Sight · The Archive</span>Times THEREIAM<br/>was spotted <em>in plain sight</em><br/><span class="sp-t"><b id="total-count">—</b> entries in the archive</span></span></a>
   </div>
 
 </div>
