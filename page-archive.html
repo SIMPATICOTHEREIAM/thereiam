@@ -50,6 +50,13 @@
     .nav-gear:hover{opacity:1;}
     .pub-nameplate{padding:18px 48px 14px;display:flex;align-items:center;justify-content:space-between;gap:24px;}
     .pub-logo{height:30px;width:auto;opacity:.9;}
+.pub-spot{display:flex;align-items:flex-end;gap:18px;text-decoration:none;color:var(--ink);flex-wrap:wrap;}
+    .pub-from{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim);text-decoration:none;}
+    .pub-from em{font-style:normal;color:var(--ember);}
+    .sp-n{font-family:'Northpoint','Playfair Display',serif;font-size:clamp(64px,10vw,120px);line-height:.78;letter-spacing:.02em;font-variant-numeric:tabular-nums;}
+    .sp-l{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-mid);line-height:1.8;padding-bottom:6px;}
+    .sp-l em{font-style:normal;color:var(--ember);}
+    .pub-spot:hover .sp-l em{text-decoration:underline;}
     .pub-tagline{font-family:'Playfair Display',serif;font-size:13px;font-style:italic;color:var(--ink-mid);}
     .pub-tabs{border-top:1px solid var(--rule);padding:0 48px;display:flex;gap:0;overflow-x:auto;}
     .pub-tab{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);padding:10px 0 10px .2em;margin-right:34px;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;background:none;border-left:none;border-right:none;border-top:none;white-space:nowrap;}
@@ -57,13 +64,14 @@
     .pub-tab.active{color:var(--ink);border-bottom-color:var(--ink);}
 
     /* MASTHEAD */
-    .masthead{max-width:1240px;margin:0 auto;padding:40px 48px 0;display:grid;grid-template-columns:2fr 1fr;gap:1px;border-bottom:2px solid var(--ink);}
-    .masthead-lead{padding-right:32px;padding-bottom:32px;border-right:1px solid var(--rule);}
+    .masthead{max-width:1240px;margin:0 auto;padding:40px 48px 0;display:grid;grid-template-columns:1fr;gap:1px;border-bottom:2px solid var(--ink);}
+    .masthead-lead{padding-bottom:32px;}
+    .sp-t{color:var(--ink-dim);}.sp-t b{font-weight:400;color:var(--ink);}
     .masthead-eye{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px;}
     .masthead-title{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,58px);font-weight:400;line-height:1.05;margin-bottom:14px;color:var(--ink);}
     .masthead-sub{font-size:14px;color:var(--ink-mid);line-height:1.65;max-width:480px;}
     .masthead-side{padding-left:32px;padding-bottom:32px;display:flex;flex-direction:column;justify-content:flex-end;}
-    .masthead-count{font-family:'Playfair Display',serif;font-size:48px;font-weight:400;color:var(--ink);line-height:1;}
+    .masthead-count{font-family:'Northpoint','Playfair Display',serif;font-size:48px;font-weight:400;color:var(--ink);line-height:1;}
     .masthead-count-lbl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-dim);margin-top:4px;}
 
     /* SECTION WRAPPER */
@@ -179,7 +187,7 @@
   </div>
   <div class="pub-nameplate">
     <img src="logo1.png" alt="THEREIAM" class="pub-logo"/>
-    <span class="pub-tagline">The world wearing THEREIAM.</span>
+    <a class="pub-from" href="index.html">From <em>In Plain Sight</em></a>
   </div>
   <div class="pub-tabs">
     <button class="pub-tab active" data-f="all">All</button>
@@ -193,13 +201,10 @@
 <!-- MASTHEAD -->
 <div class="masthead">
   <div class="masthead-lead">
-    <div class="masthead-eye">Community Archive</div>
-    <div class="masthead-title">THEREIAM<br>In the World</div>
+    <div class="masthead-eye">In Plain Sight · The Archive</div>
+    <a class="pub-spot" href="index.html#photography"><span class="sp-n" id="spot-n">000</span><span class="sp-l">Times THEREIAM<br/>was spotted <em>in plain sight</em><br/><span class="sp-t"><b id="total-count">—</b> entries in the archive</span></span></a>
   </div>
-  <div class="masthead-side">
-    <div class="masthead-count" id="total-count">—</div>
-    <div class="masthead-count-lbl">Entries in the archive</div>
-  </div>
+
 </div>
 
 <!-- MAIN CONTENT -->
@@ -277,6 +282,7 @@ function section(wrap, title, count, unit, build, empty) {
 
 function render() {
   var D = gather(), wrap = document.getElementById('arc-wrap');
+  var sn = document.getElementById('spot-n'); if (sn) sn.textContent = String(D.photos.length).padStart(3, '0');
   wrap.innerHTML = '';
   document.querySelectorAll('.pub-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.f === filter); });
   document.getElementById('total-count').textContent = D.photos.length + D.words.length + D.music.length + D.pod.length;
