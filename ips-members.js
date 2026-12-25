@@ -85,12 +85,25 @@
         '<button id="go" aria-label="Register">' + ARROW + '</button></div>' +
         '<label class="chk"><input type="checkbox" id="up" checked/><span>The newsletter</span></label><div class="msg" id="msg"></div></div>';
     } else if (!intro || !intro.email) {
-      app.innerHTML = '<div class="mn si"><h1>Sign in</h1><p class="sub2">Sign in or create an account</p>' +
-        '<div class="pill"><input id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
+      var up = siMode === 'up';
+      app.innerHTML = '<div class="mn si">' +
+        '<div class="si-tabs" role="tablist"><button role="tab" data-m="in"' + (up ? '' : ' class="on"') + '>Sign in</button><button role="tab" data-m="up"' + (up ? ' class="on"' : '') + '>Create account</button></div>' +
+        '<h1>' + (up ? 'Create account' : 'Welcome back') + '</h1>' +
+        socialHTML(up) +
+        '<div class="or"><span>or with email</span></div>' +
+        '<div class="pill"><input id="em" type="email" autocomplete="' + (up ? 'email' : 'username') + '" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
         '<button id="go" aria-label="Continue">' + ARROW + '</button></div>' +
-        '<label class="chk left"><input type="checkbox" id="up" checked/><span>Email me with news and drops</span></label><div class="msg" id="msg"></div>' +
-        '<a class="mem-hint" href="page-shop.html"><img src="logo2.png" alt=""/><span><b>Own a THEREIAM hoodie?</b>Scan the tag inside to become a member. Votes, giveaways and the care package.</span></a></div>';
-      var step = function () { var em = $('em').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('msg').textContent = 'Enter a real email.'; $('em').focus(); return; } vSignIn({ email: em, updates: $('up').checked }); };
+        (up ? '<label class="chk left"><input type="checkbox" id="up" checked/><span>Email me with news and drops</span></label><p class="fine">We’ll email you a link to finish. You can add a password after.</p>' : '') +
+        '<div class="msg" id="msg"></div>' + hoodieHint() + '</div>';
+      app.querySelectorAll('.si-tabs button').forEach(function (b) { b.onclick = function () { siMode = b.dataset.m; vSignIn(); }; });
+      wireSocial();
+      wireHint();
+      var step = function () {
+        var em = $('em').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('msg').textContent = 'Enter a real email.'; $('em').focus(); return; }
+        if (!up) return vSignIn({ email: em });
+        $('go').disabled = true; $('msg').textContent = '';
+        sendLink(em, { updates: $('up').checked }).then(function () { vSent(em, true); }).catch(function (e) { $('msg').textContent = e.message; $('go').disabled = false; });
+      };
       $('go').onclick = step; $('em').onkeydown = function (e) { if (e.key === 'Enter') step(); };
       return;
     } else {
@@ -99,8 +112,9 @@
         '<div class="pill"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"/>' +
         '<button id="go" aria-label="Sign in">' + ARROW + '</button></div>' +
         '<div class="or"><span>or</span></div><button class="btn wide" id="lnk">Email me a sign-in link</button>' +
-        '<p class="fine">New here? The link creates your account.</p><div class="msg" id="msg"></div></div>';
+        '<p class="fine">New here? <button class="link" id="toup">Create an account</button></p><div class="msg" id="msg"></div></div>';
       $('chg').onclick = function () { vSignIn(); };
+      $('toup').onclick = function () { siMode = 'up'; vSignIn(); };
       setTimeout(function () { var pw = $('pw'); if (pw) pw.focus(); }, 30);
     }
     var m = $('msg');
@@ -124,8 +138,59 @@
     if ($('lnk')) $('lnk').onclick = link;
     [$('em'), $('pw')].forEach(function (x) { if (x) x.onkeydown = function (e) { if (e.key === 'Enter') go(); }; });
   }
-  function vSent(em) {
-    app.innerHTML = '<div class="mn">' + MAIL + '<h1>Check your email</h1><p class="sub">' + esc(em) + '</p>' +
+  /* one-tap sign in: Google now, Apple and Microsoft once they're switched on in Firebase */
+  var siMode = 'in', SOC = { google: ['Google', '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.6 11.6 0 0 0 12 0 12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>'],
+    apple: ['Apple', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.7c0-2.4 2-3.6 2.1-3.7a4.5 4.5 0 0 0-3.6-1.9c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9a4.8 4.8 0 0 0-4 2.5c-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8 2.1-1.2 2.9-2.4a10 10 0 0 0 1.3-2.7 4.2 4.2 0 0 1-2.4-4zM14 5.6a4.3 4.3 0 0 0 1-3.1 4.4 4.4 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3 3.6 3.6 0 0 0 2.9-1.4z"/></svg>'],
+    microsoft: ['Microsoft', '<svg viewBox="0 0 24 24"><path fill="#F25022" d="M1 1h10.5v10.5H1z"/><path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z"/><path fill="#00A4EF" d="M1 12.5h10.5V23H1z"/><path fill="#FFB900" d="M12.5 12.5H23V23H12.5z"/></svg>'] };
+  function socialHTML(up) {
+    var L = (CFG.social || []).filter(function (k) { return SOC[k]; }); if (!L.length) return '';
+    loadSDK().catch(function () {});
+    return '<div class="soc">' + L.map(function (k) { return '<button class="soc-b" data-p="' + k + '">' + SOC[k][1] + '<span>Continue with ' + SOC[k][0] + '</span></button>'; }).join('') + '</div>';
+  }
+  var sdk = null;
+  function loadSDK() {
+    if (sdk) return sdk;
+    var add = function (u) { return new Promise(function (ok, no) { var x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); };
+    var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    sdk = add(V + 'firebase-app-compat.js').then(function () { return add(V + 'firebase-auth-compat.js'); }).then(function () {
+      var app0 = firebase.apps.length ? firebase.app() : firebase.initializeApp({ apiKey: KEY, authDomain: CFG.authDomain, projectId: CFG.projectId });
+      var a = app0.auth(); a.setPersistence(firebase.auth.Auth.Persistence.NONE); return a;
+    }).catch(function () { sdk = null; throw new Error('Couldn’t load sign in. Check your connection.'); });
+    return sdk;
+  }
+  function wireSocial() {
+    app.querySelectorAll('.soc-b').forEach(function (b) {
+      b.onclick = function () {
+        var m = $('msg'), k = b.dataset.p; m.textContent = '';
+        if (!window.firebase || !firebase.apps.length) { m.textContent = 'One second, still loading. Tap again.'; loadSDK().catch(function (e) { m.textContent = e.message; }); return; }
+        var a = firebase.app().auth(), pr = k === 'google' ? new firebase.auth.GoogleAuthProvider() : new firebase.auth.OAuthProvider(k + '.com');
+        if (k !== 'google') { pr.addScope('email'); if (k === 'apple') pr.addScope('name'); }
+        if (k === 'google') pr.setCustomParameters({ prompt: 'select_account' });
+        a.signInWithPopup(pr).then(function (r) {
+          var u = r.user; return u.getIdToken().then(function (t) {
+            keep({ idToken: t, refreshToken: u.refreshToken, expiresIn: 3500, localId: u.uid, email: u.email });
+            var nm = u.displayName || '';
+            try { a.signOut(); } catch (e) {}
+            notify(); vLoading();
+            return ensureMember({ name: nm, updates: false }).then(afterSignIn);
+          });
+        }).catch(function (e) {
+          var c = e && e.code || '';
+          if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+          m.textContent = c === 'auth/operation-not-allowed' ? SOC[k][0] + ' sign in isn’t switched on yet.' :
+            c === 'auth/account-exists-with-different-credential' ? 'That email already has an account. Sign in with email instead.' :
+            c === 'auth/popup-blocked' ? 'Your browser blocked the window. Allow pop-ups and try again.' : 'Couldn’t sign in with ' + SOC[k][0] + '. Try again.';
+        });
+      };
+    });
+  }
+  function hoodieHint() {
+    return '<div class="hh"><button class="hh-s" aria-expanded="false" aria-label="Own a THEREIAM hoodie?"><img src="logo2.png" alt=""/><span class="hh-q">Own a THEREIAM hoodie?</span></button>' +
+      '<div class="hh-a" hidden>Scan the tag inside and you’re a member: votes, giveaways and the care package. <a href="page-shop.html">Shop hoodies</a></div></div>';
+  }
+  function wireHint() { var b = app.querySelector('.hh-s'); if (!b) return; b.onclick = function () { var a = app.querySelector('.hh-a'), on = a.hidden; a.hidden = !on; b.setAttribute('aria-expanded', on); b.parentNode.classList.toggle('open', on); }; }
+  function vSent(em, made) {
+    app.innerHTML = '<div class="mn">' + MAIL + '<h1>Check your email</h1><p class="sub">' + esc(em) + '</p>' + (made ? '<p class="fine">Tap the link in that email to finish creating your account.</p>' : '') +
       '<div class="row-actions"><button class="link" id="again">Different email</button></div></div>';
     $('again').onclick = function () { store(PEND, null); vSignIn(); };
   }

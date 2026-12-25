@@ -14,6 +14,9 @@ window.THEREIAM_CONFIG = {
   db:         'https://thereiam-d3127-default-rtdb.firebaseio.com',
   apiKey:     'AIzaSyBzxh0vBovaPRpW7umikJC_-QPot23eEMY',   // Firebase Web API Key (public by design)
   adminEmail: 'martrell@thereiam.info',
+  authDomain: 'thereiam-d3127.firebaseapp.com',
+  projectId:  'thereiam-d3127',
+  social:     ['google'],   // one-tap sign in buttons; add 'apple' and 'microsoft' once they're turned on in Firebase
   cloudinary: { cloud: 'dldobufsx', preset: 'THEREIAM' }   // unsigned upload preset; the site picks the folder per upload
 };
 

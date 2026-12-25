@@ -37,3 +37,13 @@
   addEventListener('storage', function (e) { if (e.key === 'ips_member_auth' || e.key === 'ips_me_mini') paint(); });
   document.addEventListener('ips:member', paint);
 })();
+/* the faint corner smiley steps aside when the footer comes into view */
+(function () {
+  function go() {
+    var w = document.querySelector('.watermark'), f = document.querySelector('.pub-footer');
+    if (!w || !f || !('IntersectionObserver' in window)) return;
+    w.style.transition = (w.style.transition ? w.style.transition + ',' : '') + 'opacity .3s';
+    new IntersectionObserver(function (en) { var on = en[0].isIntersecting; w.style.visibility = on ? 'hidden' : ''; w.style.opacity = on ? '0' : ''; }).observe(f);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
