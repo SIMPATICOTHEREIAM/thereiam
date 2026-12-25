@@ -402,3 +402,10 @@
   .ipc-list, .ipc-list *, .ipc-menu-wrap, .ipc-menu-wrap * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
   .ipc-list textarea, .ipc-list .ipc-edit, .ipc-list .ipc-edit * { -webkit-user-select: text !important; user-select: text !important; }
 }
+/* phone sheet: composer sits higher, nothing in it lights up on tap */
+.ipc-sheet .ipc-panel .ipc-form { padding: 14px 16px calc(30px + env(safe-area-inset-bottom)); }
+.ipc-sheet, .ipc-sheet * { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  .ipc-sheet .ipc-h, .ipc-sheet .ipc-h *, .ipc-sheet .ipc-form, .ipc-sheet .ipc-form *:not(textarea), .ipc-sheet .ipc-grab { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+  .ipc-login:active { background: rgba(26,22,18,.05); }
+}
