@@ -527,7 +527,7 @@
       e.preventDefault(); fn(e.clientX, e.clientY, !!t || e.pointerType === 'touch' || matchMedia('(hover: none)').matches);
     });
     el.addEventListener('touchstart', function (e) {
-      if (e.target.closest('button, a, textarea, .ipc-edit, .ipc-c .ipc-c')) return;
+      if (e.target.closest('textarea, .ipc-edit, .ipc-c .ipc-c')) return;
       var p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(t);
       el.classList.add('ipc-hold');
       t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 480);
@@ -536,6 +536,8 @@
     el.addEventListener('touchmove', function (e) { var p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
     el.addEventListener('touchend', function (e) { stop(); if (el._held && Date.now() - el._held < 700) e.preventDefault(); });
     el.addEventListener('touchcancel', stop);
+    el.addEventListener('selectstart', function (e) { if (!e.target.closest || !e.target.closest('textarea, .ipc-edit')) e.preventDefault(); });
+    el.addEventListener('click', function (e) { if (el._held && Date.now() - el._held < 700) { e.preventDefault(); e.stopPropagation(); } }, true);
   }
   function openMenu(items, x, y, touch, el) {
     var old = document.querySelector('.ipc-menu-wrap'); if (old) old.remove();
