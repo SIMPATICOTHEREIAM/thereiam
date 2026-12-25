@@ -125,6 +125,15 @@ main{min-width:0;padding:30px 40px 80px}
 .orow .cmeta{display:flex;flex-direction:column;gap:3px;min-width:0}.orow .cmeta span{font-size:12.5px;color:var(--mid)}.orow .odet{color:var(--dim)!important}
 .oedit{display:flex;gap:8px;align-items:center}.oedit .inp.sm{height:36px;padding:0 10px;font-size:13px;width:auto}.oedit input.inp.sm{width:150px}
 @media (max-width:700px){.orow{grid-template-columns:1fr}.oedit{flex-wrap:wrap}}
+.compost{padding:0;overflow:hidden;margin-bottom:14px}
+.cp-h{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--rule);background:rgba(0,0,0,.015)}
+.cp-th{width:48px;height:48px;border-radius:8px;background:#e8e4dc center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--dim)}
+.cp-th svg{width:20px;height:20px}
+.cp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cp-t b{font-size:14.5px}.cp-t span{font-size:12.5px;color:var(--mid)}
+.cmrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.cmrow:last-child{border-bottom:0}.cmrow.rp{padding-left:52px}
+.cm-top{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px}.cm-top span{color:var(--dim);font-size:12px}
+.cmrow p{margin:4px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--rule)}
 .crow:last-child{border-bottom:0}
 .cav{width:36px;height:36px;border-radius:50%;background:var(--accent-bg);color:#7d5a12;display:flex;align-items:center;justify-content:center;font-weight:600}
@@ -348,9 +357,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261225h"></script>
+<script src="thereiam-content.js?v=20261225i"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261225h"></script>
+<script src="thereiam-firebase.js?v=20261225i"></script>
 <script>
 (function () {
 'use strict';
@@ -1367,8 +1376,8 @@ document.addEventListener('keydown', function (e) {
 });
 
 /* ── community: members, hoodie codes, votes, giveaways ── */
-var club = {}, hoodies = {}, polls = {}, votes = {}, gws = {}, comments = {}, clubErr = '', codeFilter = 'open';
-var SITE = 'https://inplainsight.us.com';
+var club = {}, hoodies = {}, polls = {}, votes = {}, gws = {}, comments = {}, clubErr = '', codeFilter = 'open', codeType = 'all', makeType = 'essential', comFilter = 'all';
+var SITE_URL = 'https://inplainsight.us.com';
 function pad3(n) { n = String(n || 0); return n.length < 3 ? ('00' + n).slice(-3) : n; }
 function clubList() { return Object.keys(club).map(function (k) { return { id: k, d: club[k] || {} }; }).sort(function (a, b) { return String(b.d.joined || '').localeCompare(String(a.d.joined || '')); }); }
 function hoodieList() { return Object.keys(hoodies).map(function (k) { return { id: k, d: hoodies[k] || {} }; }).sort(function (a, b) { return (b.d.no || 0) - (a.d.no || 0); }); }
@@ -1443,23 +1452,30 @@ async function addOrder() {
 function vCodes() {
   var L = hoodieList(), open = L.filter(function (x) { return !x.d.claimedBy; }), done = L.filter(function (x) { return x.d.claimedBy; });
   var shown = codeFilter === 'open' ? open : codeFilter === 'done' ? done : L;
-  var names = [];
-  ['essentials', 'ones'].forEach(function (s) { if (SECTIONS[s]) items(s).forEach(function (x) { if (x.d.name && names.indexOf(x.d.name) < 0) names.push(x.d.name); }); });
+  var TYPES = [['essential', 'Essentials'], ['one', '1 of 1'], ['creator', 'Creator']];
+  var typeOf = function (d) { return d.type || (/1 of 1|one-of-one/i.test(d.product || '') ? 'one' : /creator/i.test(d.product || '') ? 'creator' : 'essential'); };
+  if (codeType !== 'all') shown = shown.filter(function (x) { return typeOf(x.d) === codeType; });
+  var names = { essential: [], one: [], creator: ['Creator build'] };
+  if (SECTIONS.essentials) items('essentials').forEach(function (x) { if (x.d.name) names.essential.push(x.d.name); });
+  if (SECTIONS.ones) items('ones').forEach(function (x) { if (x.d.name) names.one.push(x.d.name + (x.d.sold ? ' (sold)' : '')); });
   var h = head('Hoodie codes', L.length + ' made · ' + done.length + ' registered');
   h += lockNote();
   h += '<div class="card set"><h3>Make codes</h3><p>Next: <b>No. ' + pad3(nextNo()) + '</b></p>' +
-    '<div class="two"><label class="fld"><span>Hoodie</span><input class="inp" id="g_prod" list="g_names" placeholder="Essential · Black"/><datalist id="g_names">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
+    '<div class="seg" style="margin-bottom:14px" id="g_type">' + TYPES.map(function (t) { return '<button data-gt="' + t[0] + '" class="' + (makeType === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="two"><label class="fld"><span>' + (makeType === 'one' ? 'Which 1 of 1' : makeType === 'creator' ? 'Build (colors)' : 'Hoodie') + '</span><input class="inp" id="g_prod" list="g_names" placeholder="' + (makeType === 'one' ? 'Pick the piece' : makeType === 'creator' ? 'Creator · Black, gold logo' : 'Essential · Black') + '"/><datalist id="g_names">' + names[makeType].map(function (n) { return '<option value="' + esc(n.replace(/ \(sold\)$/, '')) + '">' + esc(n) + '</option>'; }).join('') + '</datalist></label>' +
     '<div class="two"><label class="fld"><span>Size</span><select class="inp" id="g_size"><option value="">Any</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option></select></label>' +
     '<label class="fld"><span>How many</span><input class="inp" id="g_n" type="number" min="1" max="50" value="1"/></label></div></div>' +
     '<button class="btn primary" id="g_go">' + ic('plus') + 'Make codes</button></div>';
   h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div class="seg">' +
     [['open', 'Not registered', open.length], ['done', 'Registered', done.length], ['all', 'All', L.length]].map(function (f) { return '<button data-cf="' + f[0] + '" class="' + (codeFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>' +
+    '<div class="seg">' + [['all', 'All types']].concat(TYPES).map(function (t) { var c = t[0] === 'all' ? L.length : L.filter(function (x) { return typeOf(x.d) === t[0]; }).length; return '<button data-ct="' + t[0] + '" class="' + (codeType === t[0] ? 'on' : '') + '">' + t[1] + '<span class="n">' + c + '</span></button>'; }).join('') + '</div>' +
     (shown.length ? '<button class="btn sm primary" id="g_print">' + ic('download') + 'Print QR cards (' + shown.length + ')</button>' : '') + '</div>';
   h += '<div class="card">' + (shown.length ? shown.map(function (x) {
     var who = x.d.claimedBy;
-    return '<div class="crow"><div class="cno">No. ' + pad3(x.d.no) + '</div><div class="cmeta"><b>' + esc([x.d.product, x.d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</b><span class="mono" style="letter-spacing:.1em">' + esc(x.id) + '</span></div>' +
+    var ty = typeOf(x.d);
+    return '<div class="crow"><div class="cno">No. ' + pad3(x.d.no) + '</div><div class="cmeta"><b>' + esc([x.d.product, x.d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + (ty !== 'essential' ? ' <span class="pill cat" style="vertical-align:2px">' + (ty === 'one' ? '1 of 1' : 'Creator') + '</span>' : '') + '</b><span class="mono" style="letter-spacing:.1em">' + esc(x.id) + '</span></div>' +
       '<div class="cnos">' + (who ? '<span class="pill pub">' + esc(nameOf(who)) + '</span>' : '<span class="pill hid">Not registered</span>') + '</div>' +
-      '<div class="cside"><button class="icon-btn" title="Copy registration link" data-copy="' + esc(SITE + '/members.html?c=' + x.id) + '">' + ic('link') + '</button>' +
+      '<div class="cside"><button class="icon-btn" title="Copy registration link" data-copy="' + esc(SITE_URL + '/members.html?c=' + x.id) + '">' + ic('link') + '</button>' +
       (who ? '<button class="icon-btn bad" title="Release this hoodie (unregister it)" data-release="' + esc(x.id) + '">' + ic('x') + '</button>' : '<button class="icon-btn bad" title="Delete this code" data-delcode="' + esc(x.id) + '">' + ic('trash') + '</button>') + '</div></div>';
   }).join('') : '<div class="empty"><b>' + (codeFilter === 'open' ? 'Nothing waiting to be registered' : 'Nothing here yet') + '</b>' + (L.length ? '' : 'Make codes above before you pack orders.') + '</div>') + '</div>';
   return h;
@@ -1473,7 +1489,7 @@ function newCode() {
 async function makeCodes() {
   var n = Math.max(1, Math.min(50, Math.round(+$('g_n').value) || 1)), prod = $('g_prod').value.trim(), size = $('g_size').value;
   var no = nextNo(), batch = {}, made = [];
-  for (var i = 0; i < n; i++) { var c; do { c = newCode(); } while (hoodies[c] || batch[c]); batch[c] = { no: no + i, product: prod, size: size, createdAt: now() }; made.push(c); }
+  for (var i = 0; i < n; i++) { var c; do { c = newCode(); } while (hoodies[c] || batch[c]); batch[c] = { no: no + i, product: prod || (makeType === 'one' ? '1 of 1' : makeType === 'creator' ? 'Creator build' : ''), size: size, type: makeType, createdAt: now() }; made.push(c); }
   try {
     $('g_go').disabled = true;
     await api('PATCH', '/hoodies', batch);
@@ -1494,7 +1510,7 @@ async function printCards(codes) {
   var base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
   var cards = codes.map(function (c) {
     var d = hoodies[c] || {};
-    return '<div class="card"><div class="qr">' + qrSVG(SITE + '/members.html?c=' + c) + '</div><div class="txt"><img src="' + base + 'logo2.png" alt=""/><div class="no">No. ' + pad3(d.no) + '</div><div class="t">Register your hoodie</div><div class="s">Scan to join the THEREIAM archive: votes, giveaways, first look at drops.</div><div class="c">' + esc(c) + '</div></div></div>';
+    return '<div class="card"><div class="qr">' + qrSVG(SITE_URL + '/members.html?c=' + c) + '</div><div class="txt"><img src="' + base + 'logo2.png" alt=""/><div class="no">No. ' + pad3(d.no) + '</div><div class="t">Register your hoodie</div><div class="s">Scan to join the THEREIAM archive: votes, giveaways, first look at drops.</div><div class="c">' + esc(c) + '</div></div></div>';
   }).join('');
   w.document.open();
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>THEREIAM QR cards</title>' +
@@ -1534,13 +1550,37 @@ function commentList() {
   Object.keys(comments).forEach(function (pid) { var c = comments[pid] || {}; Object.keys(c).forEach(function (k) { if (c[k]) out.push({ pid: pid, id: k, d: c[k] }); }); });
   return out.sort(function (a, b) { return String(b.d.at).localeCompare(String(a.d.at)); });
 }
+function postInfo(pid) {
+  var m = /^([sp])_(.+)$/.exec(pid); if (!m) return { title: pid, link: SITE_URL + '/' };
+  var isP = m[1] === 's', d = (isP ? (cloud.sightings || {}) : (cloud.archive || {}))[m[2]];
+  return { title: postTitle(pid), gone: !d, kind: isP ? 'Photo' : (d && d.type) || 'Piece',
+           thumb: isP && d && d.url && !/logo/.test(d.url) ? IMG(d.url, 160) : '',
+           link: SITE_URL + '/' + (isP ? '#photo/' : '#words/') + pid };
+}
 function vComments() {
-  var L = commentList();
-  var h = head('Comments', '');
-  h += '<div class="card">' + (L.length ? L.map(function (x) {
-    return '<div class="crow"><div class="cav">' + esc((x.d.name || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'Member') + ' <span class="dim" style="font-weight:400">on ' + esc(postTitle(x.pid)) + '</span></b><span style="white-space:normal;color:var(--ink);font-size:13.5px">' + esc(x.d.text) + '</span></div>' +
-      '<div class="cside"><span class="dim">' + esc(dshort(x.d.at)) + '</span></div><div class="cside"><button class="icon-btn bad" title="Delete comment" data-delcom="' + esc(x.pid) + '|' + esc(x.id) + '">' + ic('trash') + '</button></div></div>';
-  }).join('') : '<div class="empty"><b>No comments yet</b>Members can comment when they open a photo or a piece.</div>') + '</div>';
+  var L = commentList(), wk = Date.now() - 7 * 864e5;
+  var recent = L.filter(function (x) { return Date.parse(x.d.at) > wk; });
+  var shown = comFilter === 'week' ? recent : L;
+  var byPost = {}; shown.forEach(function (x) { (byPost[x.pid] = byPost[x.pid] || []).push(x); });
+  var posts = Object.keys(byPost).sort(function (a, b) { return String(byPost[b][0].d.at).localeCompare(String(byPost[a][0].d.at)); });
+  var h = head('Comments', L.length + ' total · ' + recent.length + ' this week');
+  h += '<div class="seg" style="margin-bottom:14px">' + [['all', 'All', L.length], ['week', 'This week', recent.length]].map(function (f) { return '<button data-comf="' + f[0] + '" class="' + (comFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
+  if (!posts.length) return h + '<div class="card"><div class="empty"><b>No comments yet</b>Members can comment when they open a photo or a piece.</div></div>';
+  posts.forEach(function (pid) {
+    var I = postInfo(pid), cs = byPost[pid].slice().sort(function (a, b) { return String(a.d.at).localeCompare(String(b.d.at)); });
+    var all = comments[pid] || {};
+    h += '<div class="card compost"><div class="cp-h">' + (I.thumb ? '<span class="cp-th" style="background-image:url(\'' + esc(I.thumb).replace(/'/g, '%27') + '\')"></span>' : '<span class="cp-th fb">' + ic(/Photo/.test(I.kind) ? 'photo' : 'words') + '</span>') +
+      '<div class="cp-t"><b>' + esc(I.title) + '</b><span>' + cs.length + (cs.length === 1 ? ' comment' : ' comments') + '</span></div>' +
+      (I.gone ? '<span class="pill hid">Post removed</span>' : '<a class="btn sm ghost" href="' + esc(I.link) + '" target="_blank" rel="noopener">' + ic('link') + 'View post</a>') + '</div>';
+    cs.forEach(function (x) {
+      var c = x.d, mem = club[c.uid] || {}, un = mem.username, par = c.parent && all[c.parent];
+      h += '<div class="cmrow' + (par ? ' rp' : '') + '"><div class="cav">' + esc(((un || c.name || '?') + '').charAt(0).toUpperCase()) + '</div>' +
+        '<div class="cm-b"><div class="cm-top"><b>' + (un ? '@' + esc(un) : esc(c.name || 'Member')) + '</b>' + (mem.name ? '<span>' + esc(mem.name) + '</span>' : '') + '<span>· ' + esc(dshort(c.at)) + '</span>' + (par ? '<span>· reply to @' + esc((club[par.uid] || {}).username || par.name || 'member') + '</span>' : '') + '</div>' +
+        '<p>' + esc(c.text) + '</p></div>' +
+        '<button class="icon-btn bad" title="Delete comment" data-delcom="' + esc(pid) + '|' + esc(x.id) + '">' + ic('trash') + '</button></div>';
+    });
+    h += '</div>';
+  });
   return h;
 }
 function pollList() { return Object.keys(polls).map(function (k) { return { id: k, d: polls[k] || {} }; }).sort(function (a, b) { return String(b.d.createdAt).localeCompare(String(a.d.createdAt)); }); }
@@ -1638,6 +1678,9 @@ function wireCommunity(m) {
   }; });
   if ((c = $('g_print'))) c.onclick = function () { var L = hoodieList().filter(function (x) { return codeFilter === 'open' ? !x.d.claimedBy : codeFilter === 'done' ? x.d.claimedBy : true; }).sort(function (a, b) { return a.d.no - b.d.no; }); printCards(L.map(function (x) { return x.id; })); };
   m.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { codeFilter = b.dataset.cf; render(); }; });
+  m.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { codeType = b.dataset.ct; render(); }; });
+  m.querySelectorAll('[data-gt]').forEach(function (b) { b.onclick = function () { makeType = b.dataset.gt; render(); }; });
+  m.querySelectorAll('[data-comf]').forEach(function (b) { b.onclick = function () { comFilter = b.dataset.comf; render(); }; });
   m.querySelectorAll('[data-monthly]').forEach(function (b) { b.onclick = async function () {
     var id = b.dataset.monthly, on = !(club[id] && club[id].monthly);
     try { await api('PUT', '/members/' + id + '/monthly', on); club[id].monthly = on; render(); toast(on ? 'Rewards on' : 'Rewards off'); } catch (e) { toast('Couldn’t save: ' + e.message); }

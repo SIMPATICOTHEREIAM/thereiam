@@ -78,6 +78,7 @@
   /* photography tab: one look at a time, lookbook style */
   var TALK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
   function renderLook(g, list) {
+    if (state.photoPending) { var pi = list.map(function (p) { return String(p.id); }).indexOf(state.photoPending); if (pi > -1) { state.lookI = pi; state.photoPending = ''; } }
     var wide = matchMedia('(min-width: 900px)').matches;
     IPSLook.mount(g, list.map(function (p, i) {
       var real = !isLogo(p.url);
@@ -206,6 +207,7 @@
     if (/^music\//.test(tab || '')) { sub = tab.slice(6); tab = 'music'; }
     if (/^words\//.test(tab || '')) { readId = tab.slice(6); tab = 'words'; }
     if (readId) state.readPending = readId;
+    if (/^photo\//.test(tab || '')) { state.photoPending = tab.slice(6); tab = 'photography'; }
     tab = ALIAS[tab] || tab;
     state.sub = tab === 'music' ? sub : '';
     if (window.IPSMusic) IPSMusic.setRoute(state.sub);
@@ -310,6 +312,7 @@
     var h0 = location.hash.slice(1);
     if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
     if (/^words\//.test(h0)) { state.readPending = h0.slice(6); h0 = 'words'; }
+    if (/^photo\//.test(h0)) { state.photoPending = h0.slice(6); h0 = 'photography'; }
     if (/[?&](c|oobCode)=/.test(location.search)) h0 = 'member';   // a QR scan or a sign-in link
     state.tab = ALIAS[h0] || h0 || 'all';
     render();
