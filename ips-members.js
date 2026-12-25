@@ -469,6 +469,13 @@
     }
     function paint() {
       var all = Object.keys(data || {}).map(function (k) { var c = data[k]; if (c) c._k = k; return c; }).filter(function (c) { return c && c.text; });
+      // older replies were saved before threads existed: tuck "@name ..." under that person's latest earlier comment
+      all.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).forEach(function (c) {
+        if (c.parent) return; var m = /^@([a-z0-9_.]{2,20})\b/i.exec(c.text || ''); if (!m) return; var w = m[1].toLowerCase(), hit = null;
+        all.forEach(function (x) { if (x !== c && !x.parent && !x._vp && String(x.at) < String(c.at) && (handle(x) === w || String(x.name || '').split(' ')[0].toLowerCase() === w)) hit = x; });
+        if (hit) c._vp = hit._k;
+      });
+      all.forEach(function (c) { if (!c.parent && c._vp) c.parent = c._vp; });
       var top = all.filter(function (c) { return !c.parent || !data[c.parent]; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
       var kids = {}; all.forEach(function (c) { if (c.parent && data[c.parent]) (kids[c.parent] = kids[c.parent] || []).push(c); });
       box.querySelector('.ipc-n').textContent = all.length || ''; if (opts.onCount) opts.onCount(all.length);
@@ -513,7 +520,7 @@
           if (replyTo) c.parent = replyTo.top;
           api('POST', '/comments/' + key, c)
             .then(function () { ta.value = ''; ta.oninput(); var was = replyTo; replyTo = null; chip.hidden = true; return refresh().then(function () { if (!was) list.scrollTop = list.scrollHeight; }); })
-            .catch(function () { go.disabled = false; });
+            .catch(function () { go.disabled = false; ta.placeholder = 'Couldn’t post. Try again.'; });
         };
       });
     }
