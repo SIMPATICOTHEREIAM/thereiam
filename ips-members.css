@@ -97,7 +97,10 @@
 .ipc-m button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; font: 600 12.5px Inter, -apple-system, sans-serif; color: #9a9288; cursor: pointer; transition: color .15s; }
 .ipc-m button svg { width: 15px; height: 15px; }
 .ipc-m button:hover { color: var(--ipc-ember); }
-.ipc-kids { margin: 12px 0 0 15px; padding-left: 24px; border-left: 2px solid rgba(184,132,31,.28); display: grid; gap: 14px; }
+.ipc-kids { margin: 14px 0 0; padding-left: 42px; display: grid; gap: 16px; }
+.ipc-th.kids > .ipc-c::after { content: ''; position: absolute; left: 15px; top: 40px; bottom: -14px; width: 2px; border-radius: 1px; background: #e3ded5; }
+.ipc-c.rp::before { content: ''; position: absolute; left: -27px; top: -16px; width: 20px; height: 29px; border-left: 2px solid #e3ded5; border-bottom: 2px solid #e3ded5; border-bottom-left-radius: 12px; }
+.ipc-c.rp:not(:last-child)::after { content: ''; position: absolute; left: -27px; top: 0; bottom: -16px; width: 2px; background: #e3ded5; }
 .ipc-c.rp .ipc-av { width: 26px; height: 26px; font-size: 11px; }
 .ipc-c.rp p, .ipc-c.rp .ipc-m { margin-left: 35px; }
 .ipc-empty { text-align: center; padding: 34px 0 26px; color: #9a9288; display: flex; flex-direction: column; align-items: center; gap: 4px; }

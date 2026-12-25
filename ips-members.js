@@ -481,7 +481,7 @@
       box.querySelector('.ipc-n').textContent = all.length || ''; if (opts.onCount) opts.onCount(all.length);
       list.innerHTML = top.length ? top.map(function (c) {
         var k = (kids[c._k] || []).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-        return '<div class="ipc-th">' + one(c) + (k.length ? '<div class="ipc-kids">' + k.map(function (r) { return one(r, true); }).join('') + '</div>' : '') + '</div>';
+        return '<div class="ipc-th' + (k.length ? ' kids' : '') + '">' + one(c) + (k.length ? '<div class="ipc-kids">' + k.map(function (r) { return one(r, true); }).join('') + '</div>' : '') + '</div>';
       }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
       list.querySelectorAll('[data-del]').forEach(function (b) {
         b.onclick = function () { b.disabled = true; api('DELETE', '/comments/' + key + '/' + b.dataset.del).then(refresh).catch(function () { b.disabled = false; }); };
