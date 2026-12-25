@@ -171,7 +171,7 @@
     } finally { btn.disabled = false; btn.textContent = 'Send my free pack'; }
   }
   function done(msg) {
-    setTimeout(function () { var f = document.getElementById('il-fab'); if (f) f.remove(); }, 400);
+    setTimeout(function () { var w = document.querySelector('.watermark.il-w'); if (w) { w.classList.remove('il-w', 'awake'); var l = w.querySelector('.w-l'); if (l) l.remove(); } }, 400);
     document.getElementById('il-f').hidden = true;
     document.getElementById('il-done').hidden = false;
     document.getElementById('il-done-p').textContent = msg;
@@ -180,29 +180,36 @@
 
   /* phones: no popup on arrival. a little smiley waits in the corner instead */
   var PHONE = function () { return window.matchMedia('(max-width: 760px)').matches; };
+  /* phones: no popup on arrival. the faint corner smiley wakes up a few times instead */
   function fab() {
-    if (document.getElementById('il-fab') || (load() || {}).state === 'joined') return;
+    var w = document.querySelector('.watermark');
+    if (!w || w._fab || (load() || {}).state === 'joined') return;
+    w._fab = 1;
     var st = document.createElement('style');
-    st.textContent = '#il-fab{position:fixed;right:14px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:0;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s,transform .3s}' +
-      '#il-fab .f-l{order:0;font:700 9px/1 "Space Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:#1a1612;background:#f7f4ec;border:1px solid rgba(26,22,18,.12);border-right:0;border-radius:999px 0 0 999px;padding:11px 8px 11px 14px;margin-right:-6px;box-shadow:0 8px 22px rgba(26,22,18,.16);max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .45s cubic-bezier(.32,.72,0,1),opacity .3s,padding .45s}' +
-      '#il-fab.talk .f-l{max-width:140px;opacity:1}#il-fab:not(.talk) .f-l{padding-left:0;padding-right:0;border:0}' +
-      '#il-fab .f-s{order:1;width:54px;height:54px;border-radius:50%;background:#1a1612;border:1px solid rgba(26,22,18,.2);box-shadow:0 10px 26px rgba(26,22,18,.22);display:flex;align-items:center;justify-content:center;position:relative}' +
-      '#il-fab .f-s img{width:32px;height:32px;filter:invert(1) sepia(1) saturate(4) hue-rotate(-16deg) brightness(.82);animation:ilWig 7s ease-in-out infinite}' +
-      '#il-fab .f-s::after{content:"";position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:#b8841f;box-shadow:0 0 0 2px #f7f4ec}' +
-      '#il-fab.bump .f-s{animation:ilBump .6s cubic-bezier(.2,.9,.3,1.4)}' +
-      '@keyframes ilWig{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-16deg) scale(1.08)}92%{transform:rotate(12deg) scale(1.08)}95%{transform:rotate(-6deg)}}' +
-      '@keyframes ilBump{40%{transform:scale(1.22) rotate(-10deg)}}' +
-      'html.ips-nosel #il-fab,body:has(.fd.on) #il-fab,body:has(.ips-overlay.open) #il-fab,body:has(#ips-list.open) #il-fab,body:has(.ipc-sheet.on) #il-fab{opacity:0;pointer-events:none;transform:scale(.8)}' +
-      '@media (min-width:761px){#il-fab{display:none}}';
+    st.textContent = '@media (max-width:760px){' +
+      '.watermark.il-w{bottom:calc(100px + env(safe-area-inset-bottom));right:18px;z-index:900;cursor:pointer;display:flex;align-items:center;gap:10px;flex-direction:row-reverse;-webkit-tap-highlight-color:transparent;transition:opacity .6s ease}' +
+      '.watermark.il-w img{width:38px;transition:transform .6s cubic-bezier(.2,.9,.3,1.4),filter .6s}' +
+      '.watermark.il-w .w-l{font:700 9px/1 "Space Mono",monospace;letter-spacing:.24em;text-transform:uppercase;color:#1a1612;white-space:nowrap;max-width:0;overflow:hidden;opacity:0;transition:max-width .6s cubic-bezier(.32,.72,0,1),opacity .4s}' +
+      '.watermark.il-w{padding:6px;border-radius:999px;background:transparent;transition:opacity .6s ease,background .6s,box-shadow .6s,padding .6s}' +
+      '.watermark.il-w.awake{opacity:.92;background:rgba(245,242,235,.94);box-shadow:0 6px 20px rgba(26,22,18,.1);padding:6px 6px 6px 16px}' +
+      '.watermark.il-w.awake img{transform:rotate(-10deg) scale(1.12);filter:sepia(.7) saturate(2) hue-rotate(-12deg)}' +
+      '.watermark.il-w.awake .w-l{max-width:140px;opacity:1}' +
+      'html.ips-nosel .watermark.il-w,body:has(.ips-overlay.open) .watermark.il-w,body:has(#ips-list.open) .watermark.il-w{opacity:0!important;pointer-events:none}}';
     document.head.appendChild(st);
-    var b = document.createElement('button'); b.id = 'il-fab'; b.setAttribute('aria-label', 'Free THEREIAM stickers');
-    b.innerHTML = '<span class="f-l">Free stickers</span><span class="f-s"><img src="logo2.png" alt=""/></span>';
-    b.onclick = function () { open(); };
-    document.body.appendChild(b);
-    var talk = function () { b.classList.add('talk'); setTimeout(function () { b.classList.remove('talk'); }, 4200); };
-    setTimeout(talk, 1800); setInterval(function () { if (!document.hidden) talk(); }, 45000);
+    w.classList.add('il-w'); w.setAttribute('role', 'button'); w.setAttribute('aria-label', 'Free THEREIAM stickers');
+    var l = document.createElement('span'); l.className = 'w-l'; l.textContent = 'Free stickers'; w.appendChild(l);
+    w.addEventListener('click', function () { if (PHONE()) open(); });
+    var n = 0, wake = function () {
+      if (n >= 3 || (load() || {}).state === 'joined') return; n++;
+      w.classList.add('awake'); setTimeout(function () { w.classList.remove('awake'); }, 3000);
+      if (n < 3) setTimeout(wake, 60000);
+    };
+    setTimeout(wake, 8000);
   }
-  function bump() { var b = document.getElementById('il-fab'); if (!b) return; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump', 'talk'); setTimeout(function () { b.classList.remove('talk'); }, 3000); }
+  function bump() {
+    var w = document.querySelector('.watermark.il-w'); if (!w) return;
+    w.classList.add('awake'); clearTimeout(w._bt); w._bt = setTimeout(function () { w.classList.remove('awake'); }, 3000);
+  }
 
   function maybeShow() {
     if (PHONE()) { fab(); return; }
