@@ -27,11 +27,11 @@
   <meta name="twitter:description" content="A community creative archive from THEREIAM in Baltimore: photography, words, music and podcast." />
   <meta name="twitter:image" content="https://inplainsight.us.com/og-image.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="thereiam-player.css?v=20261225o" />
-  <link rel="stylesheet" href="thereiam-ui.css?v=20261225o" />
-  <link rel="stylesheet" href="ips-music.css?v=20261225o" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20261225o" />
-  <link rel="stylesheet" href="ips-members.css?v=20261225o" />
+  <link rel="stylesheet" href="thereiam-player.css?v=20261225p" />
+  <link rel="stylesheet" href="thereiam-ui.css?v=20261225p" />
+  <link rel="stylesheet" href="ips-music.css?v=20261225p" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20261225p" />
+  <link rel="stylesheet" href="ips-members.css?v=20261225p" />
   <style>
     @font-face {
       font-family: 'Northpoint';
@@ -394,6 +394,9 @@
     .smile-btn.lit img {
       filter: opacity(0.75) sepia(1) saturate(3) hue-rotate(-15deg);
     }
+    .fd .lk-extra .smile-btn img { filter: invert(1) opacity(.95); }
+    .fd .lk-extra .smile-btn.lit img, .fd .lk-extra .smile-btn.glow img { filter: invert(1) sepia(1) saturate(5) hue-rotate(-10deg) brightness(.95); }
+    .fd .lk-extra .smile-btn.lit { background: rgba(184,132,31,.28); }
 
     .smile-btn.glow img {
       filter: opacity(1) sepia(1) saturate(4) hue-rotate(-12deg)
@@ -1021,7 +1024,7 @@
     .lb { background: rgba(10,8,6,.92); }
     .lb .ov-close { color: rgba(245,242,235,.7); }
     .lb-fig { margin: 0; max-width: min(1100px, 100%); width: 100%; display: flex; flex-direction: column; align-items: center; }
-    .lb-img { width: 100%; height: min(78vh, 900px); display: flex; align-items: center; justify-content: center; transition: height .3s ease; }
+    .lb-img { position: relative; width: 100%; height: min(78vh, 900px); display: flex; align-items: center; justify-content: center; transition: height .3s ease; }
     .lb-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
     .lb-img .lb-wall { width: min(100%, 900px); aspect-ratio: 4/3; position: relative; }
     .lb figcaption { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(245,242,235,.75); margin-top: 16px; text-align: center; line-height: 1.8; }
@@ -1136,17 +1139,6 @@
     <button class="see-all" data-go="photography" hidden>See all photos &#8594;&#xFE0E;</button>
   </section>
 
-  <div class="submit-callout" data-sec="photography-cta">
-    <div class="submit-inner">
-      <div class="submit-text">
-        <strong>Seen it somewhere?</strong> Put it up. Snap it. Send it in.
-        Every sighting gets a permanent place in the archive.
-      </div>
-      <button class="submit-cta" onclick="trOpenSubmit()">
-        Submit Yours &#8594;&#xFE0E;
-      </button>
-    </div>
-  </div>
 
   <!-- WORDS + SIDEBAR -->
   <div class="archive-section" data-sec="words">
@@ -1285,17 +1277,17 @@
   <!-- PLAYER -->
   <div id="tr-player"></div>
   
-  <script src="thereiam-content.js?v=20261225o"></script>
-  <script src="thereiam-firebase.js?v=20261225o"></script>
-  <script src="thereiam-media-db.js?v=20261225o"></script>
-  <script src="thereiam-player.js?v=20261225o"></script>
-  <script src="thereiam-submit.js?v=20261225o"></script>
-  <script src="ips-lookbook.js?v=20261225o"></script>
-  <script src="ips-share.js?v=20261225o"></script>
-  <script src="ips-members.js?v=20261225o"></script>
-  <script src="ips-music.js?v=20261225o"></script>
-  <script src="ips-archive.js?v=20261225o"></script>
-  <script src="ips-join.js?v=20261225o"></script>
+  <script src="thereiam-content.js?v=20261225p"></script>
+  <script src="thereiam-firebase.js?v=20261225p"></script>
+  <script src="thereiam-media-db.js?v=20261225p"></script>
+  <script src="thereiam-player.js?v=20261225p"></script>
+  <script src="thereiam-submit.js?v=20261225p"></script>
+  <script src="ips-lookbook.js?v=20261225p"></script>
+  <script src="ips-share.js?v=20261225p"></script>
+  <script src="ips-members.js?v=20261225p"></script>
+  <script src="ips-music.js?v=20261225p"></script>
+  <script src="ips-archive.js?v=20261225p"></script>
+  <script src="ips-join.js?v=20261225p"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
     document.addEventListener('thereiam:cloud-ready', function () {
@@ -1353,8 +1345,7 @@
     function fmtCount(piece, n) { return piece.startsWith('p') ? n + (n === 1 ? ' smile' : ' smiles') : String(n); }
     function paintSmile(btn) {
       const piece = btn.dataset.piece, n = (counts[piece] || 0) + (pending[piece] || 0);
-      const el = document.getElementById('count-' + piece);
-      if (el) { el.textContent = fmtCount(piece, n); el.classList.toggle('active', n > 0); }
+      document.querySelectorAll('[data-count="' + piece + '"]').forEach(el => { el.textContent = fmtCount(piece, n); el.classList.toggle('active', n > 0); });
       const mine = !!liked[piece];
       btn.classList.toggle('lit', mine);
       btn.classList.toggle('used', mine);
@@ -1402,6 +1393,7 @@
       if (Object.keys(liked).length >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));
 
       // Corner popup on each new smile
+      if (document.querySelector('.fd.on, .ips-overlay.open')) return;   // no popup over the full-screen viewer
       clearTimeout(window._toastTimer);
       openToast();
       window._toastTimer = setTimeout(closeToast, 10000);

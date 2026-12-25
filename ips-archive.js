@@ -88,7 +88,10 @@
       start: Math.min(state.lookI || 0, list.length - 1),
       keys: function () { return !document.querySelector('.ov.open') && !document.querySelector('.ipc-sheet.on'); },
       onChange: function (i) { state.lookI = i; },
-      onTap: wide ? function (i) { openLightbox(i); } : null,
+      onTap: function (i) { openLightbox(i); },
+      burst: SMILEY,
+      onDouble: function (i) { smileId(list[i].id); },
+      onHold: function (i) { var b = g.querySelector('.lk-extra .lk-talk'); if (b) b.click(); },
       extra: function (i, el) {
         var p = list[i];
         el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
@@ -165,7 +168,7 @@
 
   function smile(id, words) {
     return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="' + SMILEY + '" alt=""/></button>' +
-      '<span class="smile-count" id="count-' + esc(id) + '">' + (words ? '0 smiles' : '0') + '</span></div>';
+      '<span class="smile-count" id="count-' + esc(id) + '" data-count="' + esc(id) + '">' + (words ? '0 smiles' : '0') + '</span></div>';
   }
   function restore() { if (typeof window.restoreSmiles === 'function') window.restoreSmiles(); }
 
@@ -268,7 +271,77 @@
     openOv($('reader'));
   }
   var lbI = 0, lbList = [];
-  function openLightbox(i) { lbList = state.tab === 'all' ? data.photos.slice(0, LIMIT.photography) : data.photos; lbI = i; paintLb(); openOv($('lightbox')); }
+  function openLightbox(i) {
+    lbList = state.tab === 'all' ? data.photos.slice(0, LIMIT.photography) : data.photos; lbI = i;
+    if (!matchMedia('(min-width: 900px)').matches && window.IPSLook) { openFeed(lbList, i); return; }
+    paintLb(); openOv($('lightbox'));
+  }
+  function smileId(id) {
+    if (typeof window.smileIt !== 'function') return;
+    var b = document.querySelector('.smile-btn[data-piece="' + String(id).replace(/"/g, '') + '"]');
+    if (!b) { b = document.createElement('button'); b.dataset.piece = id; }
+    window.smileIt(b);
+  }
+  function postCtx(p) { return { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }; }
+
+  /* phones: the photo takes the whole screen. swipe across, double tap to smile,
+     hold for comments, tap to hide everything, pull down to leave */
+  var feed = null;
+  function openFeed(list, start) {
+    if (!feed) {
+      feed = document.createElement('div'); feed.className = 'fd'; feed.setAttribute('role', 'dialog'); feed.setAttribute('aria-label', 'Photos');
+      feed.innerHTML = '<div class="fd-body"></div><button class="fd-x" aria-label="Close">&#10005;&#xFE0E;</button>';
+      document.body.appendChild(feed);
+      feed.querySelector('.fd-x').onclick = closeFeed;
+      var body = feed.querySelector('.fd-body'), y0 = null, x0 = 0, dy = 0, vert = null;
+      feed.addEventListener('touchstart', function (e) { if (e.target.closest('.lk-extra, .fd-x')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; vert = null; }, { passive: true });
+      feed.addEventListener('touchmove', function (e) {
+        if (y0 == null) return; var ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
+        if (vert == null && (Math.abs(ddy) > 8 || Math.abs(ddx) > 8)) vert = ddy > 0 && Math.abs(ddy) > Math.abs(ddx) * 1.3;
+        if (!vert) return; dy = Math.max(0, ddy); body.style.transition = 'none';
+        body.style.transform = 'translateY(' + dy + 'px) scale(' + (1 - Math.min(dy, 400) / 2400) + ')'; feed.style.background = 'rgba(11,9,7,' + (1 - Math.min(dy, 400) / 600) + ')';
+      }, { passive: true });
+      feed.addEventListener('touchend', function () {
+        if (y0 == null) return; y0 = null; body.style.transition = ''; feed.style.background = '';
+        if (vert && dy > 110) closeFeed(); else body.style.transform = '';
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on')) closeFeed(); });
+    }
+    var host = feed.querySelector('.fd-body');
+    host.style.transform = ''; feed.classList.remove('bare');
+    IPSLook.mount(host, list.map(function (p, i) {
+      var real = !isLogo(p.url);
+      return { src: real ? img(p.url, 1600) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city, head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
+    }), {
+      ratio: '9/16', start: start, burst: SMILEY,
+      keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
+      onTap: function () { feed.classList.toggle('bare'); },
+      onDouble: function (i) { smileId(list[i].id); },
+      onHold: function () { var b = host.querySelector('.lk-talk'); if (b) b.click(); },
+      onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
+      extra: function (i, el) {
+        var p = list[i];
+        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>0</span></button>' : '');
+        restore();
+        var b = el.querySelector('.lk-talk'); if (!b) return;
+        IPSMembers.opener(b, p.id, postCtx(p));
+        var lab = b.querySelector('span'), fix = function () { var v = (lab.textContent.match(/\d+/) || ['0'])[0]; if (lab.textContent !== v) lab.textContent = v; };
+        new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true }); fix();
+      }
+    });
+    document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(function () { feed.classList.add('on'); });
+    var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
+    if (seen < 2) {
+      try { localStorage.setItem('ips_feed_hint', seen + 1); } catch (e) {}
+      var h = document.createElement('div'); h.className = 'fd-hint'; h.innerHTML = '<b>Double tap</b> to smile<br><b>Hold</b> for comments';
+      feed.appendChild(h); setTimeout(function () { h.remove(); }, 3300);
+    }
+  }
+  function closeFeed() {
+    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = '';
+    var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on') && host._lk) { host._lk.destroy(); host.innerHTML = ''; } }, 300);
+  }
   function paintLb() {
     var p = lbList[lbI]; if (!p) return;
     $('lb-img').innerHTML = isLogo(p.url) ? wall(p, lbI, true) : '<img src="' + esc(img(p.url, 2000)) + '" alt="' + esc(p.caption) + '"/>';
@@ -288,6 +361,7 @@
       var el = $(id);
       el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-close]')) closeOv(el); });
     });
+    $('lb-img').addEventListener('dblclick', function (e) { var p = lbList[lbI]; if (!p) return; e.preventDefault(); if (window.getSelection) getSelection().removeAllRanges(); IPSLook && IPSLook.burst($('lb-img'), e.clientX, e.clientY, SMILEY); smileId(p.id); });
     $('lb-prev').onclick = function (e) { e.stopPropagation(); lbStep(-1); };
     $('lb-next').onclick = function (e) { e.stopPropagation(); lbStep(1); };
     var x0 = null;

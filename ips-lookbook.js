@@ -36,7 +36,12 @@
     track.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { at(Math.round(track.scrollLeft / Math.max(1, track.clientWidth))); }); }, { passive: true });
     p.onclick = function () { go(cur - 1); }; x.onclick = function () { go(cur + 1); };
     thumbs.forEach(function (b) { b.onclick = function () { go(+b.dataset.i); }; });
-    if (o.onTap) track.addEventListener('click', function () { o.onTap(cur); });
+    if (o.onDouble || o.onHold) gestures(track, {
+      tap: function () { if (o.onTap) o.onTap(cur); },
+      dbl: function (x, y) { burst(track.children[cur], x, y, o.burst); if (o.onDouble) o.onDouble(cur); },
+      hold: function () { if (o.onHold) o.onHold(cur); }
+    });
+    else if (o.onTap) track.addEventListener('click', function () { o.onTap(cur); });
     function key(e) {
       if (!root.offsetParent || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
       if (o.keys && !o.keys()) return;
@@ -58,5 +63,30 @@
     root._lk = api;
     return api;
   }
-  window.IPSLook = { mount: mount };
+  /* tap, double tap and hold on one surface, without fighting the swipe */
+  function gestures(el, h) {
+    var hold = 0, held = false, last = 0, lx = 0, ly = 0, tapT = 0, sx = 0, sy = 0, down = false;
+    el.classList.add('lk-g');
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return; down = true; held = false; sx = e.clientX; sy = e.clientY; clearTimeout(hold);
+      if (h.hold) hold = setTimeout(function () { held = true; down = false; if (navigator.vibrate) navigator.vibrate(12); h.hold(); }, 450);
+    });
+    el.addEventListener('pointermove', function (e) { if (down && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(hold); down = false; } });
+    el.addEventListener('pointercancel', function () { clearTimeout(hold); down = false; });
+    el.addEventListener('pointerup', function (e) {
+      clearTimeout(hold); if (held) { held = false; return; } if (!down) return; down = false;
+      var now = Date.now();
+      if (now - last < 320 && Math.abs(e.clientX - lx) < 40 && Math.abs(e.clientY - ly) < 40) { clearTimeout(tapT); last = 0; if (h.dbl) h.dbl(e.clientX, e.clientY); }
+      else { last = now; lx = e.clientX; ly = e.clientY; clearTimeout(tapT); tapT = setTimeout(function () { if (h.tap) h.tap(); }, 320); }
+    });
+    el.addEventListener('contextmenu', function (e) { if (h.hold && e.pointerType !== 'mouse') e.preventDefault(); });
+    el.addEventListener('dblclick', function (e) { e.preventDefault(); });
+  }
+  function burst(host, x, y, src) {
+    if (!host) return; var r = host.getBoundingClientRect(), b = document.createElement('span');
+    b.className = 'lk-burst'; b.style.left = (x - r.left) + 'px'; b.style.top = (y - r.top) + 'px';
+    b.innerHTML = src ? '<img src="' + esc(src) + '" alt=""/>' : '';
+    host.appendChild(b); setTimeout(function () { b.remove(); }, 900);
+  }
+  window.IPSLook = { mount: mount, gestures: gestures, burst: burst };
 })();

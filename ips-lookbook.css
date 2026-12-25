@@ -33,3 +33,39 @@
   .lk-stage { margin: 0 var(--lk-bleed, -16px); }
   .lk-grid { grid-template-columns: repeat(5, 1fr); }
 }
+/* gestures */
+.lk-g { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.lk-g img { -webkit-touch-callout: none; pointer-events: none; }
+.lk-burst { position: absolute; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.lk-burst img { position: absolute; width: 110px !important; height: 110px !important; max-width: none !important; max-height: none !important; box-shadow: none !important; left: -55px; top: -55px; filter: invert(1) sepia(1) saturate(5) hue-rotate(-10deg) brightness(.95) drop-shadow(0 6px 18px rgba(0,0,0,.45)); animation: lkBurst .85s cubic-bezier(.2,.9,.3,1.3) forwards; }
+@keyframes lkBurst { 0% { transform: scale(.2) rotate(-18deg); opacity: 0; } 18% { transform: scale(1.15) rotate(6deg); opacity: 1; } 34% { transform: scale(.95) rotate(-3deg); } 70% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(1.1) translateY(-60px); opacity: 0; } }
+
+/* the feed: full screen on phones, swipe across, double tap to smile, hold for comments */
+.fd { position: fixed; inset: 0; z-index: 9950; background: #0b0907; color: #f5f2eb; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s linear .25s; overscroll-behavior: contain; }
+.fd.on { opacity: 1; visibility: visible; transition: opacity .25s; }
+.fd-x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 10px; z-index: 6; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.28); color: #fff; font-size: 17px; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.fd-body { position: absolute; inset: 0; transition: transform .3s cubic-bezier(.32,.72,0,1), opacity .3s; }
+.fd .lk, .fd .lk-main, .fd .lk-stage { height: 100%; }
+.fd .lk-stage { margin: 0; }
+.fd .lk-track { height: 100%; touch-action: pan-x; }
+.fd .lk-slide { aspect-ratio: auto; height: 100%; background: #0b0907; }
+.fd .lk-slide > img.lk-fill { display: none; }
+.fd .lk-side { display: none; }
+.fd .lk-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 84px calc(26px + env(safe-area-inset-bottom)) 20px; background: linear-gradient(to top, rgba(8,6,4,.82), rgba(8,6,4,.4) 55%, transparent); pointer-events: none; transition: opacity .25s; }
+.fd .lk-h { font-size: 19px; color: #fff; }
+.fd .lk-l { opacity: .8; }
+.fd .lk-nav { position: absolute; top: calc(22px + env(safe-area-inset-top)); left: 20px; }
+.fd .lk-nav button { display: none; }
+.fd .lk-n { font-size: 10.5px; letter-spacing: .2em; opacity: .75; }
+.fd .lk-extra { position: absolute; right: 10px; bottom: calc(30px + env(safe-area-inset-bottom)); margin: 0; flex-direction: column; gap: 20px; z-index: 4; transition: opacity .25s; }
+.fd .lk-extra .smile-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fd .lk-extra .smile-btn { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; }
+.fd .lk-extra .smile-btn img { width: 26px; height: 26px; filter: invert(1); }
+.fd .lk-extra .smile-btn.smiled img, .fd .lk-extra .smile-btn.on img { filter: none; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { color: #fff !important; opacity: 1; font: 600 12px Inter, -apple-system, sans-serif; }
+.fd .lk-extra .lk-talk { flex-direction: column; gap: 4px; padding: 0; color: #fff; background: none; border: 0; display: flex; align-items: center; font: 600 12px Inter, -apple-system, sans-serif; }
+.fd .lk-extra .lk-talk svg { width: 46px; height: 46px; padding: 11px; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.fd.bare .lk-cap, .fd.bare .lk-extra, .fd.bare .lk-nav, .fd.bare .fd-x { opacity: 0; pointer-events: none; }
+.fd-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; border-radius: 16px; padding: 16px 20px; font: 500 14px/1.7 Inter, -apple-system, sans-serif; text-align: center; pointer-events: none; animation: fdHint 3.2s ease forwards; white-space: nowrap; }
+.fd-hint b { font-weight: 700; }
+@keyframes fdHint { 0% { opacity: 0; transform: translate(-50%, -46%); } 10%, 80% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; } }
