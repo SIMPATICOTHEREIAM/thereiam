@@ -174,11 +174,22 @@
   }
   function vProfile() {
     var M = $('acct-main'), first = me.name ? esc(me.name.split(' ')[0]) : '';
-    var tag = owns() ? (me.monthly ? 'Member · Rewards' : 'Member') : 'Account';
+    var nH = me.hoodies ? Object.keys(me.hoodies).length : 0;
+    var tag = me.monthly ? 'Paid member' : nH ? 'Member' : 'Account';
     var h = '';
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
       '<div class="pm"><div class="pn">' + (me.username ? esc(shown(me.username, auth.email === ADMIN)) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+    /* where you stand: account, member (scanned a hoodie), paid member (care package) */
+    h += secH('Membership') + '<div class="box lvl">' +
+      (me.monthly
+        ? '<div class="row"><span class="ri">' + I.stamp + '<span>Paid member<small>Your care package comes by mail each month</small></span></span><b class="pill-on">Active</b></div>'
+        : nH
+          ? '<div class="row"><span class="ri">' + I.user + '<span>Member<small>' + nH + (nH === 1 ? ' hoodie' : ' hoodies') + ' registered to you</small></span></span><b class="pill-on">Active</b></div>' +
+            '<div class="row"><span class="ri">' + I.stamp + '<span>Care package<small>$5 a month. Stickers, a mini canvas and the full treatment, by mail.</small></span></span>' +
+              (me.care === 'requested' ? '<b class="muted">Requested</b>' : '<button class="sbtn" id="care">Request</button>') + '</div>'
+          : '<div class="row"><span class="ri">' + I.user + '<span>Have a THEREIAM hoodie?<small>Scan the tag inside to become a member</small></span></span><a class="sbtn" href="page-shop.html">Shop</a></div>') +
+      '</div>';
     h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username</span><b>' + (me.username ? esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
       '<div class="row"><span>Name</span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
@@ -190,6 +201,7 @@
     M.innerHTML = h;
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
+    if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your care package.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
@@ -312,7 +324,7 @@
   }
   function vCommunity() {
     var M = $('acct-main'), codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
-    if (!owns()) { M.innerHTML = secH('Community') + '<div class="box"><div class="row"><span class="ri muted">' + I.user + 'Votes and giveaways are for members</span><a class="sbtn dark" href="page-shop.html">Become a member</a></div></div>'; return; }
+    if (!owns()) { M.innerHTML = secH('Community') + '<div class="box"><div class="row"><span class="ri muted">' + I.user + 'Votes and giveaways are for members<small style="display:block;margin-top:3px">Scan the tag inside your THEREIAM hoodie to unlock</small></span><a class="sbtn dark" href="page-shop.html">Shop</a></div></div>'; return; }
     var h = '';
     if (codes.length) h += secH('Your hoodies') + '<div id="hoodies" class="tags"><div class="spin" style="margin:20px auto"></div></div>';
     h += secH('Votes') + '<div class="box pad"><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
@@ -669,7 +681,7 @@
     }
     function paintForm() {
       ensureMe().then(function (m) {
-        if (!auth || !m || !owns()) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>' + (auth && m ? 'Become a member to join the conversation' : 'Log in to join the conversation') + '</a>'; wireHome(form); return; }
+        if (!auth || !m) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>Log in to join the conversation</a>'; wireHome(form); return; }
         if (!m.username) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>Pick a username to join the conversation</a>'; wireHome(form); form.querySelector('a').addEventListener('click', function () { tab = 'profile'; pickName = true; }); return; }
         syncProfile();
         form.innerHTML = '<div class="ipc-reply" hidden>Replying to <b></b><button aria-label="Cancel reply">✕</button></div>' +

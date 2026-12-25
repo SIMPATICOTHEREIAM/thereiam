@@ -357,9 +357,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261225v"></script>
+<script src="thereiam-content.js?v=20261225w"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261225v"></script>
+<script src="thereiam-firebase.js?v=20261225w"></script>
 <script>
 (function () {
 'use strict';
@@ -1107,7 +1107,7 @@ var dupeIndex = {};
 function memberList(f) {
   return Object.keys(members || {}).filter(function (k) { return members[k] && typeof members[k] === 'object'; })
     .map(function (k) { var m = members[k]; m.id = k; m.status = m.status || 'to-mail'; return m; })
-    .filter(function (m) { return f === 'all' || (f === 'wants' ? m.wantsSubscription && !m.subscriber : f === 'members' ? !!m.subscriber : f === 'dupes' ? !!dupeIndex[m.id] : m.status === f); })
+    .filter(function (m) { return f === 'all' || (f === 'news' ? m.news === true : f === 'dupes' ? !!dupeIndex[m.id] : m.status === f); })
     .sort(function (a, b) { return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0); });
 }
 // Possible duplicates: same mailing address (normalized) or same name under a different email
@@ -1140,14 +1140,14 @@ function dupePill(m, D) {
 function addr(m) { return [m.address1, m.address2, [m.city, m.state].filter(Boolean).join(', ') + (m.zip ? ' ' + m.zip : '')].filter(function (x) { return x && x.trim(); }).join(' · '); }
 function vList() {
   dupeIndex = dupes();
-  var n = { 'to-mail': memberList('to-mail').length, mailed: memberList('mailed').length, wants: memberList('wants').length, members: memberList('members').length, dupes: memberList('dupes').length, all: memberList('all').length };
+  var n = { 'to-mail': memberList('to-mail').length, mailed: memberList('mailed').length, news: memberList('news').length, dupes: memberList('dupes').length, all: memberList('all').length };
   var list = shownMembers();
-  var h = head('Mailing list', n.all + ' on the list · ' + n['to-mail'] + ' sticker pack' + (n['to-mail'] === 1 ? '' : 's') + ' to mail · ' + n.wants + ' want to become $5 members · ' + n.members + ' paying $5 member' + (n.members === 1 ? '' : 's'),
+  var h = head('Mailing list', n.all + ' on the list · ' + n['to-mail'] + ' sticker pack' + (n['to-mail'] === 1 ? '' : 's') + ' to mail · ' + n.news + ' want the newsletter',
     '<label class="search">' + ic('search') + '<input class="inp" id="q" placeholder="Search names, emails, cities" value="' + esc(q) + '"/></label>');
   if (membersErr) h += '<div class="note">' + ic('warn') + '<div>' + membersErr + '</div></div>';
   if (n.dupes) h += '<div class="note info">' + ic('info') + '<div><b>' + n.dupes + ' sign-ups</b> share an address or a name with someone else on the list. They\u2019re flagged below; hover a flag to see who. Nothing is blocked; it\u2019s your call whether to send another pack.</div></div>';
   h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div class="seg">' +
-    [['to-mail', 'To mail'], ['mailed', 'Mailed'], ['wants', 'Waitlist'], ['members', '$5 members']].concat(n.dupes ? [['dupes', 'Possible repeats']] : []).concat([['all', 'All']]).map(function (f) { return '<button data-lf="' + f[0] + '" class="' + (f[0] === listFilter ? 'on' : '') + '">' + f[1] + '<span class="n">' + n[f[0]] + '</span></button>'; }).join('') +
+    [['to-mail', 'To mail'], ['mailed', 'Mailed'], ['news', 'Newsletter']].concat(n.dupes ? [['dupes', 'Possible repeats']] : []).concat([['all', 'All']]).map(function (f) { return '<button data-lf="' + f[0] + '" class="' + (f[0] === listFilter ? 'on' : '') + '">' + f[1] + '<span class="n">' + n[f[0]] + '</span></button>'; }).join('') +
     '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cp-emails" title="Copies the emails in this tab, separated by commas, ready to paste into BCC">' + ic('copy') + 'Copy ' + list.length + ' email' + (list.length === 1 ? '' : 's') + '</button><button class="btn" id="bcc-emails" title="Opens a new email to yourself with everyone in this tab in BCC">' + ic('mail') + 'Email in BCC</button><button class="btn" id="ex-ship" title="Name and address of everyone still waiting for a pack, for printing address labels">' + ic('download') + 'Address labels</button><button class="btn" id="ex-mail" title="Names and emails, ready to import into an email tool">' + ic('download') + 'Emails CSV</button></div></div>';
   h += '<div class="card list">';
   if (!list.length) h += '<div class="empty"><b>' + (q ? 'No matches' : listFilter === 'to-mail' ? 'No packs waiting' : 'Nobody here yet') + '</b>' + (listFilter === 'to-mail' && !q ? 'New sign-ups from the homepage popup show up here.' : '') + '</div>';
@@ -1155,7 +1155,7 @@ function vList() {
     var mailed = m.status === 'mailed';
     h += '<div class="row" style="grid-template-columns:44px minmax(0,1fr) auto auto"><div class="th fb" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font:600 15px var(--serif);color:var(--ink)">' + esc((m.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
       '<div class="t"><b>' + esc(m.name || 'No name') + '</b><span><a href="mailto:' + esc(m.email) + '" style="color:inherit">' + esc(m.email) + '</a> · joined ' + esc(ago(m.createdAt)) + '</span><em>' + esc(addr(m)) + '</em></div>' +
-      '<div class="pills">' + dupePill(m, dupeIndex) + (m.subscriber ? '<span class="pill" style="background:var(--ink);color:#fbfaf6" title="Paying $5 THEREIAM member' + (m.subscriberSince ? ' since ' + esc(m.subscriberSince.slice(0, 10)) : '') + '">$5 member</span>' : m.wantsSubscription ? '<span class="pill cat" title="Checked Become a THEREIAM member on the sticker form">Waitlist</span>' : '') +
+      '<div class="pills">' + dupePill(m, dupeIndex) + (m.news ? '<span class="pill cat">Newsletter</span>' : '') +
         '<button class="pill ' + (mailed ? 'pub' : 'new') + '" data-mailed="' + esc(m.id) + '" title="Click to mark ' + (mailed ? 'not mailed' : 'mailed') + '">' + (mailed ? '<i></i>Mailed' : 'To mail') + '</button></div>' +
       '<div class="acts"><button class="icon-btn" data-member="' + esc(m.id) + '" title="' + (m.subscriber ? 'Remove from $5 members' : 'Mark as a paying $5 THEREIAM member') + '" style="' + (m.subscriber ? 'color:var(--accent)' : '') + '">' + ic('star') + '</button><button class="icon-btn" data-copy="' + esc([m.name, m.address1, m.address2, (m.city || '') + ', ' + (m.state || '') + ' ' + (m.zip || '')].filter(Boolean).join('\n')) + '" title="Copy mailing address">' + ic('copy') + '</button><button class="icon-btn bad" data-memx="' + esc(m.id) + '" title="Remove from list">' + ic('trash') + '</button></div></div>';
   });
@@ -1218,7 +1218,7 @@ function exportShip() {
 }
 function exportMail() {
   var list = memberList('all'); if (!list.length) { toast('The list is empty'); return; }
-  download('in-plain-sight-list-' + now().slice(0, 10) + '.csv', csv([['Name', 'Email', 'Joined', '$5 waitlist', '$5 member', 'City', 'State']].concat(list.map(function (m) { return [m.name, m.email, (m.createdAt || '').slice(0, 10), m.wantsSubscription ? 'yes' : 'no', m.subscriber ? 'yes' : 'no', m.city, m.state]; }))));
+  download('in-plain-sight-list-' + now().slice(0, 10) + '.csv', csv([['Name', 'Email', 'Joined', 'Newsletter', 'City', 'State']].concat(list.map(function (m) { return [m.name, m.email, (m.createdAt || '').slice(0, 10), m.news ? 'yes' : 'no', m.city, m.state]; }))));
 }
 
 /* ── shop: order, flags, creator & checkout ── */
@@ -1398,8 +1398,8 @@ function vClub() {
   h += '<div class="card">' + (list.length ? list.map(function (x) {
     var nos = memberNos(x.id);
     return '<div class="crow"><div class="cav">' + esc((x.d.name || x.d.email || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'No name yet') + '</b><span>' + esc(x.d.email || '') + '</span></div>' +
-      '<div class="cnos">' + (nos.length ? nos.map(function (n) { return '<span class="pill pub">No. ' + pad3(n) + '</span>'; }).join('') : (x.d.monthly ? '' : '<span class="pill hid">Not in</span>')) + '</div>' +
-      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Newsletter</span>' + (x.d.mail ? '<span class="pill cat">Mailing list</span>' : '') : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
+      '<div class="cnos">' + (nos.length ? nos.map(function (n) { return '<span class="pill pub">No. ' + pad3(n) + '</span>'; }).join('') : (x.d.monthly ? '' : '<span class="pill hid">Account</span>')) + '</div>' +
+      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paid member: $5 a month care package">' + (x.d.monthly ? 'Paid ✓' : 'Paid') + '</button>' + (x.d.care === 'requested' && !x.d.monthly ? '<span class="pill cat" style="background:#b8841f;color:#fff">Wants care package</span>' : '') + (x.d.updates ? '<span class="pill cat">Newsletter</span>' + (x.d.mail ? '<span class="pill cat">Mailing list</span>' : '') : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
   }).join('') : '<div class="empty"><b>No members yet</b>When someone registers a hoodie from the QR code on their card, they show up here.</div>') + '</div>';
   return h;
 }
@@ -1663,7 +1663,7 @@ function wireCommunity(m) {
     try { await navigator.clipboard.writeText(e.join(', ')); toast(e.length + ' email' + (e.length === 1 ? '' : 's') + ' copied. Paste them into BCC.'); } catch (x) { toast('Couldn’t copy'); }
   };
   if ((c = $('c_csv'))) c.onclick = function () {
-    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Newsletter', 'Mailing list', 'Address', 'Address 2', 'City', 'State', 'ZIP']].concat(clubList().map(function (x) { var ad = x.d.address || {}; return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no', x.d.mail ? 'yes' : 'no', ad.line1 || '', ad.line2 || '', ad.city || '', ad.state || '', ad.zip || '']; }));
+    var rows = [['Name', 'Email', 'Hoodies', 'Paid', 'Care requested', 'Joined', 'Newsletter', 'Mailing list', 'Address', 'Address 2', 'City', 'State', 'ZIP']].concat(clubList().map(function (x) { var ad = x.d.address || {}; return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', x.d.care === 'requested' ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no', x.d.mail ? 'yes' : 'no', ad.line1 || '', ad.line2 || '', ad.city || '', ad.state || '', ad.zip || '']; }));
     download('thereiam-members-' + now().slice(0, 10) + '.csv', rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'));
   };
   if ((c = $('g_go'))) c.onclick = makeCodes;
@@ -1683,7 +1683,7 @@ function wireCommunity(m) {
   m.querySelectorAll('[data-comf]').forEach(function (b) { b.onclick = function () { comFilter = b.dataset.comf; render(); }; });
   m.querySelectorAll('[data-monthly]').forEach(function (b) { b.onclick = async function () {
     var id = b.dataset.monthly, on = !(club[id] && club[id].monthly);
-    try { await api('PUT', '/members/' + id + '/monthly', on); club[id].monthly = on; render(); toast(on ? 'Rewards on' : 'Rewards off'); } catch (e) { toast('Couldn’t save: ' + e.message); }
+    try { await api('PUT', '/members/' + id + '/monthly', on); club[id].monthly = on; render(); toast(on ? 'Paid member on' : 'Paid member off'); } catch (e) { toast('Couldn’t save: ' + e.message); }
   }; });
   m.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = function () { releaseCode(b.dataset.release); }; });
   m.querySelectorAll('[data-delcode]').forEach(function (b) { b.onclick = function () { deleteCode(b.dataset.delcode); }; });

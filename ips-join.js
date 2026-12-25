@@ -98,7 +98,7 @@
           '<form id="il-f" novalidate>' +
             '<div class="il-eye">The List</div>' +
             '<h2 class="il-h" id="il-h">We’d like to send you something.</h2>' +
-            '<p class="il-lede">Join the In Plain Sight list for new issues, stories and drops. <b>Every new member gets a free THEREIAM sticker pack and a letter, mailed to your door.</b></p>' +
+            '<p class="il-lede">Join the In Plain Sight list for new issues, stories and drops. <b>Everyone on the list gets a free THEREIAM sticker pack and a letter, mailed to your door.</b></p>' +
             '<div class="il-row two"><input class="il-in" id="il-name" placeholder="Full name" autocomplete="name"/><input class="il-in" id="il-email" type="email" placeholder="Email" autocomplete="email"/></div>' +
             '<label class="il-lab">Where should we mail it?</label>' +
             '<div class="il-row"><input class="il-in" id="il-a1" placeholder="Street address" autocomplete="address-line1"/></div>' +
@@ -106,11 +106,11 @@
             '<div class="il-row csz"><input class="il-in il-city" id="il-city" placeholder="City" autocomplete="address-level2"/>' +
               '<select class="il-in" id="il-state" autocomplete="address-level1"><option value="">State</option>' + STATES.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select>' +
               '<input class="il-in" id="il-zip" placeholder="ZIP" inputmode="numeric" autocomplete="postal-code" maxlength="10"/></div>' +
-            '<label class="il-chk"><input type="checkbox" id="il-sub"/><span><b>Become a THEREIAM member.</b> $5 a month for stickers, a mini THEREIAM canvas and member perks.</span></label>' +
+            '<label class="il-chk"><input type="checkbox" id="il-news" checked/><span><b>Email me news and drops.</b> New issues, stories and releases. Nothing else.</span></label>' +
             '<div class="il-err" id="il-err"></div>' +
             '<button class="il-btn" id="il-go" type="submit">Send my free pack</button>' +
             '<button class="il-skip" type="button" data-close>Not now</button>' +
-            '<p class="il-fine">One free pack per person for new members, while supplies last. US addresses only. Your address is only used to mail you things, and you can unsubscribe any time.</p>' +
+            '<p class="il-fine">One free pack per person, while supplies last. US addresses only. Your address is only used to mail you things, and you can unsubscribe any time.</p>' +
           '</form>' +
           '<div class="il-done" id="il-done" hidden><img src="logo2.png" alt=""/><h3>You’re on the list.</h3><p id="il-done-p">Your sticker pack and letter will head out soon. Keep an eye on your mailbox.</p><button class="il-btn" data-close style="max-width:280px">Back to the archive</button></div>' +
         '</div>' +
@@ -149,7 +149,7 @@
       err.textContent = miss === 'il-email' ? 'That email doesn’t look right.' : miss === 'il-zip' ? 'Add a 5-digit ZIP code.' : 'Fill in your name and full mailing address so we can send your pack.';
       document.getElementById(miss).focus(); return;
     }
-    d.wantsSubscription = document.getElementById('il-sub').checked;
+    d.news = document.getElementById('il-news').checked;
     d.source = 'popup';
     d.status = 'to-mail';
     d.createdAt = new Date().toISOString();

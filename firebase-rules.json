@@ -131,6 +131,9 @@
         "mail": {
           ".validate": "newData.isBoolean()"
         },
+        "care": {
+          ".validate": "newData.isString() && (newData.val() == 'requested' || (auth != null && auth.token.email == 'martrell@thereiam.info'))"
+        },
         "username": {
           ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_.]{3,20}$/)"
         },

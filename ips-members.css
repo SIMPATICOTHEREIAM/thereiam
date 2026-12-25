@@ -410,3 +410,5 @@
   .ipc-login:active { background: rgba(26,22,18,.05); }
 }
 html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+.ipmb .lvl .pill-on { font: 700 9.5px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: #8a6514; background: rgba(184,132,31,.12); padding: 5px 10px; border-radius: 999px; }
+.ipmb .lvl small, .ipmb .box small { display: block; font-weight: 400; color: #8a8278; font-size: 12.5px; margin-top: 2px; }
