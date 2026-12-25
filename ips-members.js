@@ -525,7 +525,7 @@
   function comments(postId, box, opts) {
     opts = opts || {};
     if (!box || !postId) return;
-    var key = keyOf(postId), data = {}, replyTo = null, expanded = {};
+    var key = keyOf(postId), data = {}, replyTo = null, expanded = {}, rooms = {};
     box.classList.add('ipc'); box.classList.toggle('ipc-panel', !!opts.panel);
     box.innerHTML = '<div class="ipc-h">' + (opts.thumb ? '<span class="ipc-ctx" style="background-image:url(\'' + esc(opts.thumb).replace(/'/g, '%27') + '\')"></span>' : '') +
       '<span class="ipc-ht"><b>Comments</b>' + (opts.title ? '<small>' + esc(opts.title) + '</small>' : '') + '</span><span class="ipc-n"></span></div>' +
@@ -551,20 +551,37 @@
       var top = all.filter(function (c) { return !c.parent || !data[c.parent]; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
       var kids = {}; all.forEach(function (c) { if (c.parent && data[c.parent]) (kids[c.parent] = kids[c.parent] || []).push(c); });
       box.querySelector('.ipc-n').textContent = all.length || ''; if (opts.onCount) opts.onCount(all.length);
-      list.innerHTML = top.length ? top.map(function (c) {
-        var k = (kids[c._k] || []).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-        var open = expanded[c._k] || k.length <= 1, vis = open ? k : k.slice(0, 1);
-        return '<div class="ipc-th' + (k.length ? ' kids' : '') + '">' + one(c) + (k.length ? '<div class="ipc-kids">' + vis.map(function (r) { return one(r, true); }).join('') +
-          (open ? '' : '<button class="ipc-more" data-more="' + esc(c._k) + '"><i></i>View ' + (k.length - 1) + ' more ' + (k.length - 1 === 1 ? 'reply' : 'replies') + '</button>') + '</div>' : '') + '</div>';
+      var byTime = function (a, b) { return String(a.at).localeCompare(String(b.at)); };
+      var count = function (k) { return (kids[k] || []).reduce(function (n, x) { return n + 1 + count(x._k); }, 0); };
+      var people = function (k, out) { (kids[k] || []).forEach(function (x) { var h = handle(x); if (out.indexOf(h) < 0) out.push(h); people(x._k, out); }); return out; };
+      /* the ladder: replies hang under a comment; replies to replies open into rooms,
+         and every room deeper is a little quieter and more tucked away */
+      var node = function (c, depth) {
+        var k = (kids[c._k] || []).sort(byTime), n = count(c._k), html = one(c, depth > 0);
+        if (!k.length) return html;
+        if (depth === 0) {
+          var open = expanded[c._k] || k.length <= 1, vis = open ? k : k.slice(0, 1);
+          return html + '<div class="ipc-kids">' + vis.map(function (r) { return '<div class="ipc-node">' + node(r, 1) + '</div>'; }).join('') +
+            (k.length > 1 ? '<button class="ipc-more" data-more="' + esc(c._k) + '"><i></i>' + (open ? 'Show less' : 'View ' + (k.length - 1) + ' more ' + (k.length - 1 === 1 ? 'reply' : 'replies')) + '</button>' : '') + '</div>';
+        }
+        var inRoom = rooms[c._k], who = people(c._k, []).slice(0, 3);
+        if (!inRoom) return html + '<button class="ipc-door" data-room="' + esc(c._k) + '" style="--d:' + depth + '"><span class="dr-av">' + who.map(function (h) { var P = Object.keys(PROF).filter(function (u) { return PROF[u] && PROF[u].username === h; })[0]; return cav(h, P && PROF[P].photo); }).join('') + '</span>' +
+          'Open thread · ' + n + (n === 1 ? ' reply' : ' replies') + '</button>';
+        return html + '<div class="ipc-room" style="--d:' + depth + '"><div class="rm-h"><span>Thread with ' + who.map(function (h) { return '@' + esc(h); }).join(', ') + '</span><button data-room="' + esc(c._k) + '">Close</button></div>' +
+          k.map(function (r) { return '<div class="ipc-node">' + node(r, depth + 1) + '</div>'; }).join('') + '</div>';
+      };
+      list.innerHTML = top.length ? top.sort(byTime).map(function (c) {
+        return '<div class="ipc-th' + ((kids[c._k] || []).length ? ' kids' : '') + '">' + node(c, 0) + '</div>';
       }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
       list.querySelectorAll('[data-del]').forEach(function (b) {
         b.onclick = function () { b.disabled = true; api('DELETE', '/comments/' + key + '/' + b.dataset.del).then(refresh).catch(function () { b.disabled = false; }); };
       });
-      list.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { expanded[b.dataset.more] = true; paint(); }; });
+      list.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { expanded[b.dataset.more] = !expanded[b.dataset.more]; paint(); }; });
+      list.querySelectorAll('[data-room]').forEach(function (b) { b.onclick = function () { rooms[b.dataset.room] = !rooms[b.dataset.room]; paint(); }; });
       list.querySelectorAll('[data-rep]').forEach(function (b) {
         b.onclick = function () {
           var ta = form.querySelector('.ipc-in'); if (!ta) { goMember(); return; }
-          var c = data[b.dataset.rep]; replyTo = { top: c && c.parent && data[c.parent] ? c.parent : b.dataset.rep, h: b.dataset.h, uid: c && c.uid };
+          var c = data[b.dataset.rep]; replyTo = { top: b.dataset.rep, h: b.dataset.h, uid: c && c.uid };
           var chip = form.querySelector('.ipc-reply'); chip.hidden = false; chip.querySelector('b').textContent = '@' + replyTo.h;
           ta.focus();
         };
@@ -592,7 +609,7 @@
           go.disabled = true;
           if (replyTo && t.toLowerCase().indexOf('@' + replyTo.h) !== 0) t = '@' + replyTo.h + ' ' + t;
           var c = { uid: auth.uid, name: m.username, text: t.slice(0, 500), at: now() };
-          if (replyTo) { c.parent = replyTo.top; expanded[replyTo.top] = true; }
+          if (replyTo) { c.parent = replyTo.top; for (var up = replyTo.top; up && data[up]; up = data[up].parent) { expanded[up] = true; rooms[up] = true; } }
           var replyUid = replyTo ? replyTo.uid : '', replyH = replyTo ? replyTo.h : '';
           api('POST', '/comments/' + key, c)
             .then(function (r) { notifyAll(c, r && r.name, key, replyUid, replyH, opts); })
