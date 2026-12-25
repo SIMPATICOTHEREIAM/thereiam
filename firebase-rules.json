@@ -246,7 +246,7 @@
     "usernames": {
       ".read": true,
       "$name": {
-        ".write": "auth != null && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid && !newData.exists()))",
+        ".write": "auth != null && ((!data.exists() && newData.val() == auth.uid && (!$name.matches(/^(the\\.?re\\.?i\\.?am|inplainsight)/) || auth.token.email == 'martrell@thereiam.info')) || (data.val() == auth.uid && !newData.exists()))",
         ".validate": "$name.matches(/^[a-z0-9_.]{3,20}$/) && newData.isString()"
       }
     },

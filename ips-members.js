@@ -177,7 +177,7 @@
     var h = '';
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<div class="pm"><div class="pn">' + (me.username ? esc(me.username) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+      '<div class="pm"><div class="pn">' + (me.username ? esc(shown(me.username, auth.email === ADMIN)) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
     h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username</span><b>' + (me.username ? esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
       '<div class="row"><span>Name</span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
@@ -430,7 +430,9 @@
     return Promise.all(need.map(function (u) { return api('GET', '/profiles/' + u, undefined, true).then(function (p) { PROF[u] = p || null; }).catch(function () { PROF[u] = null; }); }));
   }
   function handle(c) { var p = PROF[c.uid]; return p && p.username ? p.username : String(c.name || 'member').split(' ')[0].toLowerCase(); }
-  function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, '$1<em class="ipc-at">@$2</em>'); }
+  // usernames are lowercase like Instagram; the brand account alone shows in caps
+  function shown(h, isBrand) { return isBrand && h === 'thereiam' ? 'THEREIAM' : h; }
+  function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, function (m, a, h) { return a + '<em class="ipc-at">@' + (h.toLowerCase() === 'thereiam' ? 'THEREIAM' : h) + '</em>'; }); }
   function syncProfile() {
     if (!auth || !me) return Promise.resolve();
     var p = {}; if (me.username) p.username = me.username; if (me.photo) p.photo = me.photo; if (auth.email === ADMIN) p.badge = 'THEREIAM';
@@ -440,6 +442,7 @@
   function setUsername(n) {
     n = String(n || '').trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-z0-9_.]{3,20}$/.test(n)) return Promise.reject(new Error('Usernames are 3–20 letters, numbers, dots or underscores.'));
+    if (/^the\.?re\.?i\.?am|^inplainsight/.test(n) && auth.email !== ADMIN) return Promise.reject(new Error('That username is reserved.'));
     if (n === me.username) return Promise.resolve();
     var old = me.username;
     return api('GET', '/usernames/' + n, undefined, true).then(function (u) {
@@ -463,7 +466,8 @@
     var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form');
     function one(c, isReply) {
       var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(h) + '</b>' + (P.badge ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + '</span></div>' +
+      var brand = !!P.badge && h === 'thereiam';
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(shown(h, !!P.badge)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + '</span></div>' +
         '<p>' + mentions(c.text) + '</p>' +
         '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">' + BUBBLE + 'Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>';
     }
@@ -507,7 +511,7 @@
         if (!m.username) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>Pick a username to join the conversation</a>'; wireHome(form); form.querySelector('a').addEventListener('click', function () { tab = 'profile'; pickName = true; }); return; }
         syncProfile();
         form.innerHTML = '<div class="ipc-reply" hidden>Replying to <b></b><button aria-label="Cancel reply">✕</button></div>' +
-          '<div class="ipc-box">' + cav(m.username, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment as @' + esc(m.username) + '"></textarea><button class="ipc-go" disabled aria-label="Post">' + SEND + '</button></div>';
+          '<div class="ipc-box">' + cav(m.username, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment as @' + esc(shown(m.username, auth.email === ADMIN)) + '"></textarea><button class="ipc-go" disabled aria-label="Post">' + SEND + '</button></div>';
         var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go'), chip = form.querySelector('.ipc-reply');
         chip.querySelector('button').onclick = function () { replyTo = null; chip.hidden = true; };
         ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
