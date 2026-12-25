@@ -9,7 +9,7 @@
       ".write": "auth != null && auth.token.email == 'martrell@thereiam.info'"
     },
     "submissions": {
-      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info'",
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info' || (auth != null && query.orderByChild == 'uid' && query.equalTo == auth.uid) || (auth != null && query.orderByChild == 'username' && query.equalTo == root.child('profiles').child(auth.uid).child('username').val())",
       "$id": {
         ".write": "(auth != null && auth.token.email == 'martrell@thereiam.info') || (!data.exists() && newData.exists())",
         ".validate": "$id.length <= 40 && newData.hasChildren(['name', 'email', 'category', 'createdAt'])",
@@ -32,10 +32,20 @@
             }
           }
         },
+        "uid": {
+          ".validate": "newData.isString() && auth != null && newData.val() == auth.uid"
+        },
+        "username": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
         "$other": {
           ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000)"
         }
-      }
+      },
+      ".indexOn": [
+        "uid",
+        "username"
+      ]
     },
     "smiles": {
       ".read": true,
@@ -265,6 +275,52 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "notifs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".indexOn": [
+          "read",
+          "at"
+        ],
+        "$nid": {
+          ".write": "auth != null && (auth.uid == $uid || (auth.token.email_verified == true && !data.exists() && newData.child('from').val() == auth.uid))",
+          ".validate": "newData.hasChildren(['from', 'type', 'post', 'at'])",
+          "from": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "fromName": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "type": {
+            ".validate": "newData.isString() && newData.val().matches(/^(mention|reply)$/)"
+          },
+          "post": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "cid": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 140"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "thumb": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "at": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "read": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

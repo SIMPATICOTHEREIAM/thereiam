@@ -357,9 +357,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261225i"></script>
+<script src="thereiam-content.js?v=20261225k"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261225i"></script>
+<script src="thereiam-firebase.js?v=20261225k"></script>
 <script>
 (function () {
 'use strict';
@@ -1065,7 +1065,7 @@ function isAud(f) { return (f.type || '').indexOf('audio/') === 0 || /\.(mp3|wav
 function subDetail(s) {
   var target = secForCategory(s.category), files = (s.files || []).filter(Boolean);
   var h = '<div class="d-top"><div>' + catPill(s.category) + ' ' + statusPill(s.status) + '<h2>' + esc(s.title || 'Untitled') + '</h2>' +
-    '<div class="who"><b style="color:var(--ink)">' + esc(s.name || 'Anonymous') + '</b>' + (s.email ? '<a href="mailto:' + esc(s.email) + '?subject=' + encodeURIComponent('Your In Plain Sight submission') + '">' + esc(s.email) + '</a><button class="icon-btn" data-copy="' + esc(s.email) + '" title="Copy email">' + ic('copy') + '</button>' : '') +
+    '<div class="who"><b style="color:var(--ink)">' + esc(s.name || 'Anonymous') + '</b>' + (s.username || s.uid ? '<span class="pill ' + (s.uid ? 'pub' : 'cat') + '" title="' + (s.uid ? 'Sent while signed in; shows in their account' : 'Shows in the account with this username') + '">@' + esc(s.username || (club[s.uid] || {}).username || 'member') + (s.uid ? ' · account' : '') + '</span>' : '') + (s.email ? '<a href="mailto:' + esc(s.email) + '?subject=' + encodeURIComponent('Your In Plain Sight submission') + '">' + esc(s.email) + '</a><button class="icon-btn" data-copy="' + esc(s.email) + '" title="Copy email">' + ic('copy') + '</button>' : '') +
     '<span>· ' + esc(new Date(s.createdAt || s.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span>' + (s.city ? '<span>· ' + esc(s.city) + '</span>' : '') + '</div></div>' +
     '<div class="d-acts">' + (s.status === 'published' ? '<a class="btn" href="#' + esc((s.publishedTo || '').split('/')[0] || target) + '">View on ' + esc(SECTIONS[(s.publishedTo || '').split('/')[0]] ? SECTIONS[(s.publishedTo || '').split('/')[0]].label : SECTIONS[target].label) + '</a>' : '<button class="btn primary" data-publish="' + esc(s.id) + '">' + ic('send') + 'Publish to ' + SECTIONS[target].label + '</button>') +
     (s.status !== 'archived' ? '<button class="btn" data-archive="' + esc(s.id) + '">' + ic('archive') + 'Archive</button>' : '<button class="btn" data-unarchive="' + esc(s.id) + '">Move to New</button>') +

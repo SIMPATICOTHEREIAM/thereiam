@@ -52,6 +52,7 @@
       font-family: 'Inter', 'DM Sans', sans-serif; font-size: 15px; padding: 13px 14px; outline: none; border-radius: 2px;
       transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; appearance: none;
     }
+    .sm-at { display: flex; align-items: center; gap: 8px; } .sm-at > span { color: rgba(26,22,18,.4); font-size: 16px; } .sm-at .sm-input { flex: 1; }
     .sm-input::placeholder, .sm-textarea::placeholder { color: rgba(26,22,18,.32); }
     .sm-input:focus, .sm-select:focus, .sm-textarea:focus { border-color: var(--sm-ink); box-shadow: 0 0 0 3px rgba(26,22,18,.06); }
     .sm-input:disabled { background: rgba(26,22,18,.04); color: var(--sm-mid); }
@@ -138,6 +139,11 @@
         <div class="sm-field">
           <label class="sm-label" for="sm-email">Email <span>— private, only used to reach you</span></label>
           <input class="sm-input" id="sm-email" type="email" placeholder="you@email.com" autocomplete="email" />
+        </div>
+
+        <div class="sm-field">
+          <label class="sm-label" for="sm-user">Username <span>— optional, so it shows in your account</span></label>
+          <div class="sm-at"><span>@</span><input class="sm-input" id="sm-user" type="text" placeholder="yourname" autocapitalize="off" autocomplete="username" spellcheck="false" maxlength="20" /></div>
         </div>
 
         <div class="sm-err" id="sm-err-1"></div>
@@ -256,6 +262,21 @@
 
 })();
 
+/* ── signed-in members: their submissions show in their account ── */
+function trMember() { try { return JSON.parse(localStorage.getItem('ips_member_auth') || 'null'); } catch (e) { return null; } }
+function trMemberToken() {
+  var a = trMember(), c = trCfg(); if (!a) return Promise.resolve(null);
+  if (Date.now() < a.exp - 60000) return Promise.resolve(a);
+  return fetch('https://securetoken.googleapis.com/v1/token?key=' + c.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken) })
+    .then(function (r) { return r.json(); }).then(function (j) { if (!j.id_token) return null; a.idToken = j.id_token; a.refreshToken = j.refresh_token; a.exp = Date.now() + (+j.expires_in || 3600) * 1000; try { localStorage.setItem('ips_member_auth', JSON.stringify(a)); } catch (e) {} return a; })
+    .catch(function () { return null; });
+}
+function trMemberFill() {
+  var a = trMember(), c = trCfg(); if (!a) return;
+  var em = document.getElementById('sm-email'); if (em && !em.value && a.email) em.value = a.email;
+  fetch(c.db + '/profiles/' + a.uid + '.json').then(function (r) { return r.json(); }).then(function (p) { var u = document.getElementById('sm-user'); if (p && p.username && u && !u.value) u.value = p.username; }).catch(function () {});
+}
+
 /* ── public API ── */
 var TR_SUB_WORDS = ['Poetry', 'Spoken Word', 'Essay', 'Story'];
 function trCfg() { return window.THEREIAM_CONFIG || {}; }
@@ -264,7 +285,8 @@ function trCanUpload() { var c = trCfg().cloudinary || {}; return !!(c.cloud && 
 function trOpenSubmit() {
   ['sm-step-2', 'sm-step-3', 'sm-success'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
   document.getElementById('sm-step-1').style.display = 'block';
-  ['sm-name', 'sm-email', 'sm-note', 'sm-title', 'sm-city', 'sm-text', 'sm-link'].forEach(function (id) { document.getElementById(id).value = ''; });
+  ['sm-name', 'sm-email', 'sm-note', 'sm-title', 'sm-city', 'sm-text', 'sm-link', 'sm-user'].forEach(function (id) { document.getElementById(id).value = ''; });
+  trMemberFill();
   document.getElementById('sm-category').value = '';
   document.getElementById('sm-anon-check').checked = false;
   document.getElementById('sm-name').disabled = false;
@@ -427,8 +449,17 @@ async function trSubmit() {
       createdAt: new Date().toISOString(),
       page: location.pathname
     };
-    if (!window.THEREIAM_CLOUD || !THEREIAM_CLOUD.submit) throw new Error('offline');
-    await THEREIAM_CLOUD.submit(sub);
+    var un = (document.getElementById('sm-user').value || '').trim().replace(/^@/, '').toLowerCase().slice(0, 20);
+    if (un) sub.username = un;
+    var mem = await trMemberToken();
+    if (mem) {
+      sub.uid = mem.uid;
+      var r = await fetch(trCfg().db + '/submissions.json?auth=' + mem.idToken, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) });
+      if (!r.ok) { delete sub.uid; await THEREIAM_CLOUD.submit(sub); }
+    } else {
+      if (!window.THEREIAM_CLOUD || !THEREIAM_CLOUD.submit) throw new Error('offline');
+      await THEREIAM_CLOUD.submit(sub);
+    }
     fill.style.width = '100%';
     [1, 2, 3].forEach(function (k) { document.getElementById('sm-step-' + k).style.display = 'none'; });
     var first = sub.name && sub.name !== 'Anonymous' ? sub.name.split(' ')[0] : '';
