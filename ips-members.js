@@ -161,11 +161,11 @@
   var STEPS = [['requested', 'Requested'], ['confirmed', 'Confirmed'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   function vHome(fresh) {
     if (fresh) { welcome = fresh; tab = 'profile'; }
-    var tabs = [['profile', 'Profile'], ['activity', 'Activity'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
+    var tabs = [['profile', 'Profile'], ['activity', 'Mentions'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
     app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); }; });
     ({ profile: vProfile, activity: vActivity, orders: vOrders, submissions: vSubs, community: vCommunity })[tab]();
-    unreadCount().then(paintDot);
+    refreshCounts();
   }
   function secH(title, btn, id) { return '<div class="sec-h"><h3>' + title + '</h3>' + (btn ? '<button class="sbtn" id="' + id + '">' + btn + '</button>' : '') + '</div>'; }
   function addrText(a) { return a && a.line1 ? [a.line1, a.line2, [a.city, a.state].filter(Boolean).join(', ') + (a.zip ? ' ' + a.zip : '')].filter(Boolean).map(esc).join('<br/>') : ''; }
@@ -282,11 +282,11 @@
   function postLink(pid) { return /^s_/.test(pid) ? '#photo/' + pid : /^p_/.test(pid) ? '#words/' + pid : '#all'; }
   function vActivity() {
     var M = $('acct-main');
-    M.innerHTML = secH('Activity') + '<div id="alist"><div class="spin" style="margin:30px auto"></div></div>';
+    M.innerHTML = secH('Mentions') + '<div id="alist"><div class="spin" style="margin:30px auto"></div></div>';
     api('GET', '/notifs/' + auth.uid + '?orderBy=%22at%22&limitToLast=60').then(function (d) {
       var L = Object.keys(d || {}).map(function (k) { var n = d[k]; n._k = k; return n; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       var box = $('alist'); if (!box) return;
-      if (!L.length) { box.innerHTML = '<div class="box"><div class="empty-act"><img src="logo2.png" alt=""/><b>No activity yet</b><span>When someone mentions you or replies to you, it shows up here.</span></div></div>'; return; }
+      if (!L.length) { box.innerHTML = '<div class="box"><div class="empty-act"><img src="logo2.png" alt=""/><b>No mentions yet</b><span>When someone @’s you or replies to you, it shows up here.</span></div></div>'; return; }
       return profiles(L.map(function (n) { return n.from; })).then(function () {
         box.innerHTML = '<div class="box act">' + L.map(function (n) {
           var P = PROF[n.from] || {}, h = shown(P.username || n.fromName || 'member', !!P.badge);
@@ -297,9 +297,9 @@
         box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
         var unread = L.filter(function (n) { return !n.read; }); if (!unread.length) return;
         var patch = {}; unread.forEach(function (n) { patch[n._k + '/read'] = true; });
-        return api('PATCH', '/notifs/' + auth.uid, patch).then(function () { paintDot(0); });
+        return api('PATCH', '/notifs/' + auth.uid, patch).then(refreshCounts);
       });
-    }).catch(function () { var box = $('alist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">Activity couldn’t load</span></div></div>'; });
+    }).catch(function () { var box = $('alist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">Mentions couldn’t load</span></div></div>'; });
   }
   var SUBST = { new: 'In review', seen: 'In review', published: 'In the archive', archived: 'Not this time' };
   function vSubs() {
@@ -353,7 +353,7 @@
       polls = r[0] || {}; gws = r[1] || {};
       var ids = Object.keys(polls).filter(function (k) { return polls[k] && polls[k].visible !== false; });
       return Promise.all(ids.map(function (k) { return api('GET', '/votes/' + k).catch(function () { return {}; }).then(function (v) { votes[k] = v || {}; }); }));
-    }).then(paintPolls).then(paintGws);
+    }).then(paintPolls).then(paintGws).then(function () { seenGws(Object.keys(gws || {})); refreshCounts(); });
   }
   function paintPolls() {
     var box = $('polls'); if (!box) return;
@@ -372,7 +372,7 @@
       b.onclick = function () {
         var k = b.dataset.p, o = b.dataset.o;
         box.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; });
-        api('PUT', '/votes/' + k + '/' + auth.uid, o).then(function () { votes[k] = votes[k] || {}; votes[k][auth.uid] = o; }).catch(function () { alertBox('Couldn’t save your vote. Try again.'); }).then(paintPolls);
+        api('PUT', '/votes/' + k + '/' + auth.uid, o).then(function () { votes[k] = votes[k] || {}; votes[k][auth.uid] = o; refreshCounts(); }).catch(function () { alertBox('Couldn’t save your vote. Try again.'); }).then(paintPolls);
       };
     });
   }
@@ -415,7 +415,7 @@
     });
   }
   function afterSignIn() {
-    syncProfile(); unreadCount().then(paintDot);
+    syncProfile(); refreshCounts();
     if (!code) return vHome();
     return api('GET', '/hoodies/' + encodeURIComponent(code), undefined, true).then(function (h) {
       hoodie = h;
@@ -486,6 +486,58 @@
     var need = uids.filter(function (u, i) { return u && uids.indexOf(u) === i && !(u in PROF); });
     return Promise.all(need.map(function (u) { return api('GET', '/profiles/' + u, undefined, true).then(function (p) { PROF[u] = p || null; }).catch(function () { PROF[u] = null; }); }));
   }
+  /* type @ and pick someone, like Instagram */
+  var ALLP = null;
+  function allProfiles() {
+    if (ALLP) return ALLP;
+    ALLP = api('GET', '/profiles', undefined, true).then(function (d) {
+      d = d || {}; Object.keys(d).forEach(function (u) { if (!(u in PROF)) PROF[u] = d[u]; });
+      return Object.keys(d).filter(function (u) { return d[u] && d[u].username; }).map(function (u) { return { uid: u, h: d[u].username, photo: d[u].photo, badge: d[u].badge }; });
+    }).catch(function () { ALLP = null; return []; });
+    return ALLP;
+  }
+  function mentionPicker(ta, host) {
+    var box = document.createElement('div'); box.className = 'ipc-ment'; box.hidden = true; box.setAttribute('role', 'listbox');
+    host.appendChild(box);
+    var items = [], sel = 0, tok = null;
+    function token() {
+      var v = ta.value.slice(0, ta.selectionStart || 0), m = /(^|\s)@([a-z0-9_.]{0,20})$/i.exec(v);
+      return m ? { q: m[2].toLowerCase(), at: v.length - m[2].length - 1 } : null;
+    }
+    function close() { box.hidden = true; items = []; tok = null; }
+    function draw() {
+      box.innerHTML = items.map(function (p, i) { return '<button type="button" role="option" class="' + (i === sel ? 'on' : '') + '" data-i="' + i + '">' + cav(p.h, p.photo) + '<b>' + esc(shown(p.h, !!p.badge)) + '</b>' + (p.badge ? '<span class="ipc-badge">' + esc(p.badge) + '</span>' : '') + '</button>'; }).join('');
+      box.hidden = !items.length;
+    }
+    function choose(i) {
+      var p = items[i]; if (!p || !tok) return;
+      var v = ta.value, end = ta.selectionStart || v.length, ins = '@' + p.h + ' ';
+      ta.value = v.slice(0, tok.at) + ins + v.slice(end); var c = tok.at + ins.length;
+      ta.focus(); ta.setSelectionRange(c, c); close(); ta.oninput();
+    }
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
+    ta._pick = function () {
+      tok = token(); if (!tok) return close();
+      var t = tok;
+      allProfiles().then(function (L) {
+        if (tok !== t) return;
+        var me0 = auth && auth.uid, q = t.q;
+        var a = L.filter(function (p) { return p.uid !== me0 && p.h.indexOf(q) === 0; }), b = L.filter(function (p) { return p.uid !== me0 && p.h.indexOf(q) > 0; });
+        items = a.concat(b).slice(0, 6); sel = 0; draw();
+      });
+    };
+    ta.addEventListener('blur', function () { setTimeout(close, 150); });
+    ta.addEventListener('click', function () { ta._pick(); });
+    return { key: function (e) {
+      if (box.hidden || !items.length) return false;
+      if (e.key === 'ArrowDown') { sel = (sel + 1) % items.length; draw(); e.preventDefault(); return true; }
+      if (e.key === 'ArrowUp') { sel = (sel - 1 + items.length) % items.length; draw(); e.preventDefault(); return true; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(sel); return true; }
+      if (e.key === 'Escape') { close(); e.preventDefault(); e.stopPropagation(); return true; }
+      return false;
+    } };
+  }
   function handle(c) { var p = PROF[c.uid]; return p && p.username ? p.username : String(c.name || 'member').split(' ')[0].toLowerCase(); }
   // usernames are lowercase like Instagram; the brand account alone shows in caps
   function shown(h, isBrand) { return isBrand && h === 'thereiam' ? 'THEREIAM' : h; }
@@ -528,9 +580,40 @@
     if (!auth) return Promise.resolve(0);
     return api('GET', '/notifs/' + auth.uid + '?orderBy=%22read%22&equalTo=false').then(function (d) { return Object.keys(d || {}).length; }).catch(function () { return 0; });
   }
-  function paintDot(n) {
+  /* little gold counts on each tab: unread mentions, orders not shipped yet,
+     submissions still in review, and votes or giveaways you haven't seen */
+  var GWSEEN = 'ips_gw_seen';
+  function seenGws(ids) { var s0 = {}; try { s0 = JSON.parse(localStorage.getItem(GWSEEN) || '{}'); } catch (e) {} ids.forEach(function (k) { s0[k] = 1; }); try { localStorage.setItem(GWSEEN, JSON.stringify(s0)); } catch (e) {} }
+  function counts() {
+    if (!auth) return Promise.resolve({});
+    var uid = encodeURIComponent(auth.uid), z = function () { return {}; };
+    return ensureMe().then(function (m) {
+      var subs = [api('GET', '/submissions?orderBy=%22uid%22&equalTo=%22' + uid + '%22').catch(z)];
+      if (m && m.username) subs.push(api('GET', '/submissions?orderBy=%22username%22&equalTo=%22' + encodeURIComponent(m.username) + '%22').catch(z));
+      var comm = !owns() ? Promise.resolve(0) : Promise.all([api('GET', '/polls').catch(z), api('GET', '/giveaways').catch(z)]).then(function (r) {
+        var P = r[0] || {}, G = r[1] || {}, seen = {}; try { seen = JSON.parse(localStorage.getItem(GWSEEN) || '{}'); } catch (e) {}
+        var g = Object.keys(G).filter(function (k) { return G[k] && G[k].visible !== false && !seen[k]; }).length;
+        var open = Object.keys(P).filter(function (k) { return P[k] && P[k].visible !== false && P[k].open; });
+        return Promise.all(open.map(function (k) { return api('GET', '/votes/' + k + '/' + uid).then(function (v) { return v ? 0 : 1; }).catch(function () { return 0; }); }))
+          .then(function (a) { return g + a.reduce(function (x, y) { return x + y; }, 0); });
+      });
+      return Promise.all([
+        unreadCount(),
+        api('GET', '/orders?orderBy=%22uid%22&equalTo=%22' + uid + '%22').catch(z).then(function (d) { d = d || {}; return Object.keys(d).filter(function (k) { return d[k] && ['shipped', 'delivered', 'cancelled'].indexOf(d[k].status) < 0; }).length; }),
+        Promise.all(subs).then(function (r) { var all = Object.assign({}, r[1] || {}, r[0] || {}); return Object.keys(all).filter(function (k) { var st = all[k] && all[k].status; return st !== 'published' && st !== 'archived'; }).length; }),
+        comm
+      ]);
+    }).then(function (r) { return { activity: r[0] || 0, orders: r[1] || 0, submissions: r[2] || 0, community: r[3] || 0 }; });
+  }
+  function refreshCounts() { return counts().then(paintCounts).catch(function () {}); }
+  function paintCounts(c) {
+    c = c || {};
+    ['activity', 'orders', 'submissions', 'community'].forEach(function (k) { var t = app && app.querySelector('.acct-nav [data-t=' + k + ']'); if (t) t.setAttribute('data-n', c[k] ? (c[k] > 9 ? '9+' : c[k]) : ''); });
+    paintDot((c.activity || 0) + (c.orders || 0) + (c.submissions || 0) + (c.community || 0), true);
+  }
+  function paintDot(n, all) {
+    if (!all) { refreshCounts(); return; }
     document.querySelectorAll('.nav-members').forEach(function (a) { a.classList.toggle('has-dot', n > 0); a.setAttribute('data-n', n > 9 ? '9+' : n || ''); });
-    var t = app && app.querySelector('.acct-nav [data-t=activity]'); if (t) t.setAttribute('data-n', n || '');
   }
   /* iOS starts its own text loupe on a long press unless the whole page is unselectable,
      so while comments or the photo viewer are up, nothing outside a text box can be selected */
@@ -688,8 +771,9 @@
           '<div class="ipc-box">' + cav(m.username, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment as @' + esc(shown(m.username, auth.email === ADMIN)) + '"></textarea><button class="ipc-go" disabled aria-label="Post">' + SEND + '</button></div>';
         var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go'), chip = form.querySelector('.ipc-reply');
         chip.querySelector('button').onclick = function () { replyTo = null; chip.hidden = true; };
-        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
-        ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
+        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); if (ta._pick) ta._pick(); };
+        var pick = mentionPicker(ta, form);
+        ta.onkeydown = function (e) { if (pick.key(e)) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
         go.onclick = function () {
           var t = ta.value.trim(); if (!t) return;
           go.disabled = true;
@@ -758,7 +842,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  setTimeout(function () { auth = auth || load(AUTH); if (auth) token().then(unreadCount).then(paintDot).catch(function () {}); }, 1200);
+  setTimeout(function () { auth = auth || load(AUTH); if (auth) token().then(refreshCounts).catch(function () {}); }, 1200);
   window.IPSMembers = {
     render: function (el) {
       app = el; app.classList.add('ipmb');
