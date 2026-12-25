@@ -460,3 +460,10 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .ipmb .hh-a a { color: #8a6514; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes hhNod { 0%, 88%, 100% { transform: none; } 91% { transform: rotate(-12deg); } 94% { transform: rotate(8deg); } 97% { transform: rotate(-4deg); } }
 @keyframes hhIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* hoodie smiley: plain black, the question floats off the top right of its head */
+.ipmb .hh { margin-top: 64px; }
+.ipmb .hh-s { position: relative; display: block; width: 44px; height: 44px; }
+.ipmb .hh-s img { width: 44px; height: 44px; filter: none; }
+.ipmb .hh-q { position: absolute; left: 42px; bottom: 38px; white-space: nowrap; border-radius: 16px 16px 16px 4px; padding: 8px 13px; font-size: 13px; transform-origin: bottom left; animation: hhPop .5s cubic-bezier(.2,.9,.3,1.3) .3s both; }
+.ipmb .hh-a { margin: 12px 0 0 0; }
+@keyframes hhPop { from { opacity: 0; transform: scale(.6) translate(-6px, 6px); } to { opacity: 1; transform: none; } }
