@@ -66,7 +66,7 @@
     store(PEND, Object.assign({ email: email, code: code, at: Date.now() }, extra || {}));
     return idt('accounts:sendOobCode', { requestType: 'EMAIL_SIGNIN', email: email, continueUrl: back, canHandleCodeInApp: true });
   }
-  function signOut(quiet) { auth = null; me = null; store(AUTH, null); notify(); if (!quiet && app) { history.replaceState(null, '', cleanUrl); route(); } }
+  function signOut(quiet) { auth = null; me = null; store(AUTH, null); if (window.IPSNav) IPSNav.mini(null); notify(); if (!quiet && app) { history.replaceState(null, '', cleanUrl); route(); } }
   function notify() { try { document.dispatchEvent(new CustomEvent('ips:member', { detail: { signedIn: !!auth } })); } catch (e) {} }
 
   /* ── views ── */
@@ -88,7 +88,8 @@
       app.innerHTML = '<div class="mn si"><h1>Sign in</h1><p class="sub2">Sign in or create an account</p>' +
         '<div class="pill"><input id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email"/>' +
         '<button id="go" aria-label="Continue">' + ARROW + '</button></div>' +
-        '<label class="chk left"><input type="checkbox" id="up" checked/><span>Email me with news and drops</span></label><div class="msg" id="msg"></div></div>';
+        '<label class="chk left"><input type="checkbox" id="up" checked/><span>Email me with news and drops</span></label><div class="msg" id="msg"></div>' +
+        '<a class="mem-hint" href="page-shop.html"><img src="logo2.png" alt=""/><span><b>Own a THEREIAM hoodie?</b>Scan the tag inside to become a member. Votes, giveaways and the care package.</span></a></div>';
       var step = function () { var em = $('em').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('msg').textContent = 'Enter a real email.'; $('em').focus(); return; } vSignIn({ email: em, updates: $('up').checked }); };
       $('go').onclick = step; $('em').onkeydown = function (e) { if (e.key === 'Enter') step(); };
       return;
@@ -215,7 +216,7 @@
     $('ph').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
       var box = M.querySelector('.prof .av'); box.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt=""/>'; box.classList.add('busy');
-      shrink(f).then(upload).then(function (u) { return save({ photo: u }, msg); }).then(syncProfile).then(function () { box.classList.remove('busy'); }).catch(function (e) { box.classList.remove('busy'); msg.textContent = e.message || 'Couldn’t upload that photo.'; });
+      shrink(f).then(upload).then(function (u) { return save({ photo: u }, msg); }).then(syncProfile).then(refreshCounts).then(function () { box.classList.remove('busy'); }).catch(function (e) { box.classList.remove('busy'); msg.textContent = e.message || 'Couldn’t upload that photo.'; });
     };
     $('e-contact').onclick = function () {
       var b = $('b-contact'); this.hidden = true;
@@ -614,7 +615,7 @@
       ]);
     }).then(function (r) { return { activity: r[0] || 0, orders: r[1] || 0, submissions: r[2] || 0, community: r[3] || 0 }; });
   }
-  function refreshCounts() { return counts().then(paintCounts).catch(function () {}); }
+  function refreshCounts() { return counts().then(function (c) { if (me && auth && window.IPSNav) IPSNav.mini({ username: me.username || '', photo: me.photo ? avURL(me.photo, 64) : '' }); paintCounts(c); }).catch(function () {}); }
   function paintCounts(c) {
     c = c || {};
     ['activity', 'orders', 'submissions', 'community'].forEach(function (k) { var t = app && app.querySelector('.acct-nav [data-t=' + k + ']'); if (t) t.setAttribute('data-n', c[k] ? (c[k] > 9 ? '9+' : c[k]) : ''); });
@@ -622,7 +623,7 @@
   }
   function paintDot(n, all) {
     if (!all) { refreshCounts(); return; }
-    document.querySelectorAll('.nav-members').forEach(function (a) { a.classList.toggle('has-dot', n > 0); a.setAttribute('data-n', n > 9 ? '9+' : n || ''); });
+    if (window.IPSNav) IPSNav.count(n);
   }
   /* iOS starts its own text loupe on a long press unless the whole page is unselectable,
      so while comments or the photo viewer are up, nothing outside a text box can be selected */

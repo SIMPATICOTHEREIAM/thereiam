@@ -27,8 +27,8 @@
   <meta name="twitter:description" content="Hand printed hoodies from Baltimore. Essentials, one-of-ones and your own colors, from $60." />
   <meta name="twitter:image" content="https://inplainsight.us.com/og-shop.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="thereiam-ui.css?v=20261225y"/>
-  <link rel="stylesheet" href="ips-lookbook.css?v=20261225y"/>
+  <link rel="stylesheet" href="thereiam-ui.css?v=20261225z"/>
+  <link rel="stylesheet" href="ips-lookbook.css?v=20261225z"/>
   <style>
     @font-face{font-family:'Northpoint';src:url('North point.ttf') format('truetype');}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -293,8 +293,9 @@
       .opt{padding:11px 8px;}
       .opt b{font-size:13px;}
     }
-  </style>
-  <link rel="stylesheet" href="thereiam-player.css?v=20261225y"/>
+  .pd-mem{display:flex;gap:8px;align-items:baseline;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.06em;line-height:1.6;color:var(--ink-mid);margin-top:10px}.pd-mem span{color:#b8841f;font-size:8px}
+</style>
+  <link rel="stylesheet" href="thereiam-player.css?v=20261225z"/>
 </head>
 <body>
 
@@ -304,7 +305,7 @@
     <nav class="pub-top-nav">
       <a href="page-archive.html">Archive</a>
       <a href="page-shop.html" class="active">Shop</a>
-      <a href="members.html">Members</a>
+      <a href="index.html#member" class="nav-acct"><span class="na-t">Log in</span></a>
     </nav>
   </div>
 </header>
@@ -416,9 +417,10 @@
 </div>
 <div class="toast" id="toast">Order copied</div>
 
-<script src="thereiam-content.js?v=20261225y"></script>
-<script src="thereiam-firebase.js?v=20261225y"></script>
-<script src="ips-lookbook.js?v=20261225y"></script>
+<script src="thereiam-content.js?v=20261225z"></script>
+<script src="thereiam-firebase.js?v=20261225z"></script>
+<script src="ips-lookbook.js?v=20261225z"></script>
+<script src="ips-nav.js?v=20261225z"></script>
 <script>
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
@@ -489,6 +491,7 @@
       '<div class="pd-info">'+
         '<div class="pd-head"><div class="pd-color"></div><div class="pd-price"></div></div>'+
         '<p class="pd-desc">Printed by hand in Baltimore.</p>'+
+        '<p class="pd-mem"><span>&#9679;</span> Every hoodie has a tag inside. Scan it and you&#8217;re a THEREIAM member.</p>'+
         '<div class="pd-spec mono"></div>'+
         '<div class="pd-sw">'+ESS.map(function(p,ci){ var P=pics(p); if(!P.length) P=['logo2.png']; return '<div class="row" data-c="'+ci+'">'+P.map(function(src,k){ return '<button class="'+(k?'':'first')+'" data-i="'+(starts[ci]+k)+'" aria-label="'+esc(colorOf(p))+' photo '+(k+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>'; }).join('')+'</div>'; }).join('')+'</div>'+
         '<div class="pd-buy"><label class="pd-size"><select aria-label="Size"><option value="" disabled selected>Size</option>'+SIZES.map(function(z){return '<option>'+z+'</option>';}).join('')+'</select></label><button class="btn pd-order"></button></div>'+
@@ -743,6 +746,6 @@
 </script>
 <!-- music / podcast keeps playing here -->
 <div id="tr-player"></div>
-<script src="thereiam-player.js?v=20261225y"></script>
+<script src="thereiam-player.js?v=20261225z"></script>
 </body>
 </html>

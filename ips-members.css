@@ -435,3 +435,8 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
   .ipmb .acct-main::-webkit-scrollbar { width: 6px; }
   .ipmb .acct-main::-webkit-scrollbar-thumb { background: rgba(26,22,18,.18); border-radius: 3px; }
 }
+/* sign in: a quiet nudge toward the hoodie */
+.ipmb .mem-hint { display: flex; align-items: center; gap: 14px; margin-top: 34px; padding: 14px 16px; border: 1px dashed rgba(184,132,31,.45); border-radius: 14px; text-decoration: none; color: #6b6258; font: 13px/1.5 Inter, -apple-system, sans-serif; text-align: left; transition: background .2s, border-color .2s; }
+.ipmb .mem-hint:hover { background: rgba(184,132,31,.06); border-color: rgba(184,132,31,.8); }
+.ipmb .mem-hint img { width: 30px; height: 30px; flex: none; filter: invert(1) sepia(1) saturate(4) hue-rotate(-16deg) brightness(.7); }
+.ipmb .mem-hint b { display: block; color: #1a1612; font-weight: 600; font-size: 13.5px; }
