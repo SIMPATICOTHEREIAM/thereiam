@@ -121,6 +121,10 @@ main{min-width:0;padding:30px 40px 80px}
 .list{overflow:hidden}
 .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--rule);transition:background .12s}
 .row:last-child{border-bottom:0}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.orow .cmeta{display:flex;flex-direction:column;gap:3px;min-width:0}.orow .cmeta span{font-size:12.5px;color:var(--mid)}.orow .odet{color:var(--dim)!important}
+.oedit{display:flex;gap:8px;align-items:center}.oedit .inp.sm{height:36px;padding:0 10px;font-size:13px;width:auto}.oedit input.inp.sm{width:150px}
+@media (max-width:700px){.orow{grid-template-columns:1fr}.oedit{flex-wrap:wrap}}
 .crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--rule)}
 .crow:last-child{border-bottom:0}
 .cav{width:36px;height:36px;border-radius:50%;background:var(--accent-bg);color:#7d5a12;display:flex;align-items:center;justify-content:center;font-weight:600}
@@ -399,6 +403,7 @@ var IC = {
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   tag: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
   vote: '<path d="m9 12 2 2 4-4"/><path d="M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M8 7V4h8v3"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'
 };
 function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg>'; }
@@ -652,6 +657,7 @@ function navHTML() {
   SEC_ORDER.forEach(function (s) { html += '<a href="#' + s + '" data-view="' + s + '">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '<span class="cnt">' + counts(s).live + '</span></a>'; });
   html += '<div class="nav-l">Shop</div>';
   SHOP_ORDER.forEach(function (s) { html += '<a href="#' + s + '" data-view="' + s + '">' + ic(SECTIONS[s].icon) + SECTIONS[s].label + '<span class="cnt">' + (s === 'ones' ? items(s).filter(function (x) { return isLive(x.d) && !x.d.sold; }).length : counts(s).live) + '</span></a>'; });
+  html += '<a href="#orders" data-view="orders">' + ic('box') + 'Orders' + (orderList().filter(openOrder).length ? '<span class="badge">' + orderList().filter(openOrder).length + '</span>' : '<span class="cnt">0</span>') + '</a>';
   html += '<a href="#checkout" data-view="checkout">' + ic('card') + 'Creator &amp; checkout</a>';
   html += '<div class="nav-l">Community</div>' +
     '<a href="#members" data-view="members">' + ic('users') + 'Members<span class="cnt">' + Object.keys(club).length + '</span></a>' +
@@ -676,6 +682,7 @@ function render() {
   else if (view === 'checkout') m.innerHTML = vCheckout();
   else if (view === 'list') m.innerHTML = vList();
   else if (view === 'members') m.innerHTML = vClub();
+  else if (view === 'orders') m.innerHTML = vOrders();
   else if (view === 'codes') m.innerHTML = vCodes();
   else if (view === 'votes') m.innerHTML = vPolls();
   else if (view === 'comments') m.innerHTML = vComments();
@@ -683,7 +690,7 @@ function render() {
   else if (SECTIONS[view]) m.innerHTML = vSection(view);
   wire();
 }
-function route() { var h = location.hash.slice(1); view = (['overview', 'submissions', 'settings', 'checkout', 'list', 'members', 'codes', 'votes', 'giveaways', 'comments'].indexOf(h) > -1 || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
+function route() { var h = location.hash.slice(1); view = (['overview', 'submissions', 'settings', 'checkout', 'list', 'members', 'codes', 'votes', 'giveaways', 'comments', 'orders'].indexOf(h) > -1 || SECTIONS[h]) ? h : 'overview'; q = ''; render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 $('menu').onclick = function () { $('side').classList.toggle('on'); };
 
@@ -1368,9 +1375,54 @@ function vClub() {
     var nos = memberNos(x.id);
     return '<div class="crow"><div class="cav">' + esc((x.d.name || x.d.email || '?').charAt(0).toUpperCase()) + '</div><div class="cmeta"><b>' + esc(x.d.name || 'No name yet') + '</b><span>' + esc(x.d.email || '') + '</span></div>' +
       '<div class="cnos">' + (nos.length ? nos.map(function (n) { return '<span class="pill pub">No. ' + pad3(n) + '</span>'; }).join('') : (x.d.monthly ? '' : '<span class="pill hid">Not in</span>')) + '</div>' +
-      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Newsletter</span>' : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
+      '<div class="cside"><button class="pill ' + (x.d.monthly ? 'pub' : 'hid') + '" data-monthly="' + esc(x.id) + '" title="Paying $5 a month as a rewards member">' + (x.d.monthly ? 'Rewards ✓' : 'Rewards') + '</button>' + (x.d.updates ? '<span class="pill cat">Newsletter</span>' + (x.d.mail ? '<span class="pill cat">Mailing list</span>' : '') : '') + '<span class="dim">Joined ' + esc(dshort(x.d.joined)) + '</span></div></div>';
   }).join('') : '<div class="empty"><b>No members yet</b>When someone registers a hoodie from the QR code on their card, they show up here.</div>') + '</div>';
   return h;
+}
+
+/* ── orders: members follow these from their account ── */
+var orders = {}, orderFilter = 'open';
+var O_STEPS = ['requested', 'confirmed', 'printing', 'shipped', 'delivered', 'cancelled'];
+function orderList() { return Object.keys(orders).map(function (k) { return { id: k, d: orders[k] || {} }; }).sort(function (a, b) { return String(b.d.createdAt || '').localeCompare(String(a.d.createdAt || '')); }); }
+function openOrder(x) { return ['delivered', 'cancelled'].indexOf(x.d.status) < 0; }
+function uidByEmail(e) { e = String(e || '').trim().toLowerCase(); var k = Object.keys(club).filter(function (u) { return String((club[u] || {}).email || '').toLowerCase() === e; })[0]; return k || ''; }
+function vOrders() {
+  var L = orderList(), op = L.filter(openOrder), shown = orderFilter === 'open' ? op : L;
+  var names = [];
+  ['essentials', 'ones'].forEach(function (s) { if (SECTIONS[s]) items(s).forEach(function (x) { if (x.d.name && names.indexOf(x.d.name) < 0) names.push(x.d.name); }); });
+  var h = head('Orders', op.length + ' open · ' + L.length + ' total');
+  h += lockNote();
+  h += '<div class="card set"><h3>Add an order</h3><p>For orders that came in by DM or email. If the email belongs to a member, it shows in their account.</p>' +
+    '<div class="two"><label class="fld"><span>Customer email</span><input class="inp" id="o_em" type="email" list="o_mem" placeholder="name@email.com"/><datalist id="o_mem">' + clubList().map(function (x) { return x.d.email ? '<option value="' + esc(x.d.email) + '">' + esc(x.d.name || '') + '</option>' : ''; }).join('') + '</datalist></label>' +
+    '<label class="fld"><span>Item</span><input class="inp" id="o_item" list="o_names" placeholder="Essential · Black"/><datalist id="o_names">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label></div>' +
+    '<div class="two"><label class="fld"><span>Size and details</span><input class="inp" id="o_det" placeholder="Size: XL"/></label>' +
+    '<label class="fld"><span>Price</span><input class="inp" id="o_price" type="number" min="0" step="1" placeholder="60"/></label></div>' +
+    '<button class="btn primary" id="o_go">' + ic('plus') + 'Add order</button></div>';
+  h += '<div class="seg" style="margin-bottom:14px">' + [['open', 'Open', op.length], ['all', 'All', L.length]].map(function (f) { return '<button data-of="' + f[0] + '" class="' + (orderFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
+  h += '<div class="card">' + (shown.length ? shown.map(function (x) {
+    var o = x.d, who = o.uid ? (club[o.uid] || {}) : null;
+    return '<div class="orow"><div class="cmeta"><b>' + esc(o.item || 'Order') + (o.price != null ? ' · $' + esc(o.price) : '') + '</b>' +
+      '<span>' + esc((who && who.name) || o.name || '') + (o.email ? ' · ' + esc(o.email) : '') + ' · ' + esc(String(o.createdAt || '').slice(0, 10)) + (o.via ? ' · via ' + esc(o.via) : '') + (o.uid ? '' : ' · not linked to an account') + '</span>' +
+      (o.details ? '<span class="odet">' + esc(String(o.details).replace(/\n/g, ' · ')) + '</span>' : '') + '</div>' +
+      '<div class="oedit"><select class="inp sm" data-os="' + esc(x.id) + '">' + O_STEPS.map(function (st) { return '<option value="' + st + '"' + (o.status === st ? ' selected' : '') + '>' + st.charAt(0).toUpperCase() + st.slice(1) + '</option>'; }).join('') + '</select>' +
+      '<select class="inp sm" data-oc="' + esc(x.id) + '"><option value="">Carrier</option>' + ['USPS', 'UPS', 'FedEx'].map(function (c) { return '<option' + (o.carrier === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<input class="inp sm" data-ot="' + esc(x.id) + '" placeholder="Tracking #" value="' + esc(o.tracking || '') + '"/>' +
+      '<button class="icon-btn bad" title="Delete this order" data-od="' + esc(x.id) + '">' + ic('trash') + '</button></div></div>';
+  }).join('') : '<div class="empty"><b>' + (orderFilter === 'open' ? 'No open orders' : 'No orders yet') + '</b>Orders from signed-in members land here automatically.</div>') + '</div>';
+  return h;
+}
+async function patchOrder(id, patch, msg) {
+  patch.updatedAt = now();
+  try { await api('PATCH', '/orders/' + id, patch); Object.assign(orders[id], patch); toast(msg || 'Order updated'); render(); } catch (e) { toast('Couldn’t save: ' + e.message); }
+}
+async function addOrder() {
+  var em = $('o_em').value.trim(), item = $('o_item').value.trim(), det = $('o_det').value.trim(), pr = $('o_price').value;
+  if (!item) { toast('Add the item'); return; }
+  var t = now(), o = { item: item.slice(0, 200), status: 'confirmed', createdAt: t, updatedAt: t, via: 'admin' };
+  if (em) { o.email = em.slice(0, 254); var u = uidByEmail(em); if (u) { o.uid = u; if (club[u].name) o.name = club[u].name.slice(0, 120); } }
+  if (det) o.details = (item + '\n' + det).slice(0, 600);
+  if (pr !== '') o.price = +pr;
+  try { var r = await api('POST', '/orders', o); orders[r.name] = o; render(); toast(o.uid ? 'Order added to their account' : 'Order added'); } catch (e) { toast('Couldn’t add: ' + e.message); }
 }
 
 function vCodes() {
@@ -1556,10 +1608,19 @@ function wireCommunity(m) {
     try { await navigator.clipboard.writeText(e.join(', ')); toast(e.length + ' email' + (e.length === 1 ? '' : 's') + ' copied. Paste them into BCC.'); } catch (x) { toast('Couldn’t copy'); }
   };
   if ((c = $('c_csv'))) c.onclick = function () {
-    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Newsletter']].concat(clubList().map(function (x) { return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no']; }));
+    var rows = [['Name', 'Email', 'Hoodies', 'Rewards', 'Joined', 'Newsletter', 'Mailing list', 'Address', 'Address 2', 'City', 'State', 'ZIP']].concat(clubList().map(function (x) { var ad = x.d.address || {}; return [x.d.name || '', x.d.email || '', memberNos(x.id).map(function (n) { return 'No. ' + pad3(n); }).join(' '), x.d.monthly ? 'yes' : 'no', (x.d.joined || '').slice(0, 10), x.d.updates ? 'yes' : 'no', x.d.mail ? 'yes' : 'no', ad.line1 || '', ad.line2 || '', ad.city || '', ad.state || '', ad.zip || '']; }));
     download('thereiam-members-' + now().slice(0, 10) + '.csv', rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'));
   };
   if ((c = $('g_go'))) c.onclick = makeCodes;
+  if ((c = $('o_go'))) c.onclick = addOrder;
+  m.querySelectorAll('[data-of]').forEach(function (b) { b.onclick = function () { orderFilter = b.dataset.of; render(); }; });
+  m.querySelectorAll('[data-os]').forEach(function (el) { el.onchange = function () { patchOrder(el.dataset.os, { status: el.value }, 'Marked ' + el.value); }; });
+  m.querySelectorAll('[data-oc]').forEach(function (el) { el.onchange = function () { patchOrder(el.dataset.oc, { carrier: el.value }); }; });
+  m.querySelectorAll('[data-ot]').forEach(function (el) { el.onchange = function () { var v = el.value.trim(); var p = { tracking: v }; if (v && orders[el.dataset.ot].status !== 'delivered') p.status = 'shipped'; patchOrder(el.dataset.ot, p, v ? 'Tracking saved' : 'Tracking removed'); }; });
+  m.querySelectorAll('[data-od]').forEach(function (b) { b.onclick = async function () {
+    if (!(await confirmBox('Delete this order?', 'It disappears from the customer’s account too.', 'Delete'))) return;
+    try { await api('DELETE', '/orders/' + b.dataset.od); delete orders[b.dataset.od]; render(); toast('Order deleted'); } catch (e) { toast('Couldn’t delete: ' + e.message); }
+  }; });
   if ((c = $('g_print'))) c.onclick = function () { var L = hoodieList().filter(function (x) { return codeFilter === 'open' ? !x.d.claimedBy : codeFilter === 'done' ? x.d.claimedBy : true; }).sort(function (a, b) { return a.d.no - b.d.no; }); printCards(L.map(function (x) { return x.id; })); };
   m.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { codeFilter = b.dataset.cf; render(); }; });
   m.querySelectorAll('[data-monthly]').forEach(function (b) { b.onclick = async function () {
@@ -1584,6 +1645,7 @@ function wireCommunity(m) {
 }
 async function loadCommunity() {
   try { comments = (await api('GET', '/comments')) || {}; } catch (e) { comments = {}; }
+  try { orders = (await api('GET', '/orders')) || {}; } catch (e) { orders = {}; }
   var res = await Promise.all(['/members', '/hoodies', '/polls', '/votes', '/giveaways'].map(function (p) {
     return api('GET', p).catch(function (e) { if (e.status === 401 || /denied/i.test(e.message)) clubErr = 'Members, codes, votes and giveaways are locked until the updated database rules (firebase-rules.json) are published.'; return {}; });
   }));

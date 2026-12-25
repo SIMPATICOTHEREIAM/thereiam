@@ -230,6 +230,8 @@
     .m-actions .ghost{background:transparent;cursor:pointer;}
     .m-actions .ghost span+span{display:none;}
     .m-actions #m-pay{justify-content:space-between;}
+    .m-track{font-size:13px;color:var(--ink-mid);margin:14px 0 0;line-height:1.5;}
+    .m-track a{color:var(--ink);}
     .m-close{background:none;border:none;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:var(--ink-dim);cursor:pointer;margin-top:10px;width:100%;padding:8px;}
     .m-fine{font-size:7.5px;color:var(--ink-dim);text-align:center;margin-top:12px;line-height:1.8;}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:12px 18px;opacity:0;transition:all .3s;z-index:120;pointer-events:none;}
@@ -407,6 +409,7 @@
       <button class="btn" id="m-dm"><span>Copy &amp; DM @__thereiam</span><span>→</span></button>
       <a class="ghost" id="m-mail" href="#">Email the order</a>
     </div>
+    <div class="m-track" id="m-track"></div>
     <div class="m-fine mono" id="m-fine">Secure card checkout is coming soon.<br/>Until then, orders are confirmed by DM or email.</div>
     <button class="m-close" onclick="closeOrder()">Close</button>
   </div>
@@ -689,9 +692,29 @@
   });
 
   /* ── Order modal ── */
-  var modal=document.getElementById('modal'), cur='';
+  var modal=document.getElementById('modal'), cur='', curO=null;
+  /* signed-in members: the order is logged to their account so they can follow it */
+  var MA='ips_member_auth';
+  function mAuth(){ try{ return JSON.parse(localStorage.getItem(MA)||'null'); }catch(e){ return null; } }
+  function mToken(){
+    var a=mAuth(), CFG=window.THEREIAM_CONFIG||{}; if(!a) return Promise.reject();
+    if(Date.now()<a.exp-60000) return Promise.resolve(a);
+    return fetch('https://securetoken.googleapis.com/v1/token?key='+CFG.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)})
+      .then(function(r){return r.json();}).then(function(j){ if(!j.id_token) throw 0; a.idToken=j.id_token; a.refreshToken=j.refresh_token; a.exp=Date.now()+(+j.expires_in||3600)*1000; try{localStorage.setItem(MA,JSON.stringify(a));}catch(e){} return a; });
+  }
+  function logOrder(via){
+    if(!curO || curO.logged) return; var o=curO; o.logged=true;
+    mToken().then(function(a){
+      var CFG=window.THEREIAM_CONFIG||{}, t=new Date().toISOString();
+      var body={uid:a.uid,email:a.email||'',item:String(o.title).slice(0,200),details:String(o.sum).slice(0,600),status:'requested',createdAt:t,updatedAt:t,via:via};
+      if(+o.price>=0) body.price=+o.price;
+      return fetch(CFG.db+'/orders.json?auth='+a.idToken,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    }).catch(function(){ o.logged=false; });
+  }
   window.openOrder=function(title,sum,url,price){
-    cur='THEREIAM order\n'+sum;
+    cur='THEREIAM order\n'+sum; curO={title:title,sum:sum,price:price};
+    var tr=document.getElementById('m-track');
+    if(tr) tr.innerHTML=mAuth()?'This order will show in your account.':'<a href="index.html#member">Sign in</a> to follow this order in your account.';
     var pay=document.getElementById('m-pay'), dm=document.getElementById('m-dm'), fine=document.getElementById('m-fine');
     if(PAY_ON && url){
       pay.href=url; pay.style.display=''; document.getElementById('m-pay-price').textContent='$'+price;
@@ -710,8 +733,11 @@
   document.getElementById('m-dm').onclick=function(){
     var t=document.getElementById('toast');
     function go(){t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2200); window.open(IG,'_blank','noopener');}
+    logOrder('dm');
     if(navigator.clipboard){navigator.clipboard.writeText(cur).then(go,go);} else go();
   };
+  document.getElementById('m-mail').addEventListener('click',function(){ logOrder('email'); });
+  document.getElementById('m-pay').addEventListener('click',function(){ logOrder('card'); });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOrder();});
 })();
 </script>

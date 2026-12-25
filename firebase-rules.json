@@ -98,6 +98,29 @@
             ".validate": "newData.val() == true && root.child('hoodies').child($code).child('claimedBy').val() == $uid"
           }
         },
+        "address": {
+          "line1": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "line2": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "city": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "state": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "zip": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "mail": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }
@@ -157,6 +180,60 @@
             ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && (root.child('members').child($uid).child('hoodies').exists() || root.child('members').child($uid).child('monthly').val() == true)",
             ".validate": "newData.val() == true && $post.length <= 80 && root.child('comments').child($post).child($cid).exists()"
           }
+        }
+      }
+    },
+    "orders": {
+      ".read": "auth != null && auth.token.email == 'martrell@thereiam.info' || (auth != null && query.orderByChild == 'uid' && query.equalTo == auth.uid)",
+      ".indexOn": [
+        "uid",
+        "email"
+      ],
+      "$oid": {
+        ".read": "auth != null && auth.token.email == 'martrell@thereiam.info' || (auth != null && data.child('uid').val() == auth.uid)",
+        ".write": "auth != null && auth.token.email == 'martrell@thereiam.info' || (auth != null && auth.token.email_verified == true && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('status').val() == 'requested')",
+        ".validate": "newData.hasChildren(['item', 'status', 'createdAt'])",
+        "uid": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 254"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "item": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "details": {
+          ".validate": "newData.isString() && newData.val().length <= 600"
+        },
+        "price": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(requested|confirmed|printing|shipped|delivered|cancelled)$/)"
+        },
+        "carrier": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "tracking": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "createdAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "updatedAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "via": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
