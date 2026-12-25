@@ -427,3 +427,11 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .ipc-ment button { display: flex; align-items: center; gap: 10px; border: 0; background: none; border-radius: 10px; padding: 7px 10px; cursor: pointer; text-align: left; font: 600 14px Inter, -apple-system, sans-serif; color: #1a1612; -webkit-tap-highlight-color: transparent; }
 .ipc-ment button .ipc-av { width: 30px; height: 30px; font-size: 12px; flex: none; }
 .ipc-ment button.on, .ipc-ment button:hover { background: rgba(184,132,31,.1); }
+/* desktop: menu fixed on the left, options scroll on their own */
+@media (min-width: 900px) {
+  .ipmb .acct { align-items: stretch; height: var(--acct-h, auto); }
+  .ipmb .acct-nav { position: static; align-self: start; }
+  .ipmb .acct-main { height: var(--acct-h, auto); overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 120px 4px; margin-right: -14px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(26,22,18,.18) transparent; }
+  .ipmb .acct-main::-webkit-scrollbar { width: 6px; }
+  .ipmb .acct-main::-webkit-scrollbar-thumb { background: rgba(26,22,18,.18); border-radius: 3px; }
+}

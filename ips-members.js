@@ -165,7 +165,16 @@
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
     app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); }; });
     ({ profile: vProfile, activity: vActivity, orders: vOrders, submissions: vSubs, community: vCommunity })[tab]();
+    paneFit();
     refreshCounts();
+  }
+  /* desktop: the menu stays put and the right side scrolls on its own */
+  function paneFit() {
+    var a = app && app.querySelector('.acct'); if (!a) return;
+    if (!matchMedia('(min-width: 900px)').matches) { a.style.removeProperty('--acct-h'); return; }
+    var top = a.getBoundingClientRect().top + scrollY;
+    a.style.setProperty('--acct-h', Math.max(420, innerHeight - top - 16) + 'px');
+    if (!paneFit.w) { paneFit.w = 1; addEventListener('resize', function () { paneFit(); }); }
   }
   function secH(title, btn, id) { return '<div class="sec-h"><h3>' + title + '</h3>' + (btn ? '<button class="sbtn" id="' + id + '">' + btn + '</button>' : '') + '</div>'; }
   function addrText(a) { return a && a.line1 ? [a.line1, a.line2, [a.city, a.state].filter(Boolean).join(', ') + (a.zip ? ' ' + a.zip : '')].filter(Boolean).map(esc).join('<br/>') : ''; }
