@@ -67,6 +67,12 @@
   function gestures(el, h) {
     var hold = 0, held = false, last = 0, lx = 0, ly = 0, tapT = 0, sx = 0, sy = 0, down = false;
     el.classList.add('lk-g');
+    var H = document.documentElement, relT = 0;
+    var lock = function () { clearTimeout(relT); H.classList.add('ips-nosel'); };
+    var release = function () { clearTimeout(relT); relT = setTimeout(function () { if (!document.querySelector('.fd.on, .ipc-sheet.on')) H.classList.remove('ips-nosel'); }, 700); };
+    el.addEventListener('touchstart', lock, { passive: true });
+    el.addEventListener('touchend', release); el.addEventListener('touchcancel', release);
+    el.addEventListener('selectstart', function (e) { e.preventDefault(); });
     el.addEventListener('pointerdown', function (e) {
       if (e.button > 0) return; down = true; held = false; sx = e.clientX; sy = e.clientY; clearTimeout(hold);
       if (h.hold) hold = setTimeout(function () { held = true; down = false; if (navigator.vibrate) navigator.vibrate(12); h.hold(); }, 450);
