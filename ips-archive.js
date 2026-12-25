@@ -93,7 +93,7 @@
         el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
         restore();
         var b = el.querySelector('.lk-talk'); if (!b) return;
-        IPSMembers.opener(b, p.id);
+        IPSMembers.opener(b, p.id, { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) });
         if (wide) b.onclick = function () { openLightbox(i); };
       }
     });
@@ -259,7 +259,7 @@
     rbox.classList.toggle('has-c', !!window.IPSMembers && wide);
     if (window.IPSMembers) {
       if (wide) IPSMembers.comments(w.id, $('rd-comments'), { panel: true });
-      else { $('rd-comments').innerHTML = ''; IPSMembers.opener($('rd-talk'), w.id); }
+      else { $('rd-comments').innerHTML = ''; IPSMembers.opener($('rd-talk'), w.id, { title: w.title }); }
     }
     rbox.querySelector('.rd-main').scrollTop = 0;
     rbox.scrollTop = 0;
@@ -276,7 +276,7 @@
     fig.classList.toggle('has-c', !!window.IPSMembers && wide); $('lightbox').classList.toggle('has-c', !!window.IPSMembers && wide);
     if (window.IPSMembers) {
       if (wide) IPSMembers.comments(p.id, $('lb-comments'), { panel: true });
-      else { $('lb-comments').innerHTML = ''; IPSMembers.opener($('lb-talk'), p.id); }
+      else { $('lb-comments').innerHTML = ''; IPSMembers.opener($('lb-talk'), p.id, { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }); }
     }
   }
   function lbStep(d) { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; paintLb(); }

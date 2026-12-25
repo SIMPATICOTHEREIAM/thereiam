@@ -149,7 +149,7 @@
     return '<div class="' + cls + '">' + (src ? '<img src="' + esc(src) + '" alt=""/>' : '<span>' + l + '</span>') + '</div>';
   }
   /* ── the account: profile, orders, community ── */
-  var tab = 'profile', welcome = null;
+  var tab = 'profile', welcome = null, pickName = false;
   var I = {
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -177,8 +177,9 @@
     var h = '';
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<div class="pm"><div class="pn">' + esc(me.name || 'Your name') + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
-    h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Name</span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
+      '<div class="pm"><div class="pn">' + (me.username ? '@' + esc(me.username) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+    h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username<small class="hint">Shown on your comments</small></span><b>' + (me.username ? '@' + esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
+      '<div class="row"><span>Name<small class="hint">Only you and THEREIAM see this</small></span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
     var a = me.address;
     h += secH('Address', a && a.line1 ? 'Edit' : 'Add', 'e-addr') + '<div class="box" id="b-addr">' + (a && a.line1 ? '<div class="row top"><span class="ri">' + I.pin + 'Ships to</span><b class="ad">' + addrText(a) + '</b></div>' : '<div class="row"><span class="ri muted">' + I.pin + 'No address added</span></div>') + '</div>';
@@ -192,14 +193,19 @@
     $('ph').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
       var box = M.querySelector('.prof .av'); box.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt=""/>'; box.classList.add('busy');
-      shrink(f).then(upload).then(function (u) { return save({ photo: u }, msg); }).then(function () { box.classList.remove('busy'); }).catch(function (e) { box.classList.remove('busy'); msg.textContent = e.message || 'Couldn’t upload that photo.'; });
+      shrink(f).then(upload).then(function (u) { return save({ photo: u }, msg); }).then(syncProfile).then(function () { box.classList.remove('busy'); }).catch(function (e) { box.classList.remove('busy'); msg.textContent = e.message || 'Couldn’t upload that photo.'; });
     };
     $('e-contact').onclick = function () {
       var b = $('b-contact'); this.hidden = true;
-      b.innerHTML = '<div class="row edit"><span>Name</span><input id="f-nm" maxlength="80" autocomplete="name" value="' + esc(me.name || '') + '"/></div><div class="row"><span>Email</span><b class="muted">' + esc(me.email || auth.email || '') + '</b></div>' +
+      b.innerHTML = '<div class="row edit"><span>Username</span><span class="at-in">@<input id="f-un" maxlength="20" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="yourname" value="' + esc(me.username || '') + '"/></span></div>' +
+        '<div class="row edit"><span>Name</span><input id="f-nm" maxlength="80" autocomplete="name" value="' + esc(me.name || '') + '"/></div><div class="row"><span>Email</span><b class="muted">' + esc(me.email || auth.email || '') + '</b></div>' +
         '<div class="row acts"><button class="link" data-x>Cancel</button><button class="sbtn dark" id="s-contact">Save</button></div>';
-      b.querySelector('[data-x]').onclick = vProfile; $('f-nm').focus();
-      $('s-contact').onclick = function () { this.disabled = true; save({ name: $('f-nm').value.trim().slice(0, 80) }, msg).then(vProfile).catch(function () {}); };
+      b.querySelector('[data-x]').onclick = vProfile; (me.username ? $('f-nm') : $('f-un')).focus();
+      $('s-contact').onclick = function () {
+        var btn = this, un = $('f-un').value; btn.disabled = true; msg.textContent = '';
+        (un.trim() ? setUsername(un) : Promise.resolve()).then(function () { return save({ name: $('f-nm').value.trim().slice(0, 80) }, msg); })
+          .then(vProfile).catch(function (e) { msg.textContent = e.message || 'Couldn’t save.'; btn.disabled = false; });
+      };
     };
     $('e-pw').onclick = function () {
       var b = $('b-pw'); this.hidden = true;
@@ -231,6 +237,7 @@
       };
     }
     $('e-addr').onclick = function () { addrForm(false); };
+    if (pickName || !me.username) { if (pickName) { pickName = false; $('e-contact').click(); } }
     $('t-news').onchange = function () { save({ updates: this.checked }, msg); };
     $('t-mail').onchange = function () {
       if (this.checked && !(me.address && me.address.line1)) { this.checked = false; msg.textContent = 'Add your address so we know where to send them.'; addrForm(true); return; }
@@ -352,6 +359,7 @@
     });
   }
   function afterSignIn() {
+    syncProfile();
     if (!code) return vHome();
     return api('GET', '/hoodies/' + encodeURIComponent(code), undefined, true).then(function (h) {
       hoodie = h;
@@ -414,52 +422,97 @@
     return '<span class="ipc-av"' + (photo ? '' : ' style="background:' + TONES[Math.abs(h) % TONES.length] + '"') + '>' +
       (photo ? '<img src="' + esc(avURL(photo, 64)) + '" alt=""/>' : esc(n.charAt(0).toUpperCase())) + '</span>';
   }
+  function keyOf(id) { return String(id).replace(/[.#$\[\]\/]/g, '_').slice(0, 80); }
+  /* public profiles: @username and photo, so comments never show a real name and old comments pick up new photos */
+  var PROF = {}, ADMIN = 'martrell@thereiam.info';
+  function profiles(uids) {
+    var need = uids.filter(function (u, i) { return u && uids.indexOf(u) === i && !(u in PROF); });
+    return Promise.all(need.map(function (u) { return api('GET', '/profiles/' + u, undefined, true).then(function (p) { PROF[u] = p || null; }).catch(function () { PROF[u] = null; }); }));
+  }
+  function handle(c) { var p = PROF[c.uid]; return p && p.username ? p.username : String(c.name || 'member').split(' ')[0].toLowerCase(); }
+  function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, '$1<em class="ipc-at">@$2</em>'); }
+  function syncProfile() {
+    if (!auth || !me) return Promise.resolve();
+    var p = {}; if (me.username) p.username = me.username; if (me.photo) p.photo = me.photo; if (auth.email === ADMIN) p.badge = 'THEREIAM';
+    if (!Object.keys(p).length) return Promise.resolve();
+    return api('PATCH', '/profiles/' + auth.uid, p).then(function () { PROF[auth.uid] = Object.assign({}, PROF[auth.uid] || {}, p); }).catch(function () {});
+  }
+  function setUsername(n) {
+    n = String(n || '').trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z0-9_.]{3,20}$/.test(n)) return Promise.reject(new Error('Usernames are 3–20 letters, numbers, dots or underscores.'));
+    if (n === me.username) return Promise.resolve();
+    var old = me.username;
+    return api('GET', '/usernames/' + n, undefined, true).then(function (u) {
+      if (u && u !== auth.uid) throw new Error('@' + n + ' is taken.');
+      return api('PUT', '/usernames/' + n, auth.uid);
+    }).then(function () { return api('PATCH', '/members/' + auth.uid, { username: n }); })
+      .then(function () { me.username = n; return syncProfile(); })
+      .then(function () { if (old && old !== n) return api('DELETE', '/usernames/' + old).catch(function () {}); });
+  }
+  var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
+  var SEND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   function comments(postId, box, opts) {
     opts = opts || {};
     if (!box || !postId) return;
-    var key = String(postId).replace(/[.#$\[\]\/]/g, '_').slice(0, 80);
+    var key = keyOf(postId), data = {}, replyTo = null;
     box.classList.add('ipc'); box.classList.toggle('ipc-panel', !!opts.panel);
-    box.innerHTML = '<div class="ipc-h"><span class="ipc-n"></span>Comments</div><div class="ipc-form"></div><div class="ipc-list"><div class="ipc-wait"></div></div>';
+    box.innerHTML = '<div class="ipc-h">' + (opts.thumb ? '<span class="ipc-ctx" style="background-image:url(\'' + esc(opts.thumb).replace(/'/g, '%27') + '\')"></span>' : '') +
+      '<span class="ipc-ht"><b>Comments</b>' + (opts.title ? '<small>' + esc(opts.title) + '</small>' : '') + '</span><span class="ipc-n"></span></div>' +
+      '<div class="ipc-form"></div><div class="ipc-list"><div class="ipc-wait"></div></div>';
     if (opts.panel) box.appendChild(box.querySelector('.ipc-form'));
-    var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form'), data = {};
+    var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form');
+    function one(c, isReply) {
+      var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(h) + '</b>' + (P.badge ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + '</span></div>' +
+        '<p>' + mentions(c.text) + '</p>' +
+        '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">' + BUBBLE + 'Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>';
+    }
     function paint() {
-      var arr = Object.keys(data || {}).map(function (k) { var c = data[k]; c._k = k; return c; }).filter(function (c) { return c && c.text; })
-        .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-      box.querySelector('.ipc-n').textContent = arr.length ? arr.length + ' ' : ''; if (opts.onCount) opts.onCount(arr.length);
-      list.innerHTML = arr.length ? arr.map(function (c) {
-        var mine = auth && c.uid === auth.uid;
-        return '<div class="ipc-c"><div class="ipc-top">' + cav(c.name, c.photo) + '<b>' + esc(c.name || 'Member') + '</b><span>· ' + esc(ago(c.at)) + '</span></div>' +
-          '<p>' + esc(c.text) + '</p>' +
-          '<div class="ipc-m"><button data-rep="' + esc((c.name || '').split(' ')[0]) + '">Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>';
-      }).join('') : '<div class="ipc-empty">' + (opts.emptyText || 'No comments yet. Start it off.') + '</div>';
+      var all = Object.keys(data || {}).map(function (k) { var c = data[k]; if (c) c._k = k; return c; }).filter(function (c) { return c && c.text; });
+      var top = all.filter(function (c) { return !c.parent || !data[c.parent]; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      var kids = {}; all.forEach(function (c) { if (c.parent && data[c.parent]) (kids[c.parent] = kids[c.parent] || []).push(c); });
+      box.querySelector('.ipc-n').textContent = all.length || ''; if (opts.onCount) opts.onCount(all.length);
+      list.innerHTML = top.length ? top.map(function (c) {
+        var k = (kids[c._k] || []).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+        return '<div class="ipc-th">' + one(c) + (k.length ? '<div class="ipc-kids">' + k.map(function (r) { return one(r, true); }).join('') + '</div>' : '') + '</div>';
+      }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
       list.querySelectorAll('[data-del]').forEach(function (b) {
         b.onclick = function () { b.disabled = true; api('DELETE', '/comments/' + key + '/' + b.dataset.del).then(refresh).catch(function () { b.disabled = false; }); };
       });
       list.querySelectorAll('[data-rep]').forEach(function (b) {
-        b.onclick = function () { var ta = form.querySelector('.ipc-in'); if (!ta) { goMember(); return; } ta.value = '@' + b.dataset.rep + ' '; ta.focus(); ta.oninput && ta.oninput(); };
+        b.onclick = function () {
+          var ta = form.querySelector('.ipc-in'); if (!ta) { goMember(); return; }
+          var c = data[b.dataset.rep]; replyTo = { top: c && c.parent && data[c.parent] ? c.parent : b.dataset.rep, h: b.dataset.h };
+          var chip = form.querySelector('.ipc-reply'); chip.hidden = false; chip.querySelector('b').textContent = '@' + replyTo.h;
+          ta.focus();
+        };
       });
     }
     function refresh() {
-      return api('GET', '/comments/' + key, undefined, true)
-        .then(function (r) { data = r || {}; paint(); }).catch(function () { list.innerHTML = '<div class="ipc-empty">Comments couldn’t load.</div>'; });
+      return api('GET', '/comments/' + key, undefined, true).then(function (r) {
+        data = r || {};
+        return profiles(Object.keys(data).map(function (k) { return data[k] && data[k].uid; }));
+      }).then(paint).catch(function () { list.innerHTML = '<div class="ipc-empty"><b>Comments couldn’t load</b></div>'; });
     }
     function paintForm() {
       ensureMe().then(function (m) {
-        if (!auth || !m || !owns()) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>' + (auth && m ? 'Members can join the conversation' : 'Log in to join the conversation') + '</a>'; wireHome(form); return; }
-        form.innerHTML = '<div class="ipc-box"><textarea class="ipc-in" maxlength="500" rows="1" placeholder="Join the conversation"></textarea><div class="ipc-bar"><span class="ipc-as">' + cav(m.name || m.email, m.photo) + esc(m.name || '') + '</span><button class="ipc-go" disabled>Comment</button></div></div>';
-        var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go');
-        var bx = form.querySelector('.ipc-box');
-        ta.onfocus = function () { bx.classList.add('open'); };
-        ta.onblur = function () { if (!ta.value.trim()) bx.classList.remove('open'); };
-        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; go.disabled = !ta.value.trim(); if (ta.value) bx.classList.add('open'); };
+        if (!auth || !m || !owns()) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>' + (auth && m ? 'Become a member to join the conversation' : 'Log in to join the conversation') + '</a>'; wireHome(form); return; }
+        if (!m.username) { form.innerHTML = '<a class="ipc-box ipc-login" href="#member" data-member-home>Pick a username to join the conversation</a>'; wireHome(form); form.querySelector('a').addEventListener('click', function () { tab = 'profile'; pickName = true; }); return; }
+        syncProfile();
+        form.innerHTML = '<div class="ipc-reply" hidden>Replying to <b></b><button aria-label="Cancel reply">✕</button></div>' +
+          '<div class="ipc-box">' + cav(m.username, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment as @' + esc(m.username) + '"></textarea><button class="ipc-go" disabled aria-label="Post">' + SEND + '</button></div>';
+        var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go'), chip = form.querySelector('.ipc-reply');
+        chip.querySelector('button').onclick = function () { replyTo = null; chip.hidden = true; };
+        ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
         ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
         go.onclick = function () {
           var t = ta.value.trim(); if (!t) return;
-          if (!m.name) { goMember(); return; }
           go.disabled = true;
-          var c = { uid: auth.uid, name: m.name, text: t.slice(0, 500), at: now() }; if (m.photo) c.photo = m.photo;
+          if (replyTo && t.toLowerCase().indexOf('@' + replyTo.h) !== 0) t = '@' + replyTo.h + ' ' + t;
+          var c = { uid: auth.uid, name: m.username, text: t.slice(0, 500), at: now() };
+          if (replyTo) c.parent = replyTo.top;
           api('POST', '/comments/' + key, c)
-            .then(function () { ta.value = ''; ta.oninput(); return refresh(); }).then(function () { list.scrollTop = list.scrollHeight; })
+            .then(function () { ta.value = ''; ta.oninput(); var was = replyTo; replyTo = null; chip.hidden = true; return refresh().then(function () { if (!was) list.scrollTop = list.scrollHeight; }); })
             .catch(function () { go.disabled = false; });
         };
       });
@@ -468,8 +521,7 @@
   }
   /* phone: comments in a sheet that slides up */
   var sheet = null;
-  function keyOf(id) { return String(id).replace(/[.#$\[\]\/]/g, '_').slice(0, 80); }
-  function openSheet(postId, onCount) {
+  function openSheet(postId, onCount, ctx) {
     if (!sheet) {
       sheet = document.createElement('div'); sheet.className = 'ipc-sheet';
       sheet.innerHTML = '<div class="ipc-veil"></div><div class="ipc-pane"><div class="ipc-grab"><i></i></div><div class="ipc-body"></div></div>';
@@ -490,19 +542,20 @@
       }, { passive: false });
       pane.addEventListener('touchend', function () { if (y0 != null) end(); });
     }
-    comments(postId, sheet.querySelector('.ipc-body'), { panel: true, onCount: onCount });
+    comments(postId, sheet.querySelector('.ipc-body'), Object.assign({ panel: true, onCount: onCount }, ctx || {}));
     var H = document.documentElement, B = document.body;
     if (!sheet._lock) { sheet._lock = { h: H.style.overflow, b: B.style.overflow, y: scrollY }; H.style.overflow = 'hidden'; B.style.overflow = 'hidden'; }
     requestAnimationFrame(function () { sheet.classList.add('on'); });
   }
   function closeSheet() { if (sheet) { sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
+  addEventListener('hashchange', function () { closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
-  function opener(btn, postId) {
+  function opener(btn, postId, ctx) {
     if (!btn) return;
     var lab = btn.querySelector('span');
     var set = function (n) { lab.textContent = n ? (n === 1 ? '1 comment' : n + ' comments') : 'Comments'; };
     set(0); btn.hidden = false;
-    btn.onclick = function () { openSheet(postId, set); };
+    btn.onclick = function () { openSheet(postId, set, ctx); };
     api('GET', '/comments/' + keyOf(postId), undefined, true).then(function (d) { set(Object.keys(d || {}).length); }).catch(function () {});
   }
   function wireHome(el) {
@@ -511,8 +564,10 @@
   var opts_close = null;
   function goMember() {
     document.querySelectorAll('.ips-overlay.open [data-close]').forEach(function (b) { b.click(); });
+    closeSheet();
     if (location.hash !== '#member') history.pushState(null, '', location.pathname + location.search + '#member');
     if (window.IPS) IPS.show('member');
+    if (app && auth && me && app.querySelector('.acct')) vHome();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
