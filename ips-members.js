@@ -520,6 +520,38 @@
     document.querySelectorAll('.nav-members').forEach(function (a) { a.classList.toggle('has-dot', n > 0); a.setAttribute('data-n', n > 9 ? '9+' : n || ''); });
     var t = app && app.querySelector('.acct-nav [data-t=activity]'); if (t) t.setAttribute('data-n', n || '');
   }
+  function pressable(el, fn) {
+    var t = null, sx = 0, sy = 0;
+    el.addEventListener('contextmenu', function (e) {
+      if (e.target.closest('textarea, .ipc-edit')) return;
+      e.preventDefault(); fn(e.clientX, e.clientY, !!t || e.pointerType === 'touch' || matchMedia('(hover: none)').matches);
+    });
+    el.addEventListener('touchstart', function (e) {
+      if (e.target.closest('button, a, textarea, .ipc-edit, .ipc-c .ipc-c')) return;
+      var p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(t);
+      el.classList.add('ipc-hold');
+      t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 480);
+    }, { passive: true });
+    var stop = function () { clearTimeout(t); t = null; el.classList.remove('ipc-hold'); };
+    el.addEventListener('touchmove', function (e) { var p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
+    el.addEventListener('touchend', function (e) { stop(); if (el._held && Date.now() - el._held < 700) e.preventDefault(); });
+    el.addEventListener('touchcancel', stop);
+  }
+  function openMenu(items, x, y, touch, el) {
+    var old = document.querySelector('.ipc-menu-wrap'); if (old) old.remove();
+    var w = document.createElement('div'); w.className = 'ipc-menu-wrap' + (touch ? ' sheet' : '');
+    w.innerHTML = '<div class="ipc-menu" role="menu">' + items.map(function (it, i) { return '<button role="menuitem" data-i="' + i + '"' + (it[2] ? ' class="' + it[2] + '"' : '') + '>' + esc(it[0]) + '</button>'; }).join('') + (touch ? '<button class="cancel">Cancel</button>' : '') + '</div>';
+    document.body.appendChild(w);
+    if (el) el.classList.add('ipc-sel');
+    var m = w.querySelector('.ipc-menu');
+    if (!touch) { var r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px'; }
+    requestAnimationFrame(function () { w.classList.add('on'); });
+    var close = function () { if (el) el.classList.remove('ipc-sel'); w.classList.remove('on'); document.removeEventListener('keydown', key); setTimeout(function () { w.remove(); }, 180); };
+    var key = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    w.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.i != null) { close(); items[+b.dataset.i][1](); } else if (b || e.target === w) close(); });
+    w.addEventListener('contextmenu', function (e) { e.preventDefault(); close(); });
+  }
   var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   function comments(postId, box, opts) {
@@ -535,9 +567,9 @@
     function one(c, isReply) {
       var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
       var brand = !!P.badge && h === 'thereiam';
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(shown(h, !!P.badge)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + '</span></div>' +
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(shown(h, !!P.badge)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
         '<p>' + mentions(c.text) + '</p>' +
-        '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">' + BUBBLE + 'Reply</button>' + (mine ? '<button data-del="' + esc(c._k) + '">Delete</button>' : '') + '</div></div>';
+        '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">' + BUBBLE + 'Reply</button></div></div>';
     }
     function paint() {
       var all = Object.keys(data || {}).map(function (k) { var c = data[k]; if (c) c._k = k; return c; }).filter(function (c) { return c && c.text; });
@@ -573,9 +605,7 @@
       list.innerHTML = top.length ? top.sort(byTime).map(function (c) {
         return '<div class="ipc-th' + ((kids[c._k] || []).length ? ' kids' : '') + '">' + node(c, 0) + '</div>';
       }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
-      list.querySelectorAll('[data-del]').forEach(function (b) {
-        b.onclick = function () { b.disabled = true; api('DELETE', '/comments/' + key + '/' + b.dataset.del).then(refresh).catch(function () { b.disabled = false; }); };
-      });
+      list.querySelectorAll('[data-c]').forEach(function (el) { pressable(el, function (x, y, touch) { menuFor(el.dataset.c, el, x, y, touch); }); });
       list.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { expanded[b.dataset.more] = !expanded[b.dataset.more]; paint(); }; });
       list.querySelectorAll('[data-room]').forEach(function (b) { b.onclick = function () { rooms[b.dataset.room] = !rooms[b.dataset.room]; paint(); }; });
       list.querySelectorAll('[data-rep]').forEach(function (b) {
@@ -586,6 +616,38 @@
           ta.focus();
         };
       });
+    }
+    /* hold (phone) or right-click (desktop) a comment for its options */
+    function menuFor(k, el, x, y, touch) {
+      var c = data[k]; if (!c) return;
+      var mine = auth && c.uid === auth.uid, admin = auth && auth.email === ADMIN, items = [];
+      if (form.querySelector('.ipc-in')) items.push(['Reply', function () { var b = el.querySelector('[data-rep]'); if (b) b.click(); }]);
+      if (mine) items.push(['Edit', function () { editIn(k, el); }]);
+      items.push(['Copy text', function () { try { navigator.clipboard.writeText(c.text); } catch (e) {} }]);
+      if (mine || admin) items.push(['Delete', function () {
+        if (!confirm(mine ? 'Delete your comment?' : 'Delete this comment?')) return;
+        el.classList.add('ipc-busy');
+        api('DELETE', '/comments/' + key + '/' + k).then(refresh).catch(function () { el.classList.remove('ipc-busy'); });
+      }, 'bad']);
+      openMenu(items, x, y, touch, el);
+    }
+    function editIn(k, el) {
+      var c = data[k], p = el.querySelector(':scope > p'); if (!c || !p || el.querySelector('.ipc-edit')) return;
+      var f = document.createElement('div'); f.className = 'ipc-edit';
+      f.innerHTML = '<textarea maxlength="500" rows="2"></textarea><div><button class="cx">Cancel</button><button class="ok">Save</button></div>';
+      var ta = f.querySelector('textarea'); ta.value = c.text; p.hidden = true; p.after(f);
+      var fit = function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; ta.oninput = fit; fit();
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      var done = function () { f.remove(); p.hidden = false; };
+      f.querySelector('.cx').onclick = done;
+      var save = f.querySelector('.ok');
+      save.onclick = function () {
+        var t = ta.value.trim(); if (!t || t === c.text) { done(); return; }
+        save.disabled = true; save.textContent = 'Saving';
+        api('PATCH', '/comments/' + key + '/' + k, { text: t, edited: new Date().toISOString() }).then(refresh)
+          .catch(function () { save.disabled = false; save.textContent = 'Try again'; });
+      };
+      ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save.click(); } if (e.key === 'Escape') done(); };
     }
     function refresh() {
       return api('GET', '/comments/' + key, undefined, true).then(function (r) {
