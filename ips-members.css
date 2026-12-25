@@ -409,3 +409,4 @@
   .ipc-sheet .ipc-h, .ipc-sheet .ipc-h *, .ipc-sheet .ipc-form, .ipc-sheet .ipc-form *:not(textarea), .ipc-sheet .ipc-grab { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
   .ipc-login:active { background: rgba(26,22,18,.05); }
 }
+html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }

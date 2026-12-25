@@ -520,6 +520,16 @@
     document.querySelectorAll('.nav-members').forEach(function (a) { a.classList.toggle('has-dot', n > 0); a.setAttribute('data-n', n > 9 ? '9+' : n || ''); });
     var t = app && app.querySelector('.acct-nav [data-t=activity]'); if (t) t.setAttribute('data-n', n || '');
   }
+  /* iOS starts its own text loupe on a long press unless the whole page is unselectable,
+     so while comments or the photo viewer are up, nothing outside a text box can be selected */
+  function noSel(on) {
+    document.documentElement.classList.toggle('ips-nosel', !!on);
+    if (on && !noSel.w) { noSel.w = 1; document.addEventListener('selectionchange', function () {
+      if (!document.documentElement.classList.contains('ips-nosel')) return;
+      var a = document.activeElement; if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+      var sel = getSelection(); if (sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges();
+    }); }
+  }
   function pressable(el, fn) {
     var t = null, sx = 0, sy = 0;
     el.addEventListener('contextmenu', function (e) {
@@ -530,7 +540,7 @@
       if (e.target.closest('textarea, .ipc-edit, .ipc-c .ipc-c')) return;
       var p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(t);
       el.classList.add('ipc-hold');
-      t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 480);
+      t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 380);
     }, { passive: true });
     var stop = function () { clearTimeout(t); t = null; el.classList.remove('ipc-hold'); };
     el.addEventListener('touchmove', function (e) { var p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
@@ -710,9 +720,9 @@
     comments(postId, sheet.querySelector('.ipc-body'), Object.assign({ panel: true, onCount: onCount }, ctx || {}));
     var H = document.documentElement, B = document.body;
     if (!sheet._lock) { sheet._lock = { h: H.style.overflow, b: B.style.overflow, y: scrollY }; H.style.overflow = 'hidden'; B.style.overflow = 'hidden'; }
-    requestAnimationFrame(function () { sheet.classList.add('on'); });
+    noSel(true); requestAnimationFrame(function () { sheet.classList.add('on'); });
   }
-  function closeSheet() { if (sheet) { sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
+  function closeSheet() { if (sheet) { if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
   addEventListener('hashchange', function () { closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
   function opener(btn, postId, ctx) {
@@ -748,6 +758,7 @@
     },
     comments: comments,
     opener: opener,
+    noSel: noSel,
     closeSheet: closeSheet,
     go: goMember,
     signedIn: function () { return !!(auth || load(AUTH)); }

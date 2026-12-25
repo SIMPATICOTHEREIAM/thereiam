@@ -329,7 +329,7 @@
         new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true }); fix();
       }
     });
-    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true);
     requestAnimationFrame(function () { feed.classList.add('on'); });
     var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
     if (seen < 2) {
@@ -339,7 +339,7 @@
     }
   }
   function closeFeed() {
-    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = '';
+    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false);
     var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on') && host._lk) { host._lk.destroy(); host.innerHTML = ''; } }, 300);
   }
   function paintLb() {
