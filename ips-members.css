@@ -303,3 +303,5 @@
 .ipmb .row.edit .at-in input { max-width: 220px; }
 .ipmb .sbtn[hidden] { display: none; }
 .ipmb .row.edit .at-in input { color: var(--ink, #1a1612); }
+
+.ipmb .acct .pn { font: 700 27px/1.15 var(--sans); letter-spacing: -.02em; }

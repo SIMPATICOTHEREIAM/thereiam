@@ -177,8 +177,8 @@
     var h = '';
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<div class="pm"><div class="pn">' + (me.username ? '@' + esc(me.username) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
-    h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username<small class="hint">Shown on your comments</small></span><b>' + (me.username ? '@' + esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
+      '<div class="pm"><div class="pn">' + (me.username ? esc(me.username) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+    h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username<small class="hint">Shown on your comments</small></span><b>' + (me.username ? esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
       '<div class="row"><span>Name<small class="hint">Only you and THEREIAM see this</small></span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
     var a = me.address;
