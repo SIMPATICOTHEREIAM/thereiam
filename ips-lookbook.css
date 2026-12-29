@@ -93,3 +93,19 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd.cm .lk-slide { align-items: flex-start; }
 .fd.cm .lk-slide > img:not(.lk-fill) { height: 34vh; height: 34dvh; object-fit: contain; margin-top: env(safe-area-inset-top); transition: height .38s cubic-bezier(.32,.72,0,1); }
 .fd .lk-slide > img:not(.lk-fill) { transition: height .38s cubic-bezier(.32,.72,0,1); }
+/* rail, TikTok sizes: everything in one centered column */
+.fd .lk-extra { right: 6px; bottom: calc(46px + env(safe-area-inset-bottom)); gap: 16px; width: 60px; align-items: center; }
+.fd .lk-extra > *, .fd .lk-extra .smile-wrap { width: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; margin: 0 !important; padding: 0 !important; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { display: block; width: 100%; text-align: center; margin: 0 !important; font: 600 13px Inter, -apple-system, sans-serif !important; }
+.fd .lk-extra .lk-talk svg.tk { width: 40px !important; height: 40px !important; padding: 0 !important; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.fd .lk-extra .lk-talk svg.tk path { stroke: none !important; }
+.fd .lk-extra .lk-save svg.tk path { fill: currentColor !important; }
+.fd .lk-extra .smile-btn { width: 44px; height: 44px; }
+.fd .lk-extra .smile-btn img { width: 38px; height: 38px; }
+.fd .lk-who { background: none; border: 0; padding: 0 !important; margin-bottom: 6px !important; cursor: pointer; }
+.fd .lk-av { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #f5f2eb; display: grid; place-items: center; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.fd .lk-av img { width: 30px; height: 30px; filter: none !important; }
+.fd .lk-av img.ph { width: 100%; height: 100%; object-fit: cover; }
+/* title and place sit a little lower */
+.fd .lk-cap { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.fd .lk-extra .lk-talk, .fd .lk-extra .lk-talk svg.tk { color: #fff !important; } .fd .lk-extra .lk-talk svg.tk { opacity: 1 !important; }

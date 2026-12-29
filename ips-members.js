@@ -1493,6 +1493,7 @@
     ensureMe().catch(function () {}).then(function () { paint(); if (owns()) fetch(src).then(function (r) { return r.blob(); }).then(function (b) { var t = b.type || 'image/jpeg'; file = new File([b], 'thereiam-' + Date.now() + (/png/.test(t) ? '.png' : '.jpg'), { type: t }); }).catch(function () { failed = true; }); });
   }
   window.IPSSave = { open: saveSheet };
+  var POSTER_T = null;
   // desktop: right-click a photo in the viewer or the player art
   document.addEventListener('contextmenu', function (e) {
     var im = e.target.closest && e.target.closest('#lb-img img, .tr-np-art img, .tr-np-art-wrap img');
@@ -1522,6 +1523,11 @@
     opener: opener,
     sheet: function (id, ctx) { openSheet(id, null, ctx); },
     focus: function (post, cid) { FOCUS = cid ? { post: post, cid: cid } : null; },
+    profile: function (uid) { profileCard(uid); },
+    poster: function (by) {
+      var who = by ? Promise.resolve(by) : (POSTER_T || (POSTER_T = api('GET', '/usernames/thereiam', undefined, true).catch(function () { return null; })));
+      return who.then(function (uid) { if (!uid) return null; return (PROF[uid] ? Promise.resolve(PROF[uid]) : api('GET', '/profiles/' + uid, undefined, true).then(function (x) { PROF[uid] = x || {}; return PROF[uid]; })).then(function (P) { return Object.assign({ uid: uid }, P || {}); }); }).catch(function () { return null; });
+    },
     noSel: noSel,
     closeSheet: closeSheet,
     go: goMember,

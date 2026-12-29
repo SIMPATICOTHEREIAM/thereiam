@@ -32,7 +32,7 @@
   function gather() {
     // only real photos of THEREIAM out in the world (entries with no photo, or the old logo placeholders, are skipped)
     data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); }).map(function (s, i) {
-      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '' };
+      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '' };
     }).sort(byNewest);
     data.words = toArr(C().archive).filter(function (a) { return a.published !== false; }).map(function (a, i) {
       return { id: 'p_' + (a.id || a._id || slug(a.title) || i), type: a.type || 'Poetry', title: a.title || 'Untitled', author: a.author || '', date: a.date || '', text: a.body || a.text || a.excerpt || '', audio: a.audio || '' };
@@ -295,7 +295,29 @@
     window.smileIt(b);
   }
   var SAVE_I = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-  function saveBtn(p, lab) { return window.IPSSave && !isLogo(p.url) ? '<button class="lk-talk lk-save" aria-label="Save photo">' + SAVE_I + '<span>' + lab + '</span></button>' : ''; }
+  function saveBtn(p, lab, icon) { return window.IPSSave && !isLogo(p.url) ? '<button class="lk-talk lk-save" aria-label="Save photo">' + (icon || SAVE_I) + '<span>' + lab + '</span></button>' : ''; }
+  var SMILEY_SRC = 'logo2.png';
+  var TK_TALK = '<svg viewBox="0 0 24 24" class="tk"><path fill="currentColor" d="M12 3C6.75 3 2.5 6.6 2.5 11.05c0 2.5 1.33 4.73 3.43 6.2-.14 1.13-.62 2.27-1.43 3.25a.4.4 0 0 0 .37.65c1.9-.2 3.53-.9 4.72-1.73.78.17 1.58.25 2.41.25 5.25 0 9.5-3.6 9.5-8.05S17.25 3 12 3z"/><circle cx="7.9" cy="11.1" r="1.35" fill="#111"/><circle cx="12" cy="11.1" r="1.35" fill="#111"/><circle cx="16.1" cy="11.1" r="1.35" fill="#111"/></svg>';
+  var TK_SAVE = '<svg viewBox="0 0 24 24" class="tk"><path fill="currentColor" d="M6.5 2.75h11a1.75 1.75 0 0 1 1.75 1.75v16.2a.8.8 0 0 1-1.25.66L12 17.3l-6 4.06a.8.8 0 0 1-1.25-.66V4.5A1.75 1.75 0 0 1 6.5 2.75z"/></svg>';
+  var TK_SHARE = '<svg viewBox="0 0 24 24" class="tk"><path fill="currentColor" d="M13.6 3.4a.9.9 0 0 1 1 .2l7 7a.9.9 0 0 1 0 1.3l-7 7a.9.9 0 0 1-1.55-.64V14.9c-4.6.1-7.6 1.6-9.9 4.9a.6.6 0 0 1-1.08-.42C2.7 12.6 6.4 8.9 13.05 8.4V4.24a.9.9 0 0 1 .55-.84z"/></svg>';
+  function wireShare(el, p) {
+    var b = el.querySelector('.lk-share'); if (!b) return;
+    b.onclick = function (e) {
+      e.stopPropagation();
+      var url = location.origin + '/#photo/' + p.id, title = [p.city, p.date].filter(Boolean).join(' · ') || 'In Plain Sight';
+      if (navigator.share) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
+      try { navigator.clipboard.writeText(url); } catch (x) {}
+      var l = b.querySelector('span'); l.textContent = 'Copied'; setTimeout(function () { l.textContent = 'Share'; }, 1600);
+    };
+  }
+  function wireWho(el, p) {
+    var b = el.querySelector('.lk-who'); if (!b || !window.IPSMembers || !IPSMembers.poster) return;
+    IPSMembers.poster(p.by).then(function (P) {
+      if (!P) return; b._uid = P.uid;
+      var av = b.querySelector('.lk-av'); if (P.photo) av.innerHTML = '<img class="ph" src="' + esc(P.photo.replace('/upload/', '/upload/c_fill,g_face,w_120,h_120,f_webp,q_auto/')) + '" alt=""/>';
+    });
+    b.onclick = function (e) { e.stopPropagation(); if (b._uid) IPSMembers.profile(b._uid); };
+  }
   function wireSave(el, p) { var s0 = el.querySelector('.lk-save'); if (s0) s0.onclick = function (e) { e.stopPropagation(); IPSSave.open(img(p.url, 2000)); }; }
   function postCtx(p) { return { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }; }
 
@@ -343,9 +365,9 @@
       onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
       extra: function (i, el) {
         var p = list[i];
-        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>0</span></button>' : '') + saveBtn(p, 'Save');
-        restore(); wireSave(el, p);
-        var b = el.querySelector('.lk-talk'); if (!b) return;
+        el.innerHTML = (window.IPSMembers ? '<button class="lk-who" aria-label="Who posted this"><span class="lk-av"><img src="' + SMILEY_SRC + '" alt=""/></span></button>' : '') + smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TK_TALK + '<span>0</span></button>' : '') + saveBtn(p, 'Save', TK_SAVE) + '<button class="lk-talk lk-share" aria-label="Share">' + TK_SHARE + '<span>Share</span></button>';
+        restore(); wireSave(el, p); wireShare(el, p); wireWho(el, p);
+        var b = el.querySelector('.lk-talk:not(.lk-save):not(.lk-share)'); if (!b) return;
         IPSMembers.opener(b, p.id, postCtx(p));
         var lab = b.querySelector('span'), fix = function () { var v = (lab.textContent.match(/\d+/) || ['0'])[0]; if (lab.textContent !== v) lab.textContent = v; };
         new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true }); fix();
