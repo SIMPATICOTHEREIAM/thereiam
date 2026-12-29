@@ -1452,6 +1452,56 @@
 
   fromBanner();
   setTimeout(function () { auth = auth || load(AUTH); if (auth) token().then(refreshCounts).catch(function () {}); }, 1200);
+  /* ── hold a picture: members can save it to their phone ── */
+  function saveSheet(src, extra) {
+    if (!src) return;
+    var touch = matchMedia('(hover: none)').matches, file = null, failed = false;
+    var w = document.createElement('div'); w.className = 'ipc-menu-wrap pc sv' + (touch ? ' sheet' : '');
+    w.innerHTML = '<div class="ipc-menu pcard svc"><div class="sv-img" style="background-image:url(\'' + esc(src).replace(/'/g, '%27') + '\')"></div><div class="sv-acts"></div></div>';
+    document.body.appendChild(w); requestAnimationFrame(function () { w.classList.add('on'); });
+    var close = function () { w.classList.remove('on'); setTimeout(function () { w.remove(); }, 200); };
+    w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    var acts = w.querySelector('.sv-acts');
+    var paint = function () {
+      var mem = owns(), h = '';
+      if (mem) h += '<button class="sv-b main" data-a="save">Save to Photos</button>';
+      else if (auth) h += '<div class="sv-lock"><b>Saving photos is for members</b><span>Register the tag in your THEREIAM hoodie to unlock it.</span></div>';
+      else h += '<div class="sv-lock"><b>Saving photos is for members</b><span>Log in with your account to save.</span></div><button class="sv-b" data-a="login">Log in</button>';
+      (extra || []).forEach(function (x, i) { h += '<button class="sv-b" data-x="' + i + '">' + esc(x[0]) + '</button>'; });
+      h += '<button class="sv-b dim" data-a="cancel">Cancel</button>';
+      acts.innerHTML = h;
+      acts.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { close(); extra[+b.dataset.x][1](); }; });
+      acts.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () {
+        var a = b.dataset.a;
+        if (a === 'cancel') return close();
+        if (a === 'login') { close(); goMember(); return; }
+        if (!file) { b.textContent = failed ? 'Couldn’t get the photo' : 'One sec…'; return; }
+        var done = function () { close(); };
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).then(done).catch(done); return; }
+        } catch (e) {}
+        var u = URL.createObjectURL(file), l = document.createElement('a'); l.href = u; l.download = file.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); done();
+      }; });
+    };
+    ensureMe().catch(function () {}).then(function () { paint(); if (owns()) fetch(src).then(function (r) { return r.blob(); }).then(function (b) { var t = b.type || 'image/jpeg'; file = new File([b], 'thereiam-' + Date.now() + (/png/.test(t) ? '.png' : '.jpg'), { type: t }); }).catch(function () { failed = true; }); });
+  }
+  window.IPSSave = { open: saveSheet };
+  // desktop: right-click a photo in the viewer or the player art
+  document.addEventListener('contextmenu', function (e) {
+    var im = e.target.closest && e.target.closest('#lb-img img, .tr-np-art img, .tr-np-art-wrap img');
+    if (!im) return; e.preventDefault(); saveSheet(im.currentSrc || im.src);
+  });
+  // phones: hold the player art
+  (function () {
+    var t = 0, sx = 0, sy = 0;
+    document.addEventListener('touchstart', function (e) {
+      var im = e.target.closest && e.target.closest('.tr-np-art img, .tr-np-art-wrap img, #lb-img img'); if (!im) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; clearTimeout(t);
+      t = setTimeout(function () { if (navigator.vibrate) navigator.vibrate(12); saveSheet(im.currentSrc || im.src); }, 480);
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) { if (t && (Math.abs(e.touches[0].clientX - sx) > 10 || Math.abs(e.touches[0].clientY - sy) > 10)) { clearTimeout(t); t = 0; } }, { passive: true });
+    document.addEventListener('touchend', function () { clearTimeout(t); t = 0; }, { passive: true });
+  })();
   window.IPSMembers = {
     render: function (el) {
       app = el; app.classList.add('ipmb');

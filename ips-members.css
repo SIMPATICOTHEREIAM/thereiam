@@ -745,3 +745,16 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipmb .o-p.inc { font-size: 12px; color: var(--dim); font-weight: 500; }
 .ipmb .box.order.gold-o { border-color: rgba(184,132,31,.35); }
 .ipmb .o-gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b8841f; margin-right: 8px; vertical-align: 3px; }
+/* save-a-photo sheet */
+.ipc-menu.pcard.svc { padding: 14px; text-align: left; }
+.svc .sv-img { aspect-ratio: 4/5; max-height: 46vh; border-radius: 14px; background: #ddd center/cover; margin-bottom: 12px; }
+.svc .sv-acts { display: grid; gap: 8px; }
+.svc .sv-b { width: 100%; padding: 15px; border-radius: 12px; border: 0; background: #f1ece2; color: #1a1612; font: 600 15.5px Inter, sans-serif; cursor: pointer; }
+.svc .sv-b.main { background: #1a1612; color: #f5f2eb; }
+.svc .sv-b.dim { background: none; color: #8a8278; font-weight: 500; }
+.svc .sv-lock { padding: 6px 4px 8px; text-align: center; }
+.svc .sv-lock b { display: block; font: 600 15px Inter, sans-serif; color: #1a1612; }
+.svc .sv-lock span { font-size: 13px; color: #8a8278; }
+.svc .sv-img { width: 100%; aspect-ratio: auto; height: min(44vh, 380px); max-height: none; }
+.ipc-menu.svc .sv-b { display: block; width: 100%; margin: 0; border: 0 !important; border-radius: 12px !important; text-align: center; padding: 15px; justify-content: center; }
+.ipc-menu.svc .sv-b + .sv-b { border-top: 0 !important; }

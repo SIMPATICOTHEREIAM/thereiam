@@ -27,11 +27,11 @@
   <meta name="twitter:description" content="A community creative archive from THEREIAM in Baltimore: photography, words, music and podcast." />
   <meta name="twitter:image" content="https://inplainsight.us.com/og-image.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="thereiam-player.css?v=20261229za" />
-  <link rel="stylesheet" href="thereiam-ui.css?v=20261229za" />
-  <link rel="stylesheet" href="ips-music.css?v=20261229za" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20261229za" />
-  <link rel="stylesheet" href="ips-members.css?v=20261229za" />
+  <link rel="stylesheet" href="thereiam-player.css?v=20261229zc" />
+  <link rel="stylesheet" href="thereiam-ui.css?v=20261229zc" />
+  <link rel="stylesheet" href="ips-music.css?v=20261229zc" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20261229zc" />
+  <link rel="stylesheet" href="ips-members.css?v=20261229zc" />
   <style>
     @font-face {
       font-family: 'Northpoint';
@@ -952,12 +952,13 @@
       .archive-section { grid-template-columns: 1fr; }
       .archive-sidebar { display: none; }
       .pub-top-nav { gap: 10px; }
-      .pub-top-nav a.submit { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid rgba(26,22,18,.22); border-radius: 50%; font-size: 0; letter-spacing: 0; color: var(--ink); background: none; }
-      .pub-top-nav a.submit::before { content: '+'; font: 300 22px/1 Inter, sans-serif; margin-top: -2px; }
+      .pub-top-nav a.submit { font-size: 0; border: 0; padding: 0; color: var(--ember); }
+      .pub-top-nav a.submit::after { content: 'Submit'; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; }
       .pub-topbar { gap: 10px; }
       .pub-topbar .pub-date { flex: 1; min-width: 0; line-height: 1.5; }
       .pub-top-nav { flex: none; }
       .pub-top-nav .shop-btn-nav { white-space: nowrap; }
+      @media (max-width: 440px) { .pub-topbar .pub-date { display: none; } .pub-top-nav { margin-left: auto; } }
     }
     @media (max-width: 600px) {
       .pub-nameplate { flex-direction: column; gap: 4px; }
@@ -1282,18 +1283,18 @@
   <!-- PLAYER -->
   <div id="tr-player"></div>
   
-  <script src="thereiam-content.js?v=20261229za"></script>
-  <script src="thereiam-firebase.js?v=20261229za"></script>
-  <script src="thereiam-media-db.js?v=20261229za"></script>
-  <script src="thereiam-player.js?v=20261229za"></script>
-  <script src="thereiam-submit.js?v=20261229za"></script>
-  <script src="ips-lookbook.js?v=20261229za"></script>
-  <script src="ips-share.js?v=20261229za"></script>
-  <script src="ips-nav.js?v=20261229za"></script>
-  <script src="ips-members.js?v=20261229za"></script>
-  <script src="ips-music.js?v=20261229za"></script>
-  <script src="ips-archive.js?v=20261229za"></script>
-  <script src="ips-join.js?v=20261229za"></script>
+  <script src="thereiam-content.js?v=20261229zc"></script>
+  <script src="thereiam-firebase.js?v=20261229zc"></script>
+  <script src="thereiam-media-db.js?v=20261229zc"></script>
+  <script src="thereiam-player.js?v=20261229zc"></script>
+  <script src="thereiam-submit.js?v=20261229zc"></script>
+  <script src="ips-lookbook.js?v=20261229zc"></script>
+  <script src="ips-share.js?v=20261229zc"></script>
+  <script src="ips-nav.js?v=20261229zc"></script>
+  <script src="ips-members.js?v=20261229zc"></script>
+  <script src="ips-music.js?v=20261229zc"></script>
+  <script src="ips-archive.js?v=20261229zc"></script>
+  <script src="ips-join.js?v=20261229zc"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
     document.addEventListener('thereiam:cloud-ready', function () {

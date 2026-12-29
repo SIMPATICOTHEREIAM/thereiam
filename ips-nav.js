@@ -2,8 +2,14 @@
    Signed out it says Log in; signed in it is your photo with a gold count. */
 (function () {
   'use strict';
+  document.addEventListener('copy', function (e) { var t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
+  document.addEventListener('dragstart', function (e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
   var st = document.createElement('style');
   st.textContent =
+    /* no text selecting or copying anywhere but where you type; photos don't open the phone's own menu */
+    'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    'input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}' +
+    'img{-webkit-touch-callout:none;-webkit-user-drag:none;user-drag:none}' +
     '.pub-top-nav a.nav-acct{display:inline-flex;align-items:center;gap:8px;position:relative;text-decoration:none;border:0;padding:0}' +
     '.nav-acct .na-i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:radial-gradient(120% 90% at 28% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(155deg,#efe8da,#d9cfbd 60%,#c3b69e);color:#2b241d;font:12px/1 Northpoint,\'Playfair Display\',serif;letter-spacing:0;padding-top:1px;box-sizing:border-box;box-shadow:0 0 0 1px rgba(26,22,18,.16);transition:box-shadow .2s}' +
     '.nav-acct .na-i img{width:100%;height:100%;object-fit:cover;display:block}' +

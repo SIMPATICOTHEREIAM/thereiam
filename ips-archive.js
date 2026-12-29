@@ -92,7 +92,7 @@
       onTap: function (i) { openLightbox(i); },
       burst: SMILEY,
       onDouble: function (i) { smileId(list[i].id); },
-      onHold: function (i) { var b = g.querySelector('.lk-extra .lk-talk'); if (b) b.click(); },
+      onHold: function (i) { var p = list[i], b = g.querySelector('.lk-extra .lk-talk'); if (window.IPSSave && !isLogo(p.url)) IPSSave.open(img(p.url, 2000), b ? [['Comments', function () { b.click(); }]] : null); else if (b) b.click(); },
       extra: function (i, el) {
         var p = list[i];
         el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
@@ -336,7 +336,7 @@
       keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
       onTap: function () { feed.classList.toggle('bare'); },
       onDouble: function (i) { smileId(list[i].id); },
-      onHold: function () { var b = host.querySelector('.lk-talk'); if (b) b.click(); },
+      onHold: function (i) { var p = list[i], b = host.querySelector('.lk-talk'); if (window.IPSSave && p && !isLogo(p.url)) IPSSave.open(img(p.url, 2000), b ? [['Comments', function () { b.click(); }]] : null); else if (b) b.click(); },
       onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
       extra: function (i, el) {
         var p = list[i];
