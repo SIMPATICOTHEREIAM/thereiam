@@ -269,24 +269,40 @@
       return s.unsubscribe().catch(function () {}).then(function () { return api('DELETE', '/push/' + auth.uid + '/' + k).catch(function () {}); });
     });
   }
+  var NCATS = [['mentions', 'Mentions', 'When someone @’s you'], ['replies', 'Replies', 'When someone replies to your comment'], ['comments', 'Comments', 'When someone comments on your post'], ['likes', 'Likes', 'When people smile at your post'],
+    ['orders', 'Orders', 'Confirmed, printing, shipped'], ['submissions', 'Submissions', 'When your work is reviewed'], ['community', 'Community', 'New votes and giveaways']];
+  function prefRows() {
+    return '<div class="nprefs" id="nprefs" hidden><div class="nph">Notify me about</div>' + NCATS.map(function (c) {
+      return '<label class="row sw"><span><span>' + c[1] + '<small>' + c[2] + '</small></span></span><input type="checkbox" data-np="' + c[0] + '" checked/><i></i></label>';
+    }).join('') + '</div>';
+  }
+  function wirePrefs() {
+    var box = $('nprefs'); if (!box) return;
+    api('GET', '/notifprefs/' + auth.uid).then(function (p) { p = p || {}; box.querySelectorAll('input[data-np]').forEach(function (i) { i.checked = p[i.dataset.np] !== false; }); }).catch(function () {});
+    box.querySelectorAll('input[data-np]').forEach(function (i) {
+      i.onchange = function () { var v = {}; v[i.dataset.np] = i.checked; api('PATCH', '/notifprefs/' + auth.uid, v).catch(function () { i.checked = !i.checked; }); };
+    });
+  }
+  function showPrefs(on) { var b = $('nprefs'); if (b) b.hidden = !on; }
   function pushRow() {
-    if (pushOK() && (!isIOS() || standalone())) return '<label class="row sw"><span class="ri">' + BELL + '<span>Notifications<small>Replies, mentions, orders and drops</small></span></span><input type="checkbox" id="t-push"/><i></i></label>';
+    if (pushOK() && (!isIOS() || standalone())) return '<label class="row sw"><span class="ri">' + BELL + '<span>Allow notifications<small>On this device</small></span></span><input type="checkbox" id="t-push"/><i></i></label>' + prefRows();
     if (isIOS() && !standalone()) return '<div class="row"><span class="ri">' + BELL + '<span>Notifications<small>Add In Plain Sight to your Home Screen first (Share, then Add to Home Screen), then turn this on from there.</small></span></span></div>';
     return '<div class="row"><span class="ri muted">' + BELL + '<span>Notifications<small>This browser can’t get notifications.</small></span></span></div>';
   }
   function wirePush() {
     var t = $('t-push'); if (!t) return;
     sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
-      t.checked = !!s && Notification.permission === 'granted';
+      t.checked = !!s && Notification.permission === 'granted'; showPrefs(t.checked);
       // re-save this phone's subscription each visit, in case it changed or the first save missed
       if (t.checked) api('PUT', '/push/' + auth.uid + '/' + subKey(s.endpoint), { endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')), at: now() }).catch(function () {});
       if (t.checked && !$('ptest')) { var b = document.createElement('button'); b.className = 'link'; b.id = 'ptest'; b.textContent = 'Send a test'; b.style.cssText = 'margin:10px 0 0 2px'; b.onclick = function () { pushTest(); }; $('nbox').after(b); }
     }).catch(function () {});
+    wirePrefs();
     t.onchange = function () {
       var on = t.checked, m = $('pmsg'); t.disabled = true; if (m) m.textContent = '';
       (on ? pushOn().then(pushTest) : pushOff().then(function () { if (m) m.textContent = 'Notifications are off.'; }))
         .catch(function (e) { t.checked = !on; if (m) m.textContent = e && e.message && /blocked|Settings/.test(e.message) ? e.message : 'Couldn’t change notifications. Try again.'; })
-        .then(function () { t.disabled = false; });
+        .then(function () { t.disabled = false; showPrefs(t.checked); });
     };
   }
   /* right after turning on: send a test to this phone and say what happened */
@@ -445,12 +461,12 @@
     api('GET', '/notifs/' + auth.uid + '?orderBy=%22at%22&limitToLast=60').then(function (d) {
       var L = Object.keys(d || {}).map(function (k) { var n = d[k]; n._k = k; return n; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       var box = $('alist'); if (!box) return;
-      if (!L.length) { box.innerHTML = '<div class="box"><div class="empty-act"><img src="logo2.png" alt=""/><b>No mentions yet</b><span>When someone @’s you or replies to you, it shows up here.</span></div></div>'; return; }
+      if (!L.length) { box.innerHTML = '<div class="box"><div class="empty-act"><img src="logo2.png" alt=""/><b>No mentions yet</b><span>When someone @’s you, replies to you or comments on your post, it shows up here.</span></div></div>'; return; }
       return profiles(L.map(function (n) { return n.from; })).then(function () {
         box.innerHTML = '<div class="box act">' + L.map(function (n) {
           var P = PROF[n.from] || {}, h = shown(P.username || n.fromName || 'member', !!P.badge);
           return '<a class="arow' + (n.read ? '' : ' new') + '" href="' + postLink(n.post, n.cid) + '" data-pid="' + esc(n.post) + '">' + cav(h, P.photo) +
-            '<span class="atx"><b>' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b> ' + (n.type === 'reply' ? 'replied to your comment' : 'mentioned you') + (n.title ? ' on <i>' + esc(n.title) + '</i>' : '') + ': <q>' + esc(n.text) + '</q> <time>' + esc(ago(n.at)) + '</time></span>' +
+            '<span class="atx"><b>' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b> ' + (n.type === 'reply' ? 'replied to your comment' : n.type === 'comment' ? 'commented on your post' : 'mentioned you') + (n.title ? ' on <i>' + esc(n.title) + '</i>' : '') + ': <q>' + esc(n.text) + '</q> <time>' + esc(ago(n.at)) + '</time></span>' +
             (n.thumb ? '<span class="ath" style="background-image:url(\'' + esc(n.thumb).replace(/'/g, '%27') + '\')"></span>' : '') + '</a>';
         }).join('') + '</div>';
         box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
@@ -981,7 +997,7 @@
           if (replyTo) { c.parent = replyTo.top; for (var up = replyTo.top; up && data[up]; up = data[up].parent) { expanded[up] = true; rooms[up] = true; } }
           var replyUid = replyTo ? replyTo.uid : '', replyH = replyTo ? replyTo.h : '';
           api('POST', '/comments/' + key, c)
-            .then(function (r) { notifyAll(c, r && r.name, key, replyUid, replyH, opts); })
+            .then(function (r) { var cid = r && r.name; return notifyAll(c, cid, key, replyUid, replyH, opts).then(function () { if (cid) ping({ kind: 'comment', post: key, cid: cid, title: opts && opts.title || '', thumb: opts && opts.thumb || '' }); }); })
             .then(function () { ta.value = ''; ta.oninput(); var was = replyTo; replyTo = null; chip.hidden = true; return refresh().then(function () { if (!was) list.scrollTop = list.scrollHeight; }); })
             .catch(function () { go.disabled = false; ta.placeholder = 'Couldn’t post. Try again.'; });
         };

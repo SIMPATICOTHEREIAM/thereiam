@@ -289,6 +289,13 @@
         }
       }
     },
+    "notifprefs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "$k": { ".validate": "newData.isBoolean() && $k.matches(/^(mentions|replies|comments|likes|orders|submissions|community)$/)" }
+      }
+    },
     "push": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
@@ -320,7 +327,7 @@
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
           "type": {
-            ".validate": "newData.isString() && newData.val().matches(/^(mention|reply)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(mention|reply|comment)$/)"
           },
           "post": {
             ".validate": "newData.isString() && newData.val().length <= 80"

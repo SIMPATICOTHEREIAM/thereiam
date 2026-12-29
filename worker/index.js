@@ -35,6 +35,16 @@ function postLink(pid, cid) { const c = cid ? '/c/' + cid : ''; return /^s_/.tes
 const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const who = (n) => (n === 'thereiam' ? 'THEREIAM' : '@' + n);
 
+/* who a post belongs to: the person whose submission it came from, otherwise THEREIAM */
+async function ownerOf(d, pid) {
+  const m = /^(s|p)_(.+)$/.exec(String(pid || '')); if (!m) return null;
+  const e = await d.get('/content/' + (m[1] === 's' ? 'sightings' : 'archive') + '/' + keyOf(m[2]));
+  if (e && e.fromSubmission) { const s = await d.get('/submissions/' + keyOf(e.fromSubmission)); if (s && s.uid) return { uid: s.uid, e }; }
+  return { uid: await d.get('/usernames/thereiam'), e };
+}
+const postName = (pid, e) => e ? short(/^s_/.test(pid) ? [e.city || e.location, e.date].filter(Boolean).join(' · ') : e.title, 50) : '';
+const strip = (t) => String(t || '').replace(/^(@[a-z0-9_.]+[\s,]+)+/i, '') || String(t || '');
+
 /* the number on the app icon: unread mentions + orders on their way */
 async function badge(d, uid) {
   const [n, o] = await Promise.all([
@@ -45,10 +55,18 @@ async function badge(d, uid) {
   return Object.keys(n || {}).length + open;
 }
 
-async function deliver(env, d, uids, msg, withBadge, log) {
+/* each person's switches in Account → Notifications; anything not set is on */
+async function wants(d, uid, cat) {
+  if (!cat) return true;
+  const p = await d.get('/notifprefs/' + uid + '/' + cat);
+  return p !== false;
+}
+
+async function deliver(env, d, uids, msg, withBadge, log, cat) {
   const jwk = JSON.parse(env.VAPID_PRIVATE);
   let sent = 0;
   for (const uid of uids) {
+    if (!(await wants(d, uid, cat))) continue;
     const subs = await d.get('/push/' + uid);
     if (!subs) continue;
     const data = Object.assign({}, msg);
@@ -70,15 +88,27 @@ async function deliver(env, d, uids, msg, withBadge, log) {
 async function handle(req, env) {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   if (!env.VAPID_PRIVATE || !env.DB_SECRET) return json({ error: 'push not set up' }, 503);
-  const me = await caller(req); if (!me) return json({ error: 'sign in' }, 401);
   let b = {}; try { b = await req.json(); } catch (e) {}
   const d = db(env);
+
+  if (b.kind === 'smile') {
+    const pid = keyOf(b.post); const o = await ownerOf(d, pid); if (!o || !o.uid) return json({ ok: false });
+    const last = (await d.get('/likepush/' + pid)) || {};
+    const total = Number(await d.get('/smiles/' + pid)) || 0;
+    if (total <= (last.n || 0) || Date.now() - (last.at || 0) < 10 * 60 * 1000) return json({ ok: true, held: true });
+    await d.patch('/likepush/' + pid, { at: Date.now(), n: total });
+    const fresh = total - (last.n || 0), name = postName(pid, o.e);
+    const body = (name ? name + ': ' : '') + (fresh > 1 && last.n ? fresh + ' new smiles' : 'someone smiled') + ' · ' + total + ' total';
+    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: 'Likes', body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
+  }
+
+  const me = await caller(req); if (!me) return json({ error: 'sign in' }, 401);
 
   // "send me a test": goes to the caller's own devices and reports what each push service said
   if (b.kind === 'test') {
     const log = [];
     const subs = await d.get('/push/' + me.uid);
-    const sent = await deliver(env, d, [me.uid], { title: 'Notifications', body: 'On. Mentions, orders, submissions and community will show up here.', url: '/#member', tag: 'test' }, true, log);
+    const sent = await deliver(env, d, [me.uid], { title: 'Notifications', body: 'On. Choose what you hear about in Account → Notifications.', url: '/#member', tag: 'test' }, true, log);
     return json({ ok: sent > 0, sent, devices: Object.keys(subs || {}).length, log });
   }
 
@@ -89,10 +119,29 @@ async function handle(req, env) {
     if (!n || n.from !== me.uid || n.pushed) { console.log('notif skipped', to, nid, !!n, n && n.from === me.uid, n && n.pushed); return json({ ok: false }); }
     if (Date.now() - Date.parse(n.at) > 15 * 60 * 1000) { console.log('notif too old', to, nid); return json({ ok: false }); }
     await d.patch('/notifs/' + to + '/' + nid, { pushed: true });
+    const isReply = n.type === 'reply';
     const sent = await deliver(env, d, [to], {
-      title: 'Mentions',
-      body: who(n.fromName || 'someone') + ': ' + short(String(n.text || '').replace(/^(@[a-z0-9_.]+[\s,]+)+/i, '') || n.text, 130), url: postLink(n.post, n.cid), tag: 'n-' + nid
-    }, true);
+      title: isReply ? 'Replies' : 'Mentions',
+      body: who(n.fromName || 'someone') + ': ' + short(strip(n.text), 130), url: postLink(n.post, n.cid), tag: 'n-' + nid
+    }, true, null, isReply ? 'replies' : 'mentions');
+    return json({ ok: true, sent });
+  }
+
+  // a new comment: tell whoever the post belongs to (unless they were already told as a reply or mention)
+  if (b.kind === 'comment') {
+    const pid = keyOf(b.post), cid = keyOf(b.cid);
+    const c = await d.get('/comments/' + pid + '/' + cid);
+    if (!c || c.uid !== me.uid || Date.now() - Date.parse(c.at) > 15 * 60 * 1000) return json({ ok: false });
+    const o = await ownerOf(d, pid); if (!o || !o.uid || o.uid === me.uid) return json({ ok: false });
+    if (c.parent) { const par = await d.get('/comments/' + pid + '/' + keyOf(c.parent) + '/uid'); if (par === o.uid) return json({ ok: false }); }
+    const oname = await d.get('/members/' + o.uid + '/username');
+    if (oname && new RegExp('(^|\\s)@' + oname.replace(/\./g, '\\.') + '\\b', 'i').test(c.text || '')) return json({ ok: false });
+    const fromName = (await d.get('/members/' + me.uid + '/username')) || c.name || '';
+    const n = { from: me.uid, fromName, type: 'comment', post: pid, cid, text: short(c.text, 140), at: c.at, read: false, pushed: true };
+    const title = short(b.title || postName(pid, o.e), 120); if (title) n.title = title;
+    if (b.thumb && /^https:\/\//.test(b.thumb)) n.thumb = String(b.thumb).slice(0, 300);
+    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify(n) });
+    const sent = await deliver(env, d, [o.uid], { title: 'Comments', body: who(fromName || 'someone') + ': ' + short(strip(c.text), 130), url: postLink(pid, cid), tag: 'c-' + cid }, true, null, 'comments');
     return json({ ok: true, sent });
   }
 
@@ -109,7 +158,7 @@ async function handle(req, env) {
       cancelled: ['Orders', item + ': cancelled']
     }[o.status];
     if (!M) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/#member', tag: 'o-' + b.id }, true) });
+    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/#member', tag: 'o-' + b.id }, true, null, 'orders') });
   }
 
   if (b.kind === 'sub') {
@@ -117,12 +166,12 @@ async function handle(req, env) {
     const t = s.title ? '“' + short(s.title, 50) + '”' : 'Your submission';
     const M = s.status === 'published' ? ['Submissions', t + ': in the archive'] : s.status === 'archived' ? ['Submissions', t + ': not this time'] : null;
     if (!M) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/#member', tag: 's-' + b.id }, true) });
+    return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/#member', tag: 's-' + b.id }, true, null, 'submissions') });
   }
 
   if (b.kind === 'won') {
     const g = await d.get('/giveaways/' + keyOf(b.id)); if (!g || !g.winner || !g.winner.uid) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/#member', tag: 'w-' + b.id }, true) });
+    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/#member', tag: 'w-' + b.id }, true, null, 'community') });
   }
 
   // a new vote or giveaway: every member with notifications on
@@ -133,7 +182,7 @@ async function handle(req, env) {
     const msg = b.kind === 'poll'
       ? { title: 'Community', body: 'New vote: ' + short(x.question, 110), url: '/#member', tag: 'p-' + b.id }
       : { title: 'Community', body: 'New giveaway: ' + short(x.title || 'for members', 110), url: '/#member', tag: 'g-' + b.id };
-    return json({ ok: true, sent: await deliver(env, d, uids, msg, false) });
+    return json({ ok: true, sent: await deliver(env, d, uids, msg, false, null, 'community') });
   }
 
   return json({ error: 'unknown kind' }, 400);

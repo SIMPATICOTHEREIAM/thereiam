@@ -568,3 +568,8 @@ body.on-acct .pub-header { position: relative; }
 @media (max-width: 760px) { .ipmb .acct-nav { padding-right: 26px; } }
 /* account page: tabs sit right under the In Plain Sight categories */
 body.on-acct .ipmb { padding-top: 6px; }
+/* notification settings, Apple style: one master switch, then a switch per kind */
+.ipmb .nprefs { border-top: 1px solid var(--rule2); }
+.ipmb .nprefs .nph { font: 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); padding: 16px 18px 6px; }
+.ipmb .nprefs .row { padding-left: 18px; }
+.ipmb .nprefs .row small { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; }
