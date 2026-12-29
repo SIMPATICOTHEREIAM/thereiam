@@ -145,3 +145,6 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-cap .lk-av img { width: 26px; height: 26px; }
 .fd .lk-cap .lk-nav { position: fixed !important; top: calc(env(safe-area-inset-top) + 22px); left: 16px; margin: 0; flex-basis: auto; }
 .fd .lk-cap .lk-nav .lk-n { font-size: 11px; opacity: .85; }
+/* try: caption and rail sit right on the bottom edge */
+.fd .lk-extra { bottom: 8px; }
+.fd .lk-cap { padding-bottom: 8px; }
