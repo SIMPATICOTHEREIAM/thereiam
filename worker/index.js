@@ -101,6 +101,7 @@ async function handle(req, env) {
     if (total <= (last.n || 0) || Date.now() - (last.at || 0) < 10 * 60 * 1000) return json({ ok: true, held: true });
     await d.patch('/likepush/' + pid, { at: Date.now(), n: total });
     const fresh = total - (last.n || 0), name = postName(pid, o.e);
+    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: pid, at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh) }) });
     const body = (name ? name + ': ' : '') + (fresh > 1 && last.n ? fresh + ' new smiles' : 'someone smiled') + ' · ' + total + ' total';
     return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: 'Likes', body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
   }

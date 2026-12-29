@@ -455,20 +455,62 @@
     }).catch(function () { var box = $('olist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">' + I.bag + 'Orders couldn’t load</span></div></div>'; });
   }
   function postLink(pid, cid) { var c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '#photo/' + pid + c : /^p_/.test(pid) ? '#words/' + pid + c : '#all'; }
+  /* activity, Instagram-ish: grouped by day, the same kind of thing on the same post folds into one row,
+     faces on the left, the post on the right */
+  var CONTENT = null;
+  function contentAll() {
+    if (CONTENT) return CONTENT;
+    CONTENT = Promise.all(['sightings', 'archive'].map(function (sec) { return api('GET', '/content/' + sec, undefined, true).catch(function () { return {}; }); }))
+      .then(function (r) { var m = {}; ['s', 'p'].forEach(function (t, i) { var C = r[i] || {}; Object.keys(C).forEach(function (k) { var e = C[k]; if (e) m[t + '_' + (e.id || k)] = m[t + '_' + k] = e; }); }); return m; });
+    return CONTENT;
+  }
+  function dayBucket(iso) {
+    var d = new Date(iso), n = new Date(), a = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), t = d.getTime();
+    if (t >= a) return 'Today'; if (t >= a - 864e5) return 'Yesterday'; if (t >= a - 6 * 864e5) return 'This week'; if (t >= a - 29 * 864e5) return 'This month'; return 'Earlier';
+  }
+  function stripMe(t) { var u = me && me.username ? me.username.replace(/\./g, '\\.') : 'thereiam'; return String(t || '').replace(new RegExp('^(\\s*@(' + u + '|thereiam)\\b[\\s,]*)+', 'i'), '').trim() || String(t || ''); }
   function vActivity() {
     var M = $('acct-main');
     M.innerHTML = secH('Mentions') + '<div id="alist"><div class="spin" style="margin:30px auto"></div></div>';
-    api('GET', '/notifs/' + auth.uid + '?orderBy=%22at%22&limitToLast=60').then(function (d) {
+    Promise.all([api('GET', '/notifs/' + auth.uid + '?orderBy=%22at%22&limitToLast=120'), contentAll().catch(function () { return {}; })]).then(function (res) {
+      var d = res[0], C = res[1] || {};
       var L = Object.keys(d || {}).map(function (k) { var n = d[k]; n._k = k; return n; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       var box = $('alist'); if (!box) return;
-      if (!L.length) { box.innerHTML = '<div class="box"><div class="empty-act"><img src="logo2.png" alt=""/><b>No mentions yet</b><span>When someone @’s you, replies to you or comments on your post, it shows up here.</span></div></div>'; return; }
-      return profiles(L.map(function (n) { return n.from; })).then(function () {
-        box.innerHTML = '<div class="box act">' + L.map(function (n) {
-          var P = PROF[n.from] || {}, h = shown(P.username || n.fromName || 'member', !!P.badge);
-          return '<a class="arow' + (n.read ? '' : ' new') + '" href="' + postLink(n.post, n.cid) + '" data-pid="' + esc(n.post) + '">' + cav(h, P.photo) +
-            '<span class="atx"><b>' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b> ' + (n.type === 'reply' ? 'replied to your comment' : n.type === 'comment' ? 'commented on your post' : 'mentioned you') + (n.title ? ' on <i>' + esc(n.title) + '</i>' : '') + ': <q>' + esc(n.text) + '</q> <time>' + esc(ago(n.at)) + '</time></span>' +
-            (n.thumb ? '<span class="ath" style="background-image:url(\'' + esc(n.thumb).replace(/'/g, '%27') + '\')"></span>' : '') + '</a>';
-        }).join('') + '</div>';
+      if (!L.length) { box.innerHTML = '<div class="empty-act"><img src="logo2.png" alt=""/><b>Nothing yet</b><span>Mentions, replies, comments and smiles on your posts show up here.</span></div>'; return; }
+      return profiles(L.map(function (n) { return n.from; }).filter(Boolean)).then(function () {
+        // fold: same day bucket + same kind + same post
+        var groups = [], idx = {};
+        L.forEach(function (n) {
+          var g = dayBucket(n.at) + '|' + n.type + '|' + n.post, x = idx[g];
+          if (!x) { x = idx[g] = { day: dayBucket(n.at), type: n.type, post: n.post, items: [], people: [], unread: false }; groups.push(x); }
+          x.items.push(n); if (!n.read) x.unread = true;
+          if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
+        });
+        var nm = function (u) { var P = PROF[u] || {}, h = shown(P.username || 'member', !!P.badge); return '<b class="an" data-pu="' + esc(u) + '">' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h)) + '</b>'; };
+        var VERB = { mention: 'mentioned you', reply: 'replied to your comment', comment: 'commented on your post' };
+        var html = '', day = '';
+        groups.forEach(function (g, gi) {
+          if (g.day !== day) { day = g.day; html += '<div class="ad-h">' + esc(day) + '</div>'; }
+          var n = g.items[0], e = C[g.post] || {}, isP = /^s_/.test(g.post);
+          var th = isP && (e.url || n.thumb) ? (e.url ? e.url.replace('/upload/', '/upload/c_fill,w_120,h_120,f_webp,q_auto/') : n.thumb) : '';
+          var right = th ? '<span class="ath" style="background-image:url(\'' + esc(th).replace(/'/g, '%27') + '\')"></span>' : g.post && !isP ? '<span class="ath tx">' + esc(((e.type || 'Words') + '').charAt(0)) + '</span>' : '';
+          var face, line;
+          if (g.type === 'like') {
+            var tot = Math.max.apply(null, g.items.map(function (x) { return x.total || 0; })), fresh = g.items.reduce(function (s0, x) { return s0 + (x.fresh || 1); }, 0);
+            face = '<span class="ipc-av ad-sm">' + SMILEY + '</span>';
+            line = '<b>' + (fresh > 1 ? fresh + ' smiles' : 'Someone smiled') + '</b> ' + (fresh > 1 ? 'on your post' : 'at your post') + (tot ? '<span class="ad-q"> · ' + tot + ' total</span>' : '');
+          } else {
+            var ppl = g.people, P0 = PROF[ppl[0]] || {}, h0 = shown(P0.username || n.fromName || 'member', !!P0.badge);
+            face = ppl.length > 1 ? '<span class="ad-gav">' + ppl.slice(0, 2).map(function (u) { var P = PROF[u] || {}; return cav(shown(P.username || 'm', !!P.badge), P.photo); }).join('') + '</span>' : '<button class="ad-face" data-pu="' + esc(ppl[0] || '') + '">' + cav(h0, P0.photo) + '</button>';
+            var who = ppl.length === 1 ? nm(ppl[0]) : ppl.length === 2 ? nm(ppl[0]) + ' and ' + nm(ppl[1]) : nm(ppl[0]) + ', ' + nm(ppl[1]) + ' and ' + (ppl.length - 2) + (ppl.length - 2 === 1 ? ' other' : ' others');
+            var times = ppl.length === 1 && g.items.length > 1 ? ' ' + g.items.length + ' times' : '';
+            line = who + ' ' + (VERB[g.type] || 'mentioned you') + times + ': <span class="ad-q">' + mentions(stripMe(n.text)) + '</span>';
+          }
+          html += '<a class="arow' + (g.unread ? ' new' : '') + '" href="' + postLink(g.post, g.type === 'like' ? '' : n.cid) + '" data-g="' + gi + '">' + face +
+            '<span class="atx">' + line + ' <time>' + esc(ago(n.at)) + '</time></span>' + right + '</a>';
+        });
+        box.innerHTML = '<div class="act2">' + html + '</div>';
+        box.querySelectorAll('[data-pu]').forEach(function (el) { el.addEventListener('click', function (ev) { if (!el.dataset.pu) return; ev.preventDefault(); ev.stopPropagation(); profileCard(el.dataset.pu); }); });
         box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
         var unread = L.filter(function (n) { return !n.read; }); if (!unread.length) return;
         var patch = {}; unread.forEach(function (n) { patch[n._k + '/read'] = true; });

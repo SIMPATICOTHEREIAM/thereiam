@@ -409,7 +409,7 @@
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
           "type": {
-            ".validate": "newData.isString() && newData.val().matches(/^(mention|reply|comment)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(mention|reply|comment|like)$/)"
           },
           "post": {
             ".validate": "newData.isString() && newData.val().length <= 80"
