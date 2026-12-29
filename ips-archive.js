@@ -334,6 +334,7 @@
     m.content = c || m.dataset.base;
     document.documentElement.style.backgroundColor = c || '';
   }
+  var CC = {};   // comment counts already seen, so the rail never flashes 0
   function openFeed(list, start) {
     if (!feed) {
       feed = document.createElement('div'); feed.className = 'fd'; feed.setAttribute('role', 'dialog'); feed.setAttribute('aria-label', 'Photos');
@@ -371,9 +372,17 @@
         el.innerHTML = (window.IPSMembers ? '<button class="lk-who" aria-label="Who posted this"><span class="lk-av"><img src="' + SMILEY_SRC + '" alt=""/></span></button>' : '') + smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TK_TALK + '<span>0</span></button>' : '') + saveBtn(p, 'Save', TK_SAVE) + '<button class="lk-talk lk-share" aria-label="Share">' + TK_SHARE + '<span>Share</span></button>';
         restore(); wireSave(el, p); wireShare(el, p); wireWho(el, p);
         var b = el.querySelector('.lk-talk:not(.lk-save):not(.lk-share)'); if (!b) return;
-        IPSMembers.opener(b, p.id, postCtx(p));
-        var lab = b.querySelector('span'), fix = function () { var v = (lab.textContent.match(/\d+/) || ['0'])[0]; if (lab.textContent !== v) lab.textContent = v; };
-        new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true }); fix();
+        var lab = b.querySelector('span'), known = CC[p.id] != null, got = false, show = function () { el.classList.remove('wait'); };
+        if (!known) { el.classList.add('wait'); setTimeout(show, 900); }
+        var fix = function () {
+          var v = (lab.textContent.match(/\d+/) || ['0'])[0];
+          if (!got && CC[p.id] != null && v === '0' && CC[p.id] > 0) v = String(CC[p.id]);   // opener resets to 0 before the real number comes back
+          if (lab.textContent !== v) lab.textContent = v;
+        };
+        new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true });
+        IPSMembers.opener(b, p.id, postCtx(p)); fix();
+        if (IPSMembers.count) IPSMembers.count(p.id).then(function (c) { got = true; CC[p.id] = c; lab.textContent = String(c); show(); }).catch(show);
+        [list[i + 1], list[i - 1]].forEach(function (q) { if (q && CC[q.id] == null && IPSMembers.count) IPSMembers.count(q.id).then(function (c) { CC[q.id] = c; }).catch(function () {}); });
       }
     });
     // tall photos fill the screen edge to edge; wide ones sit centered

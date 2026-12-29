@@ -1412,9 +1412,28 @@
       document.body.appendChild(sheet);
       var pane = sheet.querySelector('.ipc-pane'), y0 = null, dy = 0;
       sheet.querySelector('.ipc-veil').onclick = closeSheet;
+      // drag the top: up opens it full screen, down steps back to half, then closes
       var start = function (e) { y0 = e.touches[0].clientY; dy = 0; pane.style.transition = 'none'; };
-      var move = function (e) { if (y0 == null) return; if (e.cancelable) e.preventDefault(); dy = Math.max(0, e.touches[0].clientY - y0); pane.style.transform = 'translateY(' + dy + 'px)'; };
-      var end = function () { if (y0 == null) return; y0 = null; pane.style.transition = ''; pane.style.transform = ''; if (dy > 90) closeSheet(); };
+      var move = function (e) { if (y0 == null) return; if (e.cancelable) e.preventDefault(); dy = e.touches[0].clientY - y0; pane.style.transform = 'translateY(' + (dy > 0 ? dy : dy / 4) + 'px)'; };
+      var end = function () {
+        if (y0 == null) return; y0 = null; pane.style.transition = ''; pane.style.transform = '';
+        var full = sheet.classList.contains('full');
+        if (dy < -40) { setFull(true); return; }
+        if (dy > 90) { if (full && dy < 320) { var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); setFull(false); } else closeSheet(); }
+      };
+      var setFull = function (on) { sheet.classList.toggle('full', on); };
+      // typing opens it full screen, sitting right on the keyboard
+      sheet.addEventListener('focusin', function (e) { if (e.target.matches('textarea, input')) setFull(true); });
+      var vv = window.visualViewport;
+      if (vv) {
+        var fitVV = function () {
+          if (!sheet.classList.contains('on')) return;
+          var kb = innerHeight - vv.height > 120;
+          sheet.classList.toggle('kb', kb);
+          sheet.style.top = kb ? vv.offsetTop + 'px' : ''; sheet.style.height = kb ? vv.height + 'px' : ''; sheet.style.bottom = kb ? 'auto' : '';
+        };
+        vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV);
+      }
       [sheet.querySelector('.ipc-grab')].forEach(function (g) { g.addEventListener('touchstart', start, { passive: true }); g.addEventListener('touchmove', move, { passive: false }); g.addEventListener('touchend', end); });
       pane.addEventListener('touchstart', function (e) { if (e.target.closest('.ipc-h')) start(e); }, { passive: true });
       pane.addEventListener('touchmove', function (e) { if (y0 != null) move(e); }, { passive: false });
@@ -1432,7 +1451,7 @@
     var fd = document.querySelector('.fd.on'); sheet.classList.toggle('over', !!fd); if (fd) fd.classList.add('cm');
     noSel(true); requestAnimationFrame(function () { sheet.classList.add('on'); });
   }
-  function closeSheet() { var fdc = document.querySelector('.fd.cm'); if (fdc) fdc.classList.remove('cm'); if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
+  function closeSheet() { var fdc = document.querySelector('.fd.cm'); if (fdc) fdc.classList.remove('cm'); if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on', 'full', 'kb'); sheet.style.top = sheet.style.height = sheet.style.bottom = ''; var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
   addEventListener('hashchange', function () { closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
   function opener(btn, postId, ctx) {
@@ -1511,6 +1530,7 @@
     document.addEventListener('touchend', function () { clearTimeout(t); t = 0; }, { passive: true });
   })();
   window.IPSMembers = {
+    count: function (id) { return api('GET', '/comments/' + keyOf(id), undefined, true).then(function (d) { return Object.keys(d || {}).length; }); },
     render: function (el) {
       app = el; app.classList.add('ipmb');
       app.onclick = function (e) {

@@ -27,6 +27,7 @@
       if (o.fade) {
         Array.prototype.forEach.call(track.children, function (sl, j) { sl.classList.toggle('on', j === i); sl.style.opacity = ''; sl.style.transform = ''; });
         // the caption and the buttons fade out, change, and fade back in with the photo
+        if (!first && lkEl.classList.contains('swap')) { paintInfo(i); requestAnimationFrame(function () { lkEl.classList.remove('swap'); }); return; }
         if (!first) { lkEl.classList.add('swap'); clearTimeout(swapT); swapT = setTimeout(function () { paintInfo(i); lkEl.classList.remove('swap'); }, 180); return; }
       }
       paintInfo(i);
@@ -66,13 +67,13 @@
         if (!on) return; on = false; lkEl.classList.remove('dragging');
         var w = track.clientWidth || 1, nx = cur + (dx < 0 ? 1 : -1), a = track.children[cur], b = track.children[nx];
         if (axis === 'x' && nx >= 0 && nx < n && Math.abs(dx) > Math.min(80, w * .2)) {
-          busy = true; var dir = dx < 0 ? -1 : 1;
+          busy = true; var dir = dx < 0 ? -1 : 1; lkEl.classList.add('swap');
           a.style.transition = 'transform .45s cubic-bezier(.3,.6,.4,1), opacity .45s ease';
           a.style.transform = 'translate(' + (dir * w * 1.6) + 'px,' + (dy * .4 + 60) + 'px) rotate(' + (dir * 32) + 'deg)';
           a.style.opacity = '0';
           if (b) { b.style.transition = 'transform .45s cubic-bezier(.2,.8,.3,1), opacity .3s ease'; b.style.opacity = '1'; b.style.transform = 'scale(1)'; }
           if (navigator.vibrate) navigator.vibrate(6);
-          setTimeout(function () { at(nx); reset(Array.prototype.slice.call(track.children)); busy = false; }, 440);
+          setTimeout(function () { clearTimeout(swapT); at(nx); reset(Array.prototype.slice.call(track.children)); busy = false; }, 440);
         } else {
           Array.prototype.forEach.call(track.children, function (sl) { sl.style.transition = 'transform .35s cubic-bezier(.3,1.4,.5,1), opacity .3s'; sl.style.transform = ''; sl.style.opacity = ''; });
           setTimeout(function () { Array.prototype.forEach.call(track.children, function (sl) { sl.style.transition = ''; }); }, 360);
