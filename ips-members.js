@@ -820,7 +820,7 @@
       });
       return Promise.all([
         unreadCount(),
-        api('GET', '/orders?orderBy=%22uid%22&equalTo=%22' + uid + '%22').catch(z).then(function (d) { d = d || {}; return Object.keys(d).filter(function (k) { return d[k] && ['shipped', 'delivered', 'cancelled'].indexOf(d[k].status) < 0; }).length; }),
+        api('GET', '/orders?orderBy=%22uid%22&equalTo=%22' + uid + '%22').catch(z).then(function (d) { d = d || {}; return Object.keys(d).filter(function (k) { return d[k] && ['delivered', 'cancelled'].indexOf(d[k].status) < 0; }).length; }),
         Promise.all(subs).then(function (r) { var all = Object.assign({}, r[1] || {}, r[0] || {}); return Object.keys(all).filter(function (k) { var st = all[k] && all[k].status; return st !== 'published' && st !== 'archived'; }).length; }),
         comm
       ]);

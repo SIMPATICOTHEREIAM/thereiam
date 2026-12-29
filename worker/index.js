@@ -52,7 +52,7 @@ async function badge(d, uid) {
     d.get('/notifs/' + uid, 'orderBy=%22read%22&equalTo=false'),
     d.get('/orders', 'orderBy=%22uid%22&equalTo=%22' + encodeURIComponent(uid) + '%22')
   ]);
-  const open = Object.values(o || {}).filter((x) => x && ['shipped', 'delivered', 'cancelled'].indexOf(x.status) < 0).length;
+  const open = Object.values(o || {}).filter((x) => x && ['delivered', 'cancelled'].indexOf(x.status) < 0).length;
   return Object.keys(n || {}).length + open;
 }
 
