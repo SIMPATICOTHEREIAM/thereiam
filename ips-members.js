@@ -674,6 +674,7 @@
   }
   function afterSignIn() {
     syncProfile(); refreshCounts();
+    try { if (localStorage.getItem('ips_submit_resume')) { localStorage.removeItem('ips_submit_resume'); if (window.trOpenSubmit) setTimeout(trOpenSubmit, 700); } } catch (e) {}
     if (!code) return vHome();
     return api('GET', '/hoodies/' + encodeURIComponent(code), undefined, true).then(function (h) {
       hoodie = h;
@@ -1440,6 +1441,7 @@
   }
   var opts_close = null;
   function goMember() {
+    try { var ot = localStorage.getItem('ips_open_tab'); if (ot) { localStorage.removeItem('ips_open_tab'); tab = ot; } } catch (e) {}
     document.querySelectorAll('.ips-overlay.open [data-close]').forEach(function (b) { b.click(); });
     closeSheet();
     if (location.hash !== '#member') history.pushState(null, '', location.pathname + location.search + '#member');
