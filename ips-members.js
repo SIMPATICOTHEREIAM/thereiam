@@ -276,13 +276,29 @@
   }
   function wirePush() {
     var t = $('t-push'); if (!t) return;
-    sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) { t.checked = !!s && Notification.permission === 'granted'; }).catch(function () {});
+    sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      t.checked = !!s && Notification.permission === 'granted';
+      // re-save this phone's subscription each visit, in case it changed or the first save missed
+      if (t.checked) api('PUT', '/push/' + auth.uid + '/' + subKey(s.endpoint), { endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')), at: now() }).catch(function () {});
+      if (t.checked && !$('ptest')) { var b = document.createElement('button'); b.className = 'link'; b.id = 'ptest'; b.textContent = 'Send a test'; b.style.cssText = 'margin:10px 0 0 2px'; b.onclick = function () { pushTest(); }; $('nbox').after(b); }
+    }).catch(function () {});
     t.onchange = function () {
       var on = t.checked, m = $('pmsg'); t.disabled = true; if (m) m.textContent = '';
-      (on ? pushOn() : pushOff()).then(function () { if (m) m.textContent = on ? 'Notifications are on.' : 'Notifications are off.'; })
+      (on ? pushOn().then(pushTest) : pushOff().then(function () { if (m) m.textContent = 'Notifications are off.'; }))
         .catch(function (e) { t.checked = !on; if (m) m.textContent = e && e.message && /blocked|Settings/.test(e.message) ? e.message : 'Couldn’t change notifications. Try again.'; })
         .then(function () { t.disabled = false; });
     };
+  }
+  /* right after turning on: send a test to this phone and say what happened */
+  function pushTest() {
+    var m = $('pmsg'); if (m) m.textContent = 'Sending a test notification…';
+    return token().then(function (t) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ kind: 'test' }) }); })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!m) return;
+        if (j && j.ok) m.textContent = 'Notifications are on. A test should pop up now.';
+        else m.textContent = 'Notifications are on here, but the test didn’t go through' + (j && j.log && j.log[0] ? ' (' + (j.log[0].status || j.log[0].error) + ')' : j && j.error ? ' (' + j.error + ')' : '') + '. Send Ward a screenshot.';
+      }).catch(function () { if (m) m.textContent = 'Notifications are on, but the test couldn’t be sent.'; });
   }
   /* ring someone's phone after we save a reply, mention or update (the server checks it's real) */
   function ping(body) {

@@ -45,7 +45,7 @@ async function badge(d, uid) {
   return Object.keys(n || {}).length + open;
 }
 
-async function deliver(env, d, uids, msg, withBadge) {
+async function deliver(env, d, uids, msg, withBadge, log) {
   const jwk = JSON.parse(env.VAPID_PRIVATE);
   let sent = 0;
   for (const uid of uids) {
@@ -57,9 +57,11 @@ async function deliver(env, d, uids, msg, withBadge) {
       const s = subs[k]; if (!s || !s.endpoint) return;
       try {
         const st = await sendPush(s, data, jwk, SUBJECT);
+        if (log) log.push({ to: new URL(s.endpoint).host, status: st });
+        console.log('push', uid, new URL(s.endpoint).host, st);
         if (st === 404 || st === 410) await d.del('/push/' + uid + '/' + k);
         else if (st < 300) sent++;
-      } catch (e) {}
+      } catch (e) { if (log) log.push({ error: String(e && e.message || e) }); console.log('push error', String(e)); }
     }));
   }
   return sent;
@@ -72,12 +74,20 @@ async function handle(req, env) {
   let b = {}; try { b = await req.json(); } catch (e) {}
   const d = db(env);
 
+  // "send me a test": goes to the caller's own devices and reports what each push service said
+  if (b.kind === 'test') {
+    const log = [];
+    const subs = await d.get('/push/' + me.uid);
+    const sent = await deliver(env, d, [me.uid], { title: 'In Plain Sight', body: 'Notifications are on. You’ll hear about replies, mentions, orders and drops here.', url: '/#member', tag: 'test' }, true, log);
+    return json({ ok: sent > 0, sent, devices: Object.keys(subs || {}).length, log });
+  }
+
   // a reply or mention someone just made: only its author can ring the bell, once
   if (b.kind === 'notif') {
     const to = keyOf(b.to), nid = keyOf(b.nid);
     const n = await d.get('/notifs/' + to + '/' + nid);
-    if (!n || n.from !== me.uid || n.pushed) return json({ ok: false });
-    if (Date.now() - Date.parse(n.at) > 15 * 60 * 1000) return json({ ok: false });
+    if (!n || n.from !== me.uid || n.pushed) { console.log('notif skipped', to, nid, !!n, n && n.from === me.uid, n && n.pushed); return json({ ok: false }); }
+    if (Date.now() - Date.parse(n.at) > 15 * 60 * 1000) { console.log('notif too old', to, nid); return json({ ok: false }); }
     await d.patch('/notifs/' + to + '/' + nid, { pushed: true });
     const sent = await deliver(env, d, [to], {
       title: who(n.fromName || 'someone') + (n.type === 'reply' ? ' replied' : ' mentioned you'),
