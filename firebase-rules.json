@@ -254,6 +254,12 @@
         "via": {
           ".validate": "newData.isString() && newData.val().length <= 20"
         },
+        "kind": {
+          ".validate": "newData.isString() && newData.val() == 'gold' && auth.token.email == 'martrell@thereiam.info'"
+        },
+        "month": {
+          ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[01][0-9]$/)"
+        },
         "$other": {
           ".validate": false
         }

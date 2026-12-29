@@ -188,7 +188,7 @@ async function handle(req, env) {
     const item = short(o.item || 'your order', 60);
     const M = {
       confirmed: ['Orders', item + ': confirmed'],
-      printing: ['Orders', item + ': printing now'],
+      printing: ['Orders', item + (o.kind === 'gold' ? ': packing now' : ': printing now')],
       shipped: ['Orders', item + ': shipped' + (o.carrier ? ' with ' + o.carrier : '')],
       delivered: ['Orders', item + ': delivered'],
       cancelled: ['Orders', item + ': cancelled']

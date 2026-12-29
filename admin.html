@@ -361,9 +361,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229x"></script>
+<script src="thereiam-content.js?v=20261229y"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229x"></script>
+<script src="thereiam-firebase.js?v=20261229y"></script>
 <script>
 (function () {
 'use strict';
@@ -1442,10 +1442,15 @@ function vOrders() {
     '<div class="two"><label class="fld"><span>Size and details</span><input class="inp" id="o_det" placeholder="Size: XL"/></label>' +
     '<label class="fld"><span>Price</span><input class="inp" id="o_price" type="number" min="0" step="1" placeholder="60"/></label></div>' +
     '<button class="btn primary" id="o_go">' + ic('plus') + 'Add order</button></div>';
+  var gm = goldMonth(), golds = clubList().filter(function (x) { return x.d.monthly; }), made = L.filter(function (x) { return x.d.kind === 'gold' && x.d.month === gm; });
+  h += '<div class="card set"><h3>Gold packages</h3><p>Makes one order for every Gold member, so each package shows in their Orders tab and moves like any order (Packing, Shipped, Delivered). Their phone gets a notification at each step.</p>' +
+    '<div class="two"><label class="fld"><span>Month</span><input class="inp" id="g_month" type="month" value="' + gm + '"/></label>' +
+    '<div class="fld"><span>For that month</span><div style="padding:10px 0;font-size:14px">' + golds.length + ' Gold ' + (golds.length === 1 ? 'member' : 'members') + ' · ' + made.length + ' made</div></div></div>' +
+    '<button class="btn primary" id="g_make"' + (golds.length ? '' : ' disabled') + '>' + ic('plus') + 'Make packages</button></div>';
   h += '<div class="seg" style="margin-bottom:14px">' + [['open', 'Open', op.length], ['all', 'All', L.length]].map(function (f) { return '<button data-of="' + f[0] + '" class="' + (orderFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
   h += '<div class="card">' + (shown.length ? shown.map(function (x) {
     var o = x.d, who = o.uid ? (club[o.uid] || {}) : null;
-    return '<div class="orow"><div class="cmeta"><b>' + esc(o.item || 'Order') + (o.price != null ? ' · $' + esc(o.price) : '') + '</b>' +
+    return '<div class="orow"><div class="cmeta"><b>' + (o.kind === 'gold' ? '<span class="pill" style="background:#b8841f;color:#fff;margin-right:6px">Gold</span>' : '') + esc(o.item || 'Order') + (o.price != null ? ' · $' + esc(o.price) : '') + '</b>' +
       '<span>' + esc((who && who.name) || o.name || '') + (o.email ? ' · ' + esc(o.email) : '') + ' · ' + esc(String(o.createdAt || '').slice(0, 10)) + (o.via ? ' · via ' + esc(o.via) : '') + (o.uid ? '' : ' · not linked to an account') + '</span>' +
       (o.details ? '<span class="odet">' + esc(String(o.details).replace(/\n/g, ' · ')) + '</span>' : '') + '</div>' +
       '<div class="oedit"><select class="inp sm" data-os="' + esc(x.id) + '">' + O_STEPS.map(function (st) { return '<option value="' + st + '"' + (o.status === st ? ' selected' : '') + '>' + st.charAt(0).toUpperCase() + st.slice(1) + '</option>'; }).join('') + '</select>' +
@@ -1460,6 +1465,23 @@ function ping(body) { token().then(function (t) { return fetch('/api/push', { me
 async function patchOrder(id, patch, msg) {
   patch.updatedAt = now();
   try { var was = orders[id] && orders[id].status; await api('PATCH', '/orders/' + id, patch); Object.assign(orders[id], patch); if (patch.status && patch.status !== was) ping({ kind: 'order', id: id }); toast(msg || 'Order updated'); render(); } catch (e) { toast('Couldn’t save: ' + e.message); }
+}
+function goldMonth() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+async function makeGold() {
+  var m = ($('g_month').value || goldMonth()).slice(0, 7), lab = new Date(m + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  var have = {}; orderList().forEach(function (x) { if (x.d.kind === 'gold' && x.d.month === m && x.d.uid) have[x.d.uid] = 1; });
+  var todo = clubList().filter(function (x) { return x.d.monthly && !have[x.id]; });
+  if (!todo.length) { toast('Everyone already has a ' + lab + ' package'); return; }
+  if (!(await confirmBox('Make ' + todo.length + ' Gold ' + (todo.length === 1 ? 'package' : 'packages') + '?', 'One “Gold · ' + lab + '” order for each Gold member who doesn’t have one yet.', 'Make them'))) return;
+  var n = 0;
+  for (var i = 0; i < todo.length; i++) {
+    var x = todo[i], c = x.d, t = now(), a = c.address || {};
+    var o = { uid: x.id, item: 'Gold · ' + lab, kind: 'gold', month: m, status: 'confirmed', createdAt: t, updatedAt: t, via: 'gold' };
+    if (c.email) o.email = String(c.email).slice(0, 254); if (c.name) o.name = String(c.name).slice(0, 120);
+    if (a.line1) o.details = ('Gold · ' + lab + '\nShips to: ' + [a.line1, a.line2, a.city, a.state, a.zip].filter(Boolean).join(', ')).slice(0, 600);
+    try { var r = await api('POST', '/orders', o); orders[r.name] = o; n++; } catch (e) { toast('Stopped: ' + e.message); break; }
+  }
+  render(); toast(n + ' Gold ' + (n === 1 ? 'package' : 'packages') + ' made');
 }
 async function addOrder() {
   var em = $('o_em').value.trim(), item = $('o_item').value.trim(), det = $('o_det').value.trim(), pr = $('o_price').value;
@@ -1732,6 +1754,7 @@ function wireCommunity(m) {
   };
   if ((c = $('g_go'))) c.onclick = makeCodes;
   if ((c = $('o_go'))) c.onclick = addOrder;
+  if ((c = $('g_make'))) c.onclick = makeGold;
   m.querySelectorAll('[data-of]').forEach(function (b) { b.onclick = function () { orderFilter = b.dataset.of; render(); }; });
   m.querySelectorAll('[data-os]').forEach(function (el) { el.onchange = function () { patchOrder(el.dataset.os, { status: el.value }, 'Marked ' + el.value); }; });
   m.querySelectorAll('[data-oc]').forEach(function (el) { el.onchange = function () { patchOrder(el.dataset.oc, { carrier: el.value }); }; });

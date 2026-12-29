@@ -741,3 +741,7 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipmb .gi small { font-size: 13px; color: var(--dim); margin-top: 1px; }
 .ipmb .gl .tia { font-size: 1.08em; vertical-align: -.02em; }
 .ipmb .gl + .gplan, .ipmb .gl + .gold-btn, .ipmb .gl + .gold-fine { margin-top: 28px; }
+.ipmb .o-gold { font: 9px/1 'Space Mono', monospace; font-style: normal; letter-spacing: .16em; text-transform: uppercase; background: #b8841f; color: #fff; padding: 4px 7px; border-radius: 10px; margin-right: 8px; vertical-align: 2px; }
+.ipmb .o-p.inc { font-size: 12px; color: var(--dim); font-weight: 500; }
+.ipmb .box.order.gold-o { border-color: rgba(184,132,31,.35); }
+.ipmb .o-gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b8841f; margin-right: 8px; vertical-align: 3px; }

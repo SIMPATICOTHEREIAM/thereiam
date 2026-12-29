@@ -224,6 +224,7 @@
     key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>',
     bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>'
   };
+  var GSTEPS = [['confirmed', 'This month'], ['printing', 'Packing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   var STEPS = [['requested', 'Requested'], ['confirmed', 'Confirmed'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   function vHome(fresh) {
     if (fresh) { welcome = fresh; tab = 'profile'; }
@@ -448,9 +449,9 @@
       var box = $('olist'); if (!box) return;
       if (!L.length) { box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">' + I.bag + 'No orders yet</span><a class="sbtn" href="page-shop.html">Shop</a></div></div>'; return; }
       box.innerHTML = L.map(function (o) {
-        var si = STEPS.findIndex(function (x) { return x[0] === o.status; }), cx = o.status === 'cancelled';
-        return '<div class="box order"><div class="o-top"><div><b>' + esc(o.item) + '</b><small>' + esc(day(o.createdAt)) + (o.details ? ' · ' + esc(String(o.details).split('\n').slice(1).filter(function (l) { return !/^Price/.test(l); }).join(' · ')) : '') + '</small></div>' + (o.price != null ? '<span class="o-p">$' + esc(o.price) + '</span>' : '') + '</div>' +
-          (cx ? '<div class="o-cx">Cancelled</div>' : '<ol class="steps">' + STEPS.map(function (x, i) { return '<li class="' + (i < si ? 'done' : i === si ? 'now' : '') + '"><i></i><span>' + x[1] + '</span></li>'; }).join('') + '</ol>') +
+        var G = o.kind === 'gold', ST = G ? GSTEPS : STEPS, si = ST.findIndex(function (x) { return x[0] === o.status; }), cx = o.status === 'cancelled';
+        return '<div class="box order' + (G ? ' gold-o' : '') + '"><div class="o-top"><div><b>' + (G ? '<em class="o-gold">Gold</em>' : '') + esc(o.item) + '</b><small>' + esc(day(o.createdAt)) + (o.details ? ' · ' + esc(String(o.details).split('\n').slice(1).filter(function (l) { return !/^Price/.test(l); }).join(' · ')) : '') + '</small></div>' + (G ? '<span class="o-p inc">Included</span>' : o.price != null ? '<span class="o-p">$' + esc(o.price) + '</span>' : '') + '</div>' +
+          (cx ? '<div class="o-cx">Cancelled</div>' : '<ol class="steps">' + ST.map(function (x, i) { return '<li class="' + (i < si ? 'done' : i === si ? 'now' : '') + '"><i></i><span>' + x[1] + '</span></li>'; }).join('') + '</ol>') +
           (o.tracking ? '<div class="row"><span>Tracking</span><a href="' + esc(trackUrl(o)) + '" target="_blank" rel="noopener">' + esc((o.carrier ? o.carrier + ' ' : '') + o.tracking) + ' ↗</a></div>' : '') +
           (o.note ? '<div class="o-note">' + esc(o.note) + '</div>' : '') + '</div>';
       }).join('') + '<p class="fine">Updates show here as your order moves.</p>';
@@ -542,6 +543,7 @@
           ? '<h2 class="gh">You’re Gold.</h2><p class="gl">Thanks for being part of what keeps <span class="tia">THEREIAM</span> independent. Your package is on its way every month, and the private side of the community is open to you.</p>'
           : '<h2 class="gh">Keep us going.</h2><p class="gl"><span class="tia">THEREIAM</span> is made by hand in Baltimore, one hoodie at a time. Gold is how the people who wear it keep it going: $5 a month, and something comes back to you in the mail.</p>');
       if (!gold) h += '<label class="gplan on"><span class="gdot"></span><span class="gpt"><b>Monthly</b><small>Cancel any time</small></span><span class="gpp">$5<small>/month</small></span></label>';
+      if (gold) h += '<button class="gold-btn ghost" id="g-pk" style="margin-bottom:10px">See your packages</button>';
       if (gold) h += st.goldPortal ? '<a class="gold-btn ghost" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Manage subscription</a>' : '<p class="gold-fine">To change or cancel, email martrell@thereiam.info.</p>';
       else if (!mem) h += '<a class="gold-btn" href="page-shop.html">Get a hoodie</a><p class="gold-fine">Gold is for members. Register the tag inside your THEREIAM hoodie first.</p>';
       else if (live) {
@@ -552,6 +554,7 @@
       h += '<div class="ginc"><div class="gik">' + (gold ? 'Your Gold' : 'What’s included') + '</div>' + GOLD_PERKS.map(function (p) { return '<div class="gi"><i>' + CHECK + '</i><span><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</span></div>'; }).join('') + '</div>';
       M.innerHTML = '<div class="gold">' + h + '<div class="msg" id="gmsg"></div></div>';
       $('g-back').onclick = function () { tab = 'profile'; vHome(); };
+      var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; vHome(); };
       var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, $('gmsg')).then(function () { me.care = 'requested'; vGold(); }).catch(function () { gl.disabled = false; }); };
       if (/[?&]gold=done/.test(location.search)) { var m0 = $('gmsg'); if (m0) m0.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute.'; }
     });
