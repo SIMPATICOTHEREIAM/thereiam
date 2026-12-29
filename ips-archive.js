@@ -357,7 +357,7 @@
       var real = !isLogo(p.url);
       return { src: real ? img(p.url, 1600) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city, head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
     }), {
-      ratio: '9/16', start: start, burst: SMILEY,
+      ratio: '9/16', start: start, burst: SMILEY, fade: true,
       keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
       onTap: function () { feed.classList.toggle('bare'); },
       onDouble: function (i) { smileId(list[i].id); },

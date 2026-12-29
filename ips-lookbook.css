@@ -109,3 +109,10 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 /* title and place sit a little lower */
 .fd .lk-cap { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 .fd .lk-extra .lk-talk, .fd .lk-extra .lk-talk svg.tk { color: #fff !important; } .fd .lk-extra .lk-talk svg.tk { opacity: 1 !important; }
+/* fade mode (phone feed): photos cross-fade instead of sliding; caption and counts fade with them */
+.lk.fade .lk-track { position: relative; overflow: hidden; scroll-snap-type: none; touch-action: none !important; }
+.lk.fade .lk-slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .42s ease, transform .42s cubic-bezier(.22,.7,.3,1); }
+.lk.fade .lk-slide.on { opacity: 1; pointer-events: auto; }
+.lk.fade.dragging .lk-slide { transition: none; }
+.lk.fade .lk-cap .lk-txt, .lk.fade .lk-cap .lk-nav, .lk.fade .lk-extra { transition: opacity .18s ease; }
+.lk.fade.swap .lk-cap .lk-txt, .lk.fade.swap .lk-cap .lk-nav, .lk.fade.swap .lk-extra { opacity: 0; }

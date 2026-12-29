@@ -8,7 +8,7 @@
     o = o || {};
     if (root._lk) root._lk.destroy();
     var n = items.length, cur = -1;
-    root.innerHTML = '<div class="lk' + (o.cls ? ' ' + o.cls : '') + (o.onTap ? ' tap' : '') + '" style="--lk-ar:' + (o.ratio || '4/5') + '">' +
+    root.innerHTML = '<div class="lk' + (o.cls ? ' ' + o.cls : '') + (o.onTap ? ' tap' : '') + (o.fade ? ' fade' : '') + '" style="--lk-ar:' + (o.ratio || '4/5') + '">' +
       '<div class="lk-main"><div class="lk-stage"><div class="lk-track">' + items.map(function (it, i) {
         return '<figure class="lk-slide">' + (it.html || '<img class="lk-fill" src="' + esc(it.src) + '" alt="" aria-hidden="true" loading="' + (i < 2 ? 'eager' : 'lazy') + '"/><img src="' + esc(it.src) + '" alt="' + esc(it.alt || '') + '" loading="' + (i < 2 ? 'eager' : 'lazy') + '" draggable="false"/>') + '</figure>';
       }).join('') + '</div></div>' +
@@ -20,8 +20,19 @@
       }).join('') + '</div></aside>' : '') + '</div>';
     var track = root.querySelector('.lk-track'), thumbs = root.querySelectorAll('.lk-grid button'),
         p = root.querySelector('.lk-p'), x = root.querySelector('.lk-x'), extra = root.querySelector('.lk-extra');
+    var lkEl = root.querySelector('.lk'), swapT = 0;
     function at(i) {
-      if (i === cur || i < 0 || i >= n) return; cur = i; var it = items[i];
+      if (i === cur || i < 0 || i >= n) return;
+      var first = cur < 0; cur = i;
+      if (o.fade) {
+        Array.prototype.forEach.call(track.children, function (sl, j) { sl.classList.toggle('on', j === i); sl.style.opacity = ''; sl.style.transform = ''; });
+        // the caption and the buttons fade out, change, and fade back in with the photo
+        if (!first) { lkEl.classList.add('swap'); clearTimeout(swapT); swapT = setTimeout(function () { paintInfo(i); lkEl.classList.remove('swap'); }, 180); return; }
+      }
+      paintInfo(i);
+    }
+    function paintInfo(i) {
+      var it = items[i];
       root.querySelector('.lk-h').textContent = it.head || '';
       root.querySelector('.lk-l').innerHTML = (it.lines || []).filter(Boolean).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
       root.querySelector('.lk-n').textContent = (i + 1) + ' of ' + n;
@@ -31,10 +42,33 @@
       if (o.extra) o.extra(i, extra);
       if (o.onChange) o.onChange(i);
     }
-    function go(i, smooth) { i = Math.max(0, Math.min(n - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: smooth === false ? 'auto' : 'smooth' }); at(i); }
+    function go(i, smooth) { i = Math.max(0, Math.min(n - 1, i)); if (o.fade) { at(i); return; } track.scrollTo({ left: i * track.clientWidth, behavior: smooth === false ? 'auto' : 'smooth' }); at(i); }
     var raf = 0;
     track.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { at(Math.round(track.scrollLeft / Math.max(1, track.clientWidth))); }); }, { passive: true });
     p.onclick = function () { go(cur - 1); }; x.onclick = function () { go(cur + 1); };
+    // fade mode: drag across and the next photo fades in under your finger
+    if (o.fade) (function () {
+      var sx = 0, sy = 0, dx = 0, on = false, axis = '';
+      track.addEventListener('pointerdown', function (e) { if (e.button > 0) return; on = true; axis = ''; sx = e.clientX; sy = e.clientY; dx = 0; });
+      track.addEventListener('pointermove', function (e) {
+        if (!on) return; dx = e.clientX - sx; var dy = e.clientY - sy;
+        if (!axis) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
+        if (axis !== 'x') return;
+        var nx = cur + (dx < 0 ? 1 : -1), w = track.clientWidth || 1, f = Math.min(1, Math.abs(dx) / (w * .6));
+        if (nx < 0 || nx >= n) f = f * .25;
+        lkEl.classList.add('dragging');
+        var a = track.children[cur], b = track.children[nx];
+        if (a) { a.style.opacity = String(1 - f * .9); a.style.transform = 'scale(' + (1 - f * .03) + ')'; }
+        if (b) { b.style.opacity = String(f); b.style.transform = 'scale(' + (1.03 - f * .03) + ')'; }
+      });
+      var end = function () {
+        if (!on) return; on = false; lkEl.classList.remove('dragging');
+        var w = track.clientWidth || 1;
+        if (axis === 'x' && Math.abs(dx) > Math.min(70, w * .18)) go(cur + (dx < 0 ? 1 : -1));
+        Array.prototype.forEach.call(track.children, function (sl) { sl.style.opacity = ''; sl.style.transform = ''; });
+      };
+      track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
+    })();
     thumbs.forEach(function (b) { b.onclick = function () { go(+b.dataset.i); }; });
     if (o.onDouble || o.onHold) gestures(track, {
       tap: function () { if (o.onTap) o.onTap(cur); },
@@ -48,7 +82,7 @@
       if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
       if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
     }
-    function fit() { track.scrollTo({ left: cur * track.clientWidth }); }
+    function fit() { if (!o.fade) track.scrollTo({ left: cur * track.clientWidth }); }
     document.addEventListener('keydown', key);
     addEventListener('resize', fit);
     // the frame takes the shape of the first photo, so a vertical shoot fills it edge to edge
