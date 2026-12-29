@@ -229,7 +229,7 @@
     if (fresh) { welcome = fresh; tab = 'profile'; }
     var tabs = [['profile', 'Profile'], ['activity', 'Mentions'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
-    app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); }; });
+    app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); var a = app.querySelector('.acct'), y = a ? a.getBoundingClientRect().top + scrollY : 0; if (scrollY > y) scrollTo(0, y); }; });
     ({ profile: vProfile, activity: vActivity, orders: vOrders, submissions: vSubs, community: vCommunity })[tab]();
     paneFit();
     refreshCounts();

@@ -239,6 +239,7 @@
       if (sec === 'member') on = tab === 'member';
       el.hidden = !on;
     });
+    document.body.classList.toggle('on-acct', tab === 'member');
     if (tab === 'member') {
       if (window.IPSMembers && !state.memberOn) IPSMembers.render($('member-view'));
       state.memberOn = true; restore(); return;
