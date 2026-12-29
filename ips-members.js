@@ -484,7 +484,7 @@
         // fold: same day bucket + same kind + same post
         var groups = [], idx = {};
         L.forEach(function (n) {
-          var g = dayBucket(n.at) + '|' + n.type + '|' + n.post, x = idx[g];
+          var g = n.read ? dayBucket(n.at) + '|' + n.type + '|' + n.post : 'new|' + n._k, x = idx[g];
           if (!x) { x = idx[g] = { day: dayBucket(n.at), type: n.type, post: n.post, items: [], people: [], unread: false }; groups.push(x); }
           x.items.push(n); if (!n.read) x.unread = true;
           if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
@@ -1495,7 +1495,7 @@
   (function () {
     var t = 0, sx = 0, sy = 0;
     document.addEventListener('touchstart', function (e) {
-      var im = e.target.closest && e.target.closest('.tr-np-art img, .tr-np-art-wrap img, #lb-img img'); if (!im) return;
+      var im = e.target.closest && e.target.closest('.tr-np-art img, .tr-np-art-wrap img'); if (!im) return;
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; clearTimeout(t);
       t = setTimeout(function () { if (navigator.vibrate) navigator.vibrate(12); saveSheet(im.currentSrc || im.src); }, 480);
     }, { passive: true });

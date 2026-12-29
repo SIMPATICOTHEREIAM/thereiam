@@ -17,7 +17,12 @@ self.addEventListener('notificationclick', function (e) {
   if (nav && typeof nb === 'number' && /[?&]rn=/.test(e.notification.data.url || '')) { try { nb > 1 && nav.setAppBadge ? nav.setAppBadge(nb - 1) : nav.clearAppBadge && nav.clearAppBadge(); } catch (x) {} }
   var url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (ws) {
-    for (var i = 0; i < ws.length; i++) { var w = ws[i]; if ('focus' in w) { return (w.navigate ? w.navigate(url) : Promise.resolve()).then(function () { return w.focus(); }).catch(function () { return w.focus(); }); } }
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i]; if (!('focus' in w)) continue;
+      // tell the open page where to go (works even if this worker doesn't control it), then bring it forward
+      try { w.postMessage({ type: 'open', url: url }); } catch (x) {}
+      return w.focus().catch(function () {});
+    }
     return self.clients.openWindow(url);
   }));
 });

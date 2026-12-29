@@ -3,6 +3,11 @@
 (function () {
   'use strict';
   document.addEventListener('copy', function (e) { var t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
+  // a tapped notification while the app is already open: the service worker says where to go
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e.data || {}; if (d.type !== 'open' || !d.url) return;
+    try { var u = new URL(d.url, location.origin); if (u.origin === location.origin) location.assign(u.href); } catch (x) {}
+  });
   document.addEventListener('dragstart', function (e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
   var st = document.createElement('style');
   st.textContent =

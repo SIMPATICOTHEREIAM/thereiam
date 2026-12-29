@@ -92,11 +92,11 @@
       onTap: function (i) { openLightbox(i); },
       burst: SMILEY,
       onDouble: function (i) { smileId(list[i].id); },
-      onHold: function (i) { var p = list[i], b = g.querySelector('.lk-extra .lk-talk'); if (window.IPSSave && !isLogo(p.url)) IPSSave.open(img(p.url, 2000), b ? [['Comments', function () { b.click(); }]] : null); else if (b) b.click(); },
+      onHold: function (i) { var b = g.querySelector('.lk-extra .lk-talk'); if (b) b.click(); },
       extra: function (i, el) {
         var p = list[i];
-        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '');
-        restore();
+        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '') + saveBtn(p, 'Save');
+        restore(); wireSave(el, p);
         var b = el.querySelector('.lk-talk'); if (!b) return;
         IPSMembers.opener(b, p.id, { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) });
         if (wide) b.onclick = function () { openLightbox(i); };
@@ -294,6 +294,9 @@
     if (!b) { b = document.createElement('button'); b.dataset.piece = id; }
     window.smileIt(b);
   }
+  var SAVE_I = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+  function saveBtn(p, lab) { return window.IPSSave && !isLogo(p.url) ? '<button class="lk-talk lk-save" aria-label="Save photo">' + SAVE_I + '<span>' + lab + '</span></button>' : ''; }
+  function wireSave(el, p) { var s0 = el.querySelector('.lk-save'); if (s0) s0.onclick = function (e) { e.stopPropagation(); IPSSave.open(img(p.url, 2000)); }; }
   function postCtx(p) { return { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }; }
 
   /* phones: the photo takes the whole screen. swipe across, double tap to smile,
@@ -336,12 +339,12 @@
       keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
       onTap: function () { feed.classList.toggle('bare'); },
       onDouble: function (i) { smileId(list[i].id); },
-      onHold: function (i) { var p = list[i], b = host.querySelector('.lk-talk'); if (window.IPSSave && p && !isLogo(p.url)) IPSSave.open(img(p.url, 2000), b ? [['Comments', function () { b.click(); }]] : null); else if (b) b.click(); },
+      onHold: function () { var b = host.querySelector('.lk-talk'); if (b) b.click(); },
       onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
       extra: function (i, el) {
         var p = list[i];
-        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>0</span></button>' : '');
-        restore();
+        el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>0</span></button>' : '') + saveBtn(p, 'Save');
+        restore(); wireSave(el, p);
         var b = el.querySelector('.lk-talk'); if (!b) return;
         IPSMembers.opener(b, p.id, postCtx(p));
         var lab = b.querySelector('span'), fix = function () { var v = (lab.textContent.match(/\d+/) || ['0'])[0]; if (lab.textContent !== v) lab.textContent = v; };
