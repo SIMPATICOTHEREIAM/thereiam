@@ -719,6 +719,14 @@
   function shown(h, isBrand) { return isBrand && h === 'thereiam' ? 'THEREIAM' : h; }
   /* the brand account always shows in the THEREIAM font */
   /* someone's public card: picture, @name, and the hoodies registered to them */
+  var WORKS = null;
+  function works() {
+    if (WORKS) return WORKS;
+    WORKS = Promise.all(['sightings', 'archive'].map(function (sec) { return api('GET', '/content/' + sec, undefined, true).catch(function () { return {}; }); }))
+      .then(function (r) { var out = []; ['s', 'p'].forEach(function (t, i) { var C = r[i] || {}; Object.keys(C).forEach(function (k) { var e = C[k]; if (e && e.by && e.published !== false) out.push({ id: t + '_' + (e.id || k), t: t, e: e }); }); }); return out; });
+    return WORKS;
+  }
+  function monthYr(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
   function profileCard(uid) {
     if (!uid) return;
     var touch = matchMedia('(hover: none)').matches;
@@ -731,15 +739,28 @@
     api('GET', '/profiles/' + uid, undefined, true).then(function (P) {
       P = P || {}; PROF[uid] = P;
       var codes = Object.keys(P.hoodies || {});
-      return Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c), undefined, true).then(function (d) { return d && d.claimedBy === uid ? { c: c, d: d } : null; }).catch(function () { return null; }); }))
-        .then(function (L) {
-          L = L.filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); });
+      return Promise.all([
+        Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c), undefined, true).then(function (d) { return d && d.claimedBy === uid ? { c: c, d: d } : null; }).catch(function () { return null; }); })),
+        works().then(function (L) { return L.filter(function (x) { return x.e.by === uid; }); })
+      ]).then(function (R) {
+          var L = R[0].filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); }), W = R[1];
           var h = P.username || 'member', brand = !!P.badge && h === 'thereiam';
+          var tier = brand ? 'The brand' : P.paid ? 'Paid member' : L.length ? 'Member' : 'In Plain Sight';
+          var since = P.since && !brand ? monthYr(P.since) : '';
+          var sec = function (t, n) { return '<div class="pc-sec">' + t + '<span>' + n + '</span></div>'; };
           box.innerHTML = '<button class="pc-x" aria-label="Close">&#10005;&#xFE0E;</button>' +
             '<div class="pc-av">' + cav(h, P.photo) + '</div>' +
             '<div class="pc-n">' + (brand ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</div>' +
-            '<div class="pc-s">' + (brand ? 'The brand' : L.length ? 'Member' : 'In Plain Sight') + '</div>' +
-            (L.length ? '<div class="pc-h">' + L.map(function (x) { return '<div class="pc-t">' + SMILEY + '<span><b>No. ' + esc(pad(x.d.no)) + '</b>' + esc([x.d.product, x.d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</span></div>'; }).join('') + '</div>' : '');
+            '<div class="pc-s">' + esc(tier) + (since ? ' · since ' + esc(since) : '') + '</div>' +
+            '<div class="pc-scroll">' +
+            (L.length ? sec('Hoodies', L.length) + '<div class="pc-h">' + L.map(function (x) { return '<div class="pc-t">' + SMILEY + '<span><b>No. ' + esc(pad(x.d.no)) + '</b>' + esc([x.d.product, x.d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</span></div>'; }).join('') + '</div>' : '') +
+            (W.length ? sec('In the archive', W.length) + '<div class="pc-w">' + W.map(function (x) {
+              var e = x.e, isP = x.t === 's', title = isP ? [e.city || e.location, e.date].filter(Boolean).join(' · ') || 'Photo' : e.title || 'Untitled';
+              var th = isP && e.url ? e.url.replace('/upload/', '/upload/c_fill,w_160,h_160,f_webp,q_auto/') : '';
+              return '<a class="pc-wk" href="#' + (isP ? 'photo/' : 'words/') + esc(x.id) + '">' + (th ? '<i style="background-image:url(\'' + esc(th).replace(/'/g, '%27') + '\')"></i>' : '<i class="tx">' + esc((e.type || 'Words').slice(0, 1)) + '</i>') + '<span><b>' + esc(title) + '</b><small>' + esc(isP ? 'Photo' : e.type || 'Words') + '</small></span></a>';
+            }).join('') + '</div>' : '') +
+            (!L.length && !W.length ? '<div class="pc-none">Nothing here yet</div>' : '') + '</div>';
+          box.querySelectorAll('.pc-wk').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); close(); closeSheet(); var hh = a.getAttribute('href'); history.pushState(null, '', location.pathname + hh); if (window.IPS) IPS.show(hh.slice(1)); }; });
         });
     }).catch(function () { box.innerHTML = '<p style="padding:24px;text-align:center">Couldn’t load this profile.</p>'; });
   }
@@ -749,6 +770,7 @@
     if (!auth || !me) return Promise.resolve();
     var p = {}; if (me.username) p.username = me.username; if (me.photo) p.photo = me.photo; if (auth.email === ADMIN) p.badge = 'THEREIAM';
     if (me.hoodies && Object.keys(me.hoodies).length) p.hoodies = me.hoodies;
+    if (me.joined) p.since = me.joined; p.paid = me.monthly === true;
     if (!Object.keys(p).length) return Promise.resolve();
     return api('PATCH', '/profiles/' + auth.uid, p).then(function () { PROF[auth.uid] = Object.assign({}, PROF[auth.uid] || {}, p); }).catch(function () {});
   }
@@ -920,12 +942,13 @@
     if (box._stop) box._stop();
     /* ── rooms: private conversations between two people, under this post ── */
     var view = 'c', myR = {}, RM = {}, thread = null, poll = null, rform = box.querySelector('.ipc-rform'), tabsEl = box.querySelector('.ipc-tabs'), roomsBox = box.querySelector('.ipc-rooms');
-    function atH(h) { return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h); }
+    function atH(h) { return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h); }
     function stopPoll() { if (poll) clearInterval(poll); poll = null; }
     box._stop = stopPoll;
     function canRoom() { return !!(auth && me && (me.monthly === true || auth.email === ADMIN)); }
     function others(rid) { var x = RM[rid]; return x && x.members ? Object.keys(x.members).filter(function (u) { return u !== auth.uid; }) : (myR[rid] && myR[rid].with ? [myR[rid].with] : []); }
     function names(rid) {
+      if (RM[rid] && RM[rid].name) return esc(RM[rid].name);
       var L = others(rid).map(function (u) { var P = PROF[u] || {}; return atH(shown(P.username || 'member', !!P.badge)); });
       return L.length ? L.join(', ') : 'Just you';
     }
@@ -994,9 +1017,12 @@
     function paintHead(rid) {
       var o = others(rid), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge), cl = RM[rid] && RM[rid].closed;
       var hd = roomsBox.querySelector('.ipr-head'); if (!hd) return;
-      hd.innerHTML = '<button class="ipr-back" aria-label="Back">‹</button>' + cav(h, P.photo) + '<span><b>' + names(rid) + '</b><small>' + (cl ? 'Closed' : 'Private · ' + (o.length > 1 ? (o.length + 1) + ' people' : 'only you two')) + '</small></span><button class="ipr-more" aria-label="Room options">•••</button>';
+      var grp = o.length > 1;
+      hd.innerHTML = '<button class="ipr-back" aria-label="Back">‹</button><button class="ipr-id">' + (grp ? groupAv(o) : cav(h, P.photo)) + '<span><b>' + names(rid) + '</b><small>' + (cl ? 'Closed' : grp ? (o.length + 1) + ' people · tap for settings' : 'Private · only you two') + '</small></span></button><button class="ipr-more" aria-label="Room options">•••</button>';
       hd.querySelector('.ipr-back').onclick = function () { setView('r'); };
+      hd.querySelector('.ipr-id').onclick = function () { if (grp) groupSettings(rid); else profileCard(o[0]); };
       hd.querySelector('.ipr-more').onclick = function (e) {
+        if (grp) { groupSettings(rid); return; }
         var b = e.currentTarget.getBoundingClientRect(), items = [], touch = matchMedia('(hover: none)').matches;
         if (isOwner(rid)) {
           if (!cl) items.push(['Add someone', function () { addPerson(rid); }]);
@@ -1014,7 +1040,7 @@
       if (RM[rid] && RM[rid].closed) { rform.innerHTML = '<div class="ipr-closed">This room is closed' + (isOwner(rid) ? '. Reopen it from •••' : '') + '</div>'; return; }
       if (rform.querySelector('textarea')) return;
       var o = others(rid), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge);
-      rform.innerHTML = '<div class="ipc-box">' + cav(me.username, me.photo) + '<textarea class="ipc-in" maxlength="1000" rows="1" placeholder="' + (o.length > 1 ? 'Message the room' : 'Message ' + esc(h === 'THEREIAM' ? 'THEREIAM' : '@' + h)) + '"></textarea><button class="ipc-go" disabled aria-label="Send">' + SEND + '</button></div>';
+      rform.innerHTML = '<div class="ipc-box">' + cav(me.username, me.photo) + '<textarea class="ipc-in" maxlength="1000" rows="1" placeholder="' + (o.length > 1 ? 'Message the group' : 'Message ' + esc(h)) + '"></textarea><button class="ipc-go" disabled aria-label="Send">' + SEND + '</button></div>';
       var ta = rform.querySelector('textarea'), go = rform.querySelector('.ipc-go');
       ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
       ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
@@ -1048,9 +1074,47 @@
           return api('PATCH', '/rooms/' + rid + '/members', patch).then(function () {
             RM[rid].members[u] = true;
             return api('PUT', '/myrooms/' + u + '/' + rid, { with: auth.uid, post: key, at: at, last: 'You were added to a room' });
-          }).then(function () { ping({ kind: 'roomadd', rid: rid, uid: u }); toast('@' + n + ' added'); thread.sig = ''; return profiles([u]); });
+          }).then(function () { ping({ kind: 'roomadd', rid: rid, uid: u }); toast(n + ' added'); thread.sig = ''; return profiles([u]); });
         }).then(function () { paintHead(rid); back(); }).catch(function (e) { go.disabled = false; toast(e && e.message && e.message.length < 60 ? e.message : 'Couldn’t add them. Try again.'); });
       };
+    }
+    function groupAv(o) {
+      var a = PROF[o[0]] || {}, b = PROF[o[1]] || {};
+      return '<span class="ipr-gav">' + cav(shown(a.username || 'm', !!a.badge), a.photo) + cav(shown(b.username || 'm', !!b.badge), b.photo) + '</span>';
+    }
+    function groupSettings(rid) {
+      var R = RM[rid] || {}, own = isOwner(rid), cl = !!R.closed, all = Object.keys(R.members || {}).sort(function (x, y) { return x === R.a ? -1 : y === R.a ? 1 : 0; });
+      stopPoll(); rform.hidden = true; var back = function () { openThread(rid); };
+      profiles(all).then(function () {
+        roomsBox.innerHTML = '<div class="ipr-head"><button class="ipr-back" aria-label="Back">‹</button><span><b>Group settings</b><small>' + all.length + ' people' + (cl ? ' · closed' : '') + '</small></span></div>' +
+          '<div class="ipr-set">' +
+          '<div class="ipr-lab">Name</div>' + (own ? '<div class="ipr-name"><input maxlength="40" placeholder="Name this group" value="' + esc(R.name || '') + '"/><button class="sbtn">Save</button></div>' : '<div class="ipr-val">' + (R.name ? esc(R.name) : '<span class="muted">No name</span>') + '</div>') +
+          '<div class="ipr-lab">People</div><div class="ipr-ppl">' + all.map(function (u) {
+            var P = PROF[u] || {}, h = shown(P.username || 'member', !!P.badge);
+            return '<div class="ipr-p"><button class="ipr-pp" data-pu="' + esc(u) + '">' + cav(h, P.photo) + '<span><b>' + atH(h) + (u === auth.uid ? ' <em>you</em>' : '') + '</b><small>' + (u === R.a ? 'Started this room' : 'Member') + '</small></span></button>' +
+              (own && u !== auth.uid ? '<button class="ipr-x" data-rm="' + esc(u) + '">Remove</button>' : '') + '</div>';
+          }).join('') + (own && !cl ? '<button class="ipr-addp">+ Add people</button>' : '') + '</div>' +
+          '<div class="ipr-acts">' + (own ? (cl ? '<button data-act="open">Reopen room</button>' : '<button class="bad" data-act="close">Close room</button>') : '<button class="bad" data-act="leave">Leave group</button>') + '</div></div>';
+        roomsBox.querySelector('.ipr-back').onclick = back;
+        roomsBox.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function () { profileCard(b.dataset.pu); }; });
+        var nm = roomsBox.querySelector('.ipr-name');
+        if (nm) nm.querySelector('button').onclick = function () {
+          var v = nm.querySelector('input').value.trim().slice(0, 40);
+          (v ? api('PUT', '/rooms/' + rid + '/name', v) : api('DELETE', '/rooms/' + rid + '/name')).then(function () { if (v) R.name = v; else delete R.name; toast(v ? 'Name saved' : 'Name cleared'); }).catch(function () { toast('Couldn’t save the name'); });
+        };
+        roomsBox.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () {
+          var u = b.dataset.rm, P = PROF[u] || {}; if (!confirm('Remove ' + (P.username || 'them') + ' from this group?')) return;
+          api('DELETE', '/myrooms/' + u + '/' + rid).catch(function () {}).then(function () { return api('DELETE', '/rooms/' + rid + '/members/' + u); })
+            .then(function () { delete R.members[u]; toast('Removed'); if (Object.keys(R.members).length > 2) groupSettings(rid); else back(); }).catch(function () { toast('Couldn’t remove them'); });
+        }; });
+        var ad = roomsBox.querySelector('.ipr-addp'); if (ad) ad.onclick = function () { openThread(rid); setTimeout(function () { addPerson(rid); }, 50); };
+        roomsBox.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () {
+          var a = b.dataset.act;
+          if (a === 'leave') { if (confirm('Leave this group? You won’t see it anymore.')) leaveRoom(rid); }
+          else if (a === 'close') { if (confirm('Close this room? No one can send messages until you reopen it.')) { R.closed = true; setClosed(rid, true); back(); } }
+          else { setClosed(rid, false); back(); }
+        }; });
+      });
     }
     function removePerson(rid, touch) {
       var o = others(rid);
@@ -1080,9 +1144,10 @@
         return profiles(L.map(function (m) { return m.uid; })).then(function () {
         box2.innerHTML = L.length ? L.map(function (m, i) {
           var mine = m.uid === auth.uid, prev = L[i - 1], gap = !prev || Date.parse(m.at) - Date.parse(prev.at) > 30 * 60 * 1000, P = PROF[m.uid] || {};
-          var who = group && !mine && (gap || !prev || prev.uid !== m.uid) ? '<span class="ipr-who">' + atH(shown(P.username || 'member', !!P.badge)) + '</span>' : '';
+          var who = group && !mine && (gap || !prev || prev.uid !== m.uid) ? '<button class="ipr-who" data-pu="' + esc(m.uid) + '">' + atH(shown(P.username || 'member', !!P.badge)) + '</button>' : '';
           return (gap ? '<div class="ipr-when">' + esc(ago(m.at)) + '</div>' : '') + '<div class="ipr-m' + (mine ? ' me' : '') + '" data-mi="' + i + '">' + who + '<p>' + mentions(m.text) + '</p></div>';
         }).join('') : '<div class="ipr-first">Only the people in this room can see it.</div>';
+        box2.querySelectorAll('[data-pu]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); profileCard(b.dataset.pu); }; });
         box2.querySelectorAll('[data-mi]').forEach(function (el) {
           var m = L[+el.dataset.mi], mid = keys[+el.dataset.mi];
           pressable(el, function (x, y, touch) {

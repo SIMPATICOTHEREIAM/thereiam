@@ -361,9 +361,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229r"></script>
+<script src="thereiam-content.js?v=20261229s"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229r"></script>
+<script src="thereiam-firebase.js?v=20261229s"></script>
 <script>
 (function () {
 'use strict';
@@ -1027,6 +1027,7 @@ $('dr-save').onclick = async function () {
     var prev = dr.id ? cloud[key][dr.id] || {} : {};
     data.createdAt = prev.createdAt || now(); data.updatedAt = now();
     if (dr.sub && dr.sub.id) data.fromSubmission = dr.sub.id;
+    if (dr.sub && dr.sub.id && subs[dr.sub.id] && subs[dr.sub.id].uid) data.by = subs[dr.sub.id].uid;
     var id = dr.id;
     var merged = Object.assign({}, prev, data);
     cleared.forEach(function (k) { delete merged[k]; });   // emptied fields really go away
@@ -1795,6 +1796,8 @@ async function start() {
   $('login').hidden = true; $('app').hidden = false;
   $('main').innerHTML = '<div class="empty" style="padding:120px 0"><b>Loading…</b></div>';
   try { await load(); await loadCommunity(); } catch (e) { toast('Couldn’t reach the database'); }
+  // published work remembers who made it, so their profile can show it
+  ['sightings', 'archive'].forEach(function (sec) { var C = cloud[sec] || {}; Object.keys(C).forEach(function (k) { var e = C[k], sb = e && e.fromSubmission && subs[e.fromSubmission]; if (sb && sb.uid && !e.by) { e.by = sb.uid; api('PATCH', '/content/' + sec + '/' + k, { by: sb.uid }).catch(function () {}); } }); });
   route();
 }
 (function boot() {
