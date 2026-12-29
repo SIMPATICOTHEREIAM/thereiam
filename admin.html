@@ -357,9 +357,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229f"></script>
+<script src="thereiam-content.js?v=20261229g"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229f"></script>
+<script src="thereiam-firebase.js?v=20261229g"></script>
 <script>
 (function () {
 'use strict';
@@ -1469,7 +1469,7 @@ function vCodes() {
   h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div class="seg">' +
     [['open', 'Not registered', open.length], ['done', 'Registered', done.length], ['all', 'All', L.length]].map(function (f) { return '<button data-cf="' + f[0] + '" class="' + (codeFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>' +
     '<div class="seg">' + [['all', 'All types']].concat(TYPES).map(function (t) { var c = t[0] === 'all' ? L.length : L.filter(function (x) { return typeOf(x.d) === t[0]; }).length; return '<button data-ct="' + t[0] + '" class="' + (codeType === t[0] ? 'on' : '') + '">' + t[1] + '<span class="n">' + c + '</span></button>'; }).join('') + '</div>' +
-    (shown.length ? '<button class="btn sm primary" id="g_print">' + ic('download') + 'Print hang tags (' + shown.length + ')</button>' : '') + '</div>';
+    (shown.length ? '<button class="btn sm primary" id="g_print">' + ic('download') + 'Print tag stickers (' + shown.length + ')</button><button class="btn sm ghost" id="g_csv">' + ic('download') + 'Codes CSV</button>' : '') + '</div>';
   h += '<div class="card">' + (shown.length ? shown.map(function (x) {
     var who = x.d.claimedBy;
     var ty = typeOf(x.d);
@@ -1510,40 +1510,34 @@ async function printCards(codes) {
   var base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
   var TL = { essential: 'Essentials', one: '1 of 1', creator: 'Creator' };
   var typeOf = function (d) { return d.type || (/1 of 1|one-of-one/i.test(d.product || '') ? 'one' : /creator/i.test(d.product || '') ? 'creator' : 'essential'); };
-  /* the back of the 2 x 6 in kraft hang tag: room for the hole up top, number, QR, how to join */
+  /* a sticker for the back of the 2 x 6 in hang tag: 1.5 x 2.5 in, sits in the middle */
   var tags = codes.map(function (c) {
     var d = hoodies[c] || {};
-    return '<div class="tag"><div class="hole"></div>' +
-      '<img class="sm" src="' + base + 'logo2.png" alt=""/>' +
-      '<div class="no"><span>No.</span>' + pad3(d.no) + '</div>' +
+    return '<div class="tag"><div class="hd"><img class="sm" src="' + base + 'logo2.png" alt=""/><div class="no"><span>No.</span>' + pad3(d.no) + '</div></div>' +
       '<div class="ty">' + esc([d.product || TL[typeOf(d)] || 'Essentials', d.size].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="qr">' + qrSVG(SITE_URL + '/members.html?c=' + c) + '</div>' +
       '<div class="t">Register your hoodie</div>' +
-      '<div class="s">Scan to become a THEREIAM member. Votes, giveaways and first look at drops.</div>' +
-      '<div class="c">' + esc(c) + '</div>' +
-      '<div class="ft">inplainsight.us.com</div></div>';
+      '<div class="c">' + esc(c) + '</div></div>';
   }).join('');
   w.document.open();
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>THEREIAM hang tags</title>' +
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>THEREIAM tag stickers</title>' +
     '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Mono&display=swap" rel="stylesheet">' +
-    '<style id="pg">@page{size:11in 8.5in;margin:.5in}</style>' +
+    '<style id="pg">@page{size:letter;margin:.5in .5in}</style>' +
     '<style>@font-face{font-family:Northpoint;src:url("' + base + 'North point.ttf")}*{box-sizing:border-box;margin:0}body{font-family:Inter,sans-serif;color:#1a1612;background:#fff}' +
     '.bar{font:13px Inter,sans-serif;padding:14px 16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar button{font:600 13px Inter,sans-serif;padding:9px 16px;border:0;border-radius:8px;background:#1a1612;color:#fff;cursor:pointer}.bar select{font:13px Inter,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid #ccc}' +
-    '.grid{display:flex;flex-wrap:wrap;gap:0;padding:0 16px}' +
-    '.tag{width:2in;height:6in;padding:.12in .18in .18in;border:1px dashed #cfc8bb;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid;page-break-inside:avoid;position:relative}' +
-    '.hole{width:.22in;height:.22in;border-radius:50%;border:1px dashed #cfc8bb;margin:.1in 0 .3in}' +
-    '.sm{width:.42in;height:.42in}' +
-    '.no{font-family:Northpoint,Georgia,serif;font-size:34pt;line-height:.95;margin-top:.08in;letter-spacing:.01em}.no span{font-size:18pt;margin-right:.04in}' +
-    '.ty{font-family:"Space Mono",monospace;font-size:6.5pt;letter-spacing:.18em;text-transform:uppercase;color:#6b6258;margin-top:.06in}' +
-    '.qr{width:1.62in;height:1.62in;margin:.3in 0 .24in}.qr svg{width:100%;height:100%;display:block}' +
-    '.t{font-weight:600;font-size:10pt}.s{font-size:7.2pt;color:#4a443c;line-height:1.4;margin-top:.05in}' +
-    '.c{font-family:"Space Mono",monospace;font-size:7pt;letter-spacing:.14em;color:#6b6258;margin-top:.12in}' +
-    '.ft{margin-top:auto;font-family:"Space Mono",monospace;font-size:6pt;letter-spacing:.16em;text-transform:uppercase;color:#8a8278}' +
-    'body.one .grid{display:block;padding:0}body.one .tag{border:0;break-after:page;page-break-after:always}body.one .hole{border-color:transparent}' +
+    '.grid{display:grid;grid-template-columns:repeat(5,1.5in);grid-auto-rows:2.5in;padding:0 16px}' +
+    '.tag{width:1.5in;height:2.5in;padding:.12in .1in;border:1px dashed #cfc8bb;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;break-inside:avoid;page-break-inside:avoid}' +
+    '.hd{display:flex;align-items:center;gap:.06in}.sm{width:.26in;height:.26in}' +
+    '.no{font-family:Northpoint,Georgia,serif;font-size:17pt;line-height:1}.no span{font-size:9pt;margin-right:.02in}' +
+    '.ty{font-family:"Space Mono",monospace;font-size:5.2pt;letter-spacing:.14em;text-transform:uppercase;color:#6b6258;margin-top:.04in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
+    '.qr{width:1.12in;height:1.12in;margin:.1in 0 .08in}.qr svg{width:100%;height:100%;display:block}' +
+    '.t{font-weight:600;font-size:7.6pt}' +
+    '.c{font-family:"Space Mono",monospace;font-size:5.6pt;letter-spacing:.12em;color:#6b6258;margin-top:.03in}' +
+    'body.one .grid{display:block;padding:0}body.one .tag{border:0;break-after:page;page-break-after:always}' +
     '@media print{.bar{display:none}.grid{padding:0}}</style></head><body>' +
-    '<div class="bar"><button onclick="print()">Print</button><select id="mode"><option value="sheet">Sheet: 5 tags per page, cut them out</option><option value="one">Straight onto the tags: one tag per page (2 × 6 in)</option></select>' +
-    '<span>Back of the 2 × 6 in hang tag. Test-scan one with your phone first.</span></div><div class="grid">' + tags + '</div>' +
-    '<script>document.getElementById("mode").onchange=function(){var one=this.value==="one";document.body.classList.toggle("one",one);document.getElementById("pg").textContent=one?"@page{size:2in 6in;margin:0}":"@page{size:11in 8.5in;margin:.5in}"};<\/script></body></html>');
+    '<div class="bar"><button onclick="print()">Print</button><select id="mode"><option value="sheet">Sheet: 20 stickers per page, cut them out</option><option value="one">Label printer: one 1.5 × 2.5 in sticker per page</option></select>' +
+    '<span>1.5 × 2.5 in stickers for the back of the 2 × 6 in hang tag. Test-scan one first.</span></div><div class="grid">' + tags + '</div>' +
+    '<script>document.getElementById("mode").onchange=function(){var one=this.value==="one";document.body.classList.toggle("one",one);document.getElementById("pg").textContent=one?"@page{size:1.5in 2.5in;margin:0}":"@page{size:letter;margin:.5in .5in}"};<\/script></body></html>');
   w.document.close();
 }
 async function releaseCode(c) {
@@ -1699,6 +1693,7 @@ function wireCommunity(m) {
     if (!(await confirmBox('Delete this order?', 'It disappears from the customer’s account too.', 'Delete'))) return;
     try { await api('DELETE', '/orders/' + b.dataset.od); delete orders[b.dataset.od]; render(); toast('Order deleted'); } catch (e) { toast('Couldn’t delete: ' + e.message); }
   }; });
+  if ((c = $('g_csv'))) c.onclick = function () { var L = hoodieList().sort(function (a, b) { return a.d.no - b.d.no; }); download('thereiam-hoodie-codes-' + now().slice(0, 10) + '.csv', csv([['No.', 'Code', 'Type', 'Hoodie', 'Size', 'Registered to', 'Registered on', 'QR link']].concat(L.map(function (x) { return [pad3(x.d.no), x.id, x.d.type || '', x.d.product || '', x.d.size || '', x.d.claimedBy ? nameOf(x.d.claimedBy) : '', (x.d.claimedAt || '').slice(0, 10), SITE_URL + '/members.html?c=' + x.id]; })))); };
   if ((c = $('g_print'))) c.onclick = function () { var L = hoodieList().filter(function (x) { return codeFilter === 'open' ? !x.d.claimedBy : codeFilter === 'done' ? x.d.claimedBy : true; }).sort(function (a, b) { return a.d.no - b.d.no; }); printCards(L.map(function (x) { return x.id; })); };
   m.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { codeFilter = b.dataset.cf; render(); }; });
   m.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { codeType = b.dataset.ct; render(); }; });

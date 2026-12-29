@@ -47,3 +47,33 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+
+/* phones: a small "get the app" card, now and then, until it's on the home screen */
+(function () {
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone || !matchMedia('(max-width: 900px)').matches) return;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var evt = null; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evt = e; });
+  var K = 'ips_app_pop', st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
+  if (st.off || (st.n || 0) >= 3 || (st.at && Date.now() - st.at < 4 * 864e5)) return;
+  setTimeout(function () {
+    if (!ios && !evt) return;
+    if (document.querySelector('.fd.on, .ipc-sheet.on, .ips-overlay.open, #ips-list.open')) return;
+    st.n = (st.n || 0) + 1; st.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {}
+    var css = document.createElement('style');
+    css.textContent = '.appop{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:9600;display:flex;align-items:center;gap:13px;padding:13px 42px 13px 13px;border-radius:18px;background:#1a1612;color:#d9d2c5;font:13px/1.45 Inter,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.28);transform:translateY(20px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s}' +
+      '.appop.on{transform:none;opacity:1}.appop img{width:46px;height:46px;border-radius:11px;flex:none}.appop b{color:#fff}.appop .h{display:block;font-size:14.5px;font-weight:700;color:#fff;margin-bottom:1px}' +
+      '.appop .sh{display:inline-block;width:12px;height:14px;vertical-align:-2px;margin:0 1px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 24%27 fill=%27none%27 stroke=%27%23ffffff%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 15V2M5 7l5-5 5 5%27/%3E%3Cpath d=%27M6 10H3v12h14V10h-3%27/%3E%3C/svg%3E")}' +
+      '.appop .x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:none;color:#8a8278;font-size:13px}.appop .go{flex:none;border:0;border-radius:999px;padding:8px 14px;background:#fff;color:#1a1612;font:600 13px Inter,sans-serif}';
+    document.head.appendChild(css);
+    var d = document.createElement('div'); d.className = 'appop'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<img src="apple-touch-icon.png" alt=""/><span><span class="h">Get the app</span>' +
+      (ios ? 'Tap <i class="sh"></i> Share, then <b>Add to Home Screen</b>.' : 'Keep In Plain Sight on your home screen.') + '</span>' +
+      (ios ? '' : '<button class="go">Install</button>') + '<button class="x" aria-label="Close">&#10005;&#xFE0E;</button>';
+    document.body.appendChild(d); requestAnimationFrame(function () { d.classList.add('on'); });
+    var bye = function () { d.classList.remove('on'); setTimeout(function () { d.remove(); }, 300); };
+    d.querySelector('.x').onclick = bye;
+    var g = d.querySelector('.go'); if (g) g.onclick = function () { if (evt) { evt.prompt(); evt.userChoice.then(bye); } };
+    setTimeout(bye, 12000);
+  }, 25000);
+})();

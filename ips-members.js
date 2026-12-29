@@ -237,7 +237,7 @@
   /* desktop: the menu stays put and the right side scrolls on its own */
   function paneFit() {
     var a = app && app.querySelector('.acct'); if (!a) return;
-    if (!matchMedia('(min-width: 900px)').matches) { a.style.removeProperty('--acct-h'); return; }
+    if (true) { a.style.removeProperty('--acct-h'); return; }
     var top = a.getBoundingClientRect().top + scrollY;
     a.style.setProperty('--acct-h', Math.max(420, innerHeight - top - 16) + 'px');
     if (!paneFit.w) { paneFit.w = 1; addEventListener('resize', function () { paneFit(); }); }
@@ -267,11 +267,10 @@
     var nH = me.hoodies ? Object.keys(me.hoodies).length : 0;
     var tag = me.monthly ? 'Paid member' : nH ? 'Member' : 'Account';
     var h = '';
-    if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
+    if (welcome) h += '<div class="welc">' + SMILEY + '<span><b>No. ' + esc(pad(welcome.no)) + ' is yours.</b>Welcome to THEREIAM' + (first ? ', ' + esc(first) : '') + '. You’re a member now.</span></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
       '<div class="pm"><div class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
     /* phones: offer the home screen version, which opens full screen with no browser bars */
-    h += appHint();
     /* where you stand: account, member (scanned a hoodie), paid member (care package) */
     h += secH('Membership') + '<div class="box lvl">' +
       (me.monthly
@@ -293,7 +292,6 @@
     M.innerHTML = h;
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
-    wireAppHint();
     if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your care package.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
@@ -517,7 +515,7 @@
       var mine = h.claimedBy === auth.uid;
       var claim = mine ? Promise.resolve() : api('PATCH', '/hoodies/' + encodeURIComponent(code), { claimedBy: auth.uid, claimedAt: now() });
       return claim.then(function () { return api('PUT', '/members/' + auth.uid + '/hoodies/' + encodeURIComponent(code), true); })
-        .then(function () { me.hoodies = me.hoodies || {}; me.hoodies[code] = true; var no = h.no; code = ''; history.replaceState(null, '', cleanUrl); vHome(mine ? null : { no: no }); });
+        .then(function () { me.hoodies = me.hoodies || {}; me.hoodies[code] = true; syncProfile(); var no = h.no; code = ''; history.replaceState(null, '', cleanUrl); vHome(mine ? null : { no: no }); });
     }).catch(function (e) { app.innerHTML = '<div class="card"><h2>Couldn’t register that hoodie</h2><p>' + esc(e.message) + '</p><div class="row-actions"><a class="link" href="#member" data-member-home>Back</a></div></div>'; });
   }
 
@@ -635,11 +633,37 @@
   // usernames are lowercase like Instagram; the brand account alone shows in caps
   function shown(h, isBrand) { return isBrand && h === 'thereiam' ? 'THEREIAM' : h; }
   /* the brand account always shows in the THEREIAM font */
+  /* someone's public card: picture, @name, and the hoodies registered to them */
+  function profileCard(uid) {
+    if (!uid) return;
+    var touch = matchMedia('(hover: none)').matches;
+    var w = document.createElement('div'); w.className = 'ipc-menu-wrap pc' + (touch ? ' sheet' : '');
+    w.innerHTML = '<div class="ipc-menu pcard"><div class="spin" style="margin:30px auto"></div></div>';
+    document.body.appendChild(w); requestAnimationFrame(function () { w.classList.add('on'); });
+    var close = function () { w.classList.remove('on'); setTimeout(function () { w.remove(); }, 200); };
+    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('.pc-x')) close(); });
+    var box = w.querySelector('.pcard');
+    api('GET', '/profiles/' + uid, undefined, true).then(function (P) {
+      P = P || {}; PROF[uid] = P;
+      var codes = Object.keys(P.hoodies || {});
+      return Promise.all(codes.map(function (c) { return api('GET', '/hoodies/' + encodeURIComponent(c), undefined, true).then(function (d) { return d && d.claimedBy === uid ? { c: c, d: d } : null; }).catch(function () { return null; }); }))
+        .then(function (L) {
+          L = L.filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); });
+          var h = P.username || 'member', brand = !!P.badge && h === 'thereiam';
+          box.innerHTML = '<button class="pc-x" aria-label="Close">&#10005;&#xFE0E;</button>' +
+            '<div class="pc-av">' + cav(h, P.photo) + '</div>' +
+            '<div class="pc-n">' + (brand ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</div>' +
+            '<div class="pc-s">' + (brand ? 'The brand' : L.length ? 'Member' : 'In Plain Sight') + '</div>' +
+            (L.length ? '<div class="pc-h">' + L.map(function (x) { return '<div class="pc-t">' + SMILEY + '<span><b>No. ' + esc(pad(x.d.no)) + '</b>' + esc([x.d.product, x.d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</span></div>'; }).join('') + '</div>' : '');
+        });
+    }).catch(function () { box.innerHTML = '<p style="padding:24px;text-align:center">Couldn’t load this profile.</p>'; });
+  }
   function nameH(h, isBrand) { var v = shown(h, isBrand); return v === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(v); }
   function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, function (m, a, h) { return a + (h.toLowerCase() === 'thereiam' ? '<em class="ipc-at"><span class="tia">THEREIAM</span></em>' : '<em class="ipc-at">@' + h + '</em>'); }); }
   function syncProfile() {
     if (!auth || !me) return Promise.resolve();
     var p = {}; if (me.username) p.username = me.username; if (me.photo) p.photo = me.photo; if (auth.email === ADMIN) p.badge = 'THEREIAM';
+    if (me.hoodies && Object.keys(me.hoodies).length) p.hoodies = me.hoodies;
     if (!Object.keys(p).length) return Promise.resolve();
     return api('PATCH', '/profiles/' + auth.uid, p).then(function () { PROF[auth.uid] = Object.assign({}, PROF[auth.uid] || {}, p); }).catch(function () {});
   }
@@ -769,7 +793,7 @@
     function one(c, isReply) {
       var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
       var brand = !!P.badge && h === 'thereiam';
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '">' + cav(h, P.photo || c.photo) + '<div class="ipc-bd"><div class="ipc-top"><b>' + (shown(h, !!P.badge) === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '"><button class="ipc-who" data-u="' + esc(c.uid) + '" aria-label="View profile">' + cav(h, P.photo || c.photo) + '</button><div class="ipc-bd"><div class="ipc-top"><b class="ipc-who" data-u="' + esc(c.uid) + '">' + (shown(h, !!P.badge) === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
         '<p>' + mentions(c.text) + '</p>' +
         '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">Reply</button></div></div></div>';
     }
@@ -804,6 +828,7 @@
         return '<div class="ipc-th' + ((kids[c._k] || []).length ? ' kids' : '') + '">' + node(c) + '</div>';
       }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
       list.querySelectorAll('[data-c]').forEach(function (el) { pressable(el, function (x, y, touch) { menuFor(el.dataset.c, el, x, y, touch); }); });
+      list.querySelectorAll('.ipc-who[data-u]').forEach(function (el) { el.onclick = function (e) { e.stopPropagation(); profileCard(el.dataset.u); }; });
       list.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { expanded[b.dataset.more] = !expanded[b.dataset.more]; paint(); }; });
       list.querySelectorAll('[data-room]').forEach(function (b) { b.onclick = function () { rooms[b.dataset.room] = !rooms[b.dataset.room]; paint(); }; });
       list.querySelectorAll('[data-rep]').forEach(function (b) {

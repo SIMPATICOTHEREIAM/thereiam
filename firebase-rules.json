@@ -279,6 +279,11 @@
         "badge": {
           ".validate": "newData.isString() && newData.val().length <= 20 && auth != null && auth.token.email == 'martrell@thereiam.info'"
         },
+        "hoodies": {
+          "$code": {
+            ".validate": "newData.val() === true && root.child('hoodies').child($code).child('claimedBy').val() == $uid"
+          }
+        },
         "$other": {
           ".validate": false
         }
