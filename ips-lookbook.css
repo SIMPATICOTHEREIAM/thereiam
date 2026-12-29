@@ -165,3 +165,10 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { font-size: 15px !important; font-weight: 600 !important; color: #fff !important; opacity: .72; }
 .fd .lk-extra .lk-talk, .fd .lk-extra .smile-wrap { gap: 8px !important; }
 .fd .lk-cap { padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 12px) + 56px); }
+/* bottom row: bigger, mostly see-through, no Save/Share words */
+.fd .lk-extra .lk-talk svg.tk { width: 40px !important; height: 40px !important; opacity: .45 !important; }
+.fd .lk-extra .smile-btn { width: 42px; height: 42px; }
+.fd .lk-extra .smile-btn img { width: 40px; height: 40px; opacity: .45; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { opacity: .5; font-size: 16px !important; }
+.fd .lk-extra .lk-save span, .fd .lk-extra .lk-share span { display: none !important; }
+.fd .lk-cap { padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 12px) + 62px); }

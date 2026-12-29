@@ -564,7 +564,7 @@ b.ipc-who { border-radius: 0; }
 .pcard .pc-t b { display: block; font: 18px/1.1 'Northpoint', 'Playfair Display', serif; color: #1a1612; }
 /* account page: the In Plain Sight header scrolls away, the account tabs stay pinned at the top */
 body.on-acct .pub-header { position: relative; }
-.ipmb .acct-nav { position: sticky; top: 0; z-index: 150; background: var(--bg, #f5f2eb); box-shadow: 0 1px 0 rgba(26,22,18,.12); border-bottom: 0; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; padding-top: calc(10px + env(safe-area-inset-top)); }
+.ipmb .acct-nav { position: sticky; top: env(safe-area-inset-top); z-index: 150; background: var(--bg, #f5f2eb); box-shadow: 0 1px 0 rgba(26,22,18,.12); border-bottom: 0; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; padding-top: 10px; }
 @media (max-width: 760px) { .ipmb .acct-nav { padding-right: 26px; } }
 /* account page: tabs sit right under the In Plain Sight categories */
 body.on-acct .ipmb { padding-top: 6px; }

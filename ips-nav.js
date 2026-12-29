@@ -12,6 +12,7 @@
   var st = document.createElement('style');
   st.textContent =
     /* no text selecting or copying anywhere but where you type; photos don't open the phone's own menu */
+    '/* the phone clock bar is see-through: frosted ink over the paper pages, fully clear over the photos */body{padding-top:env(safe-area-inset-top)}.ips-overlay{padding-top:calc(24px + env(safe-area-inset-top)) !important}.sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:2147483000;pointer-events:none;background:rgba(22,18,14,.55);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);transition:opacity .3s}body:has(.fd.on) .sbar{opacity:0}' +
     'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}' +
     'img{-webkit-touch-callout:none;-webkit-user-drag:none;user-drag:none}' +
@@ -24,6 +25,8 @@
     '.nav-acct[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-7px;right:-9px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b8841f;color:#fff;font:700 9px/16px Inter,-apple-system,sans-serif;letter-spacing:0;text-align:center;box-shadow:0 0 0 2px #f5f2eb}' +
     '@media (max-width:600px){.nav-acct .na-t{display:none}}';
   document.head.appendChild(st);
+  var sbar = function () { if (!document.querySelector('.sbar')) { var b = document.createElement('div'); b.className = 'sbar'; document.body.appendChild(b); } };
+  if (document.body) sbar(); else document.addEventListener('DOMContentLoaded', sbar);
   var USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>';
   function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
