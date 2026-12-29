@@ -355,14 +355,14 @@
     /* phones: offer the home screen version, which opens full screen with no browser bars */
     /* where you stand: account, member (scanned a hoodie), gold member ($5 a month, comes by mail) */
     h += secH('Membership') + '<div class="box lvl">' +
+      (nH || me.monthly ? '<div class="row"><span class="ri">' + I.user + '<span>Member<small>' + (nH ? nH + (nH === 1 ? ' hoodie' : ' hoodies') + ' registered to you' : 'Gold includes membership') + '</small></span></span><b class="pill-on">Active</b></div>'
+        : '<div class="row"><span class="ri">' + I.user + '<span>Have a THEREIAM hoodie?<small>Scan the tag inside to become a member</small></span></span><a class="sbtn" href="page-shop.html">Shop</a></div>') +
+      '</div>' +
       (me.monthly
-        ? '<div class="row"><span class="ri">' + I.stamp + '<span>Gold member<small>Comes by mail each month</small></span></span><b class="pill-on">Active</b></div>'
+        ? '<button class="gold-card on" id="go-gold"><span class="gc-mark">' + SMILEY + '</span><span class="gc-tx"><b>Gold member</b><small>Active · comes by mail each month</small></span><span class="gc-go">Perks ›</span></button>'
         : nH
-          ? '<div class="row"><span class="ri">' + I.user + '<span>Member<small>' + nH + (nH === 1 ? ' hoodie' : ' hoodies') + ' registered to you</small></span></span><b class="pill-on">Active</b></div>' +
-            '<div class="row"><span class="ri">' + I.stamp + '<span>Gold<small>$5 a month. Stickers, a mini canvas and the full treatment, by mail.</small></span></span>' +
-              (me.care === 'requested' ? '<b class="muted">Requested</b>' : '<button class="sbtn" id="care">Request</button>') + '</div>'
-          : '<div class="row"><span class="ri">' + I.user + '<span>Have a THEREIAM hoodie?<small>Scan the tag inside to become a member</small></span></span><a class="sbtn" href="page-shop.html">Shop</a></div>') +
-      '</div>';
+          ? '<button class="gold-card" id="go-gold"><span class="gc-mark">' + SMILEY + '</span><span class="gc-tx"><b>Upgrade to Gold</b><small>$5 a month · mail, rooms, event passes</small></span><span class="gc-go">See perks ›</span></button>'
+          : '<div class="gold-card lock"><span class="gc-mark">' + SMILEY + '</span><span class="gc-tx"><b>Gold</b><small>For members. Register a hoodie to unlock it.</small></span></div>');
     h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username</span><b>' + (me.username ? esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
       '<div class="row"><span>Name</span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
@@ -376,6 +376,8 @@
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
     wirePush();
+    if ($('go-gold')) $('go-gold').onclick = vGold;
+    if (GOLDNEXT) { GOLDNEXT = false; vGold(); return; }
     if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your Gold membership.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
@@ -517,6 +519,46 @@
         return api('PATCH', '/notifs/' + auth.uid, patch).then(refreshCounts);
       });
     }).catch(function () { var box = $('alist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">Mentions couldn’t load</span></div></div>'; });
+  }
+  /* Gold: what it is, what you get, and the way in */
+  var SHOPSET = null;
+  function shopSettings() { if (!SHOPSET) SHOPSET = api('GET', '/content/shopSettings', undefined, true).catch(function () { return {}; }).then(function (x) { return x || {}; }); return SHOPSET; }
+  var GOLD_PERKS = [
+    ['mail', 'A package every month', 'Stickers, a mini THEREIAM canvas and member-only discount codes, mailed to you.'],
+    ['room', 'Private rooms', 'Start a private conversation under any post with anyone in the community.'],
+    ['pass', 'Community event passes', 'Your pass into THEREIAM and In Plain Sight events in Baltimore and beyond.'],
+    ['gift', 'Rewards', 'Smiles on your posts can earn hoodie discounts, up to a free one.', 'Coming soon'],
+    ['star', 'Gold on your profile', 'Everyone sees Gold member next to your name.']
+  ];
+  var GI = {
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>',
+    room: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/><path d="M9.5 11.5h0M12 11.5h0M14.5 11.5h0" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    pass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="1.5 2"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3.5 13h17M12 9v11M12 9c-1.5-3.5-5.5-3.5-5.5-1.2C6.5 9 9 9 12 9zm0 0c1.5-3.5 5.5-3.5 5.5-1.2C17.5 9 15 9 12 9z"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>'
+  };
+  function vGold() {
+    var M = $('acct-main'); var y = app.querySelector('.acct'); if (y && scrollY > y.offsetTop) scrollTo(0, y.offsetTop);
+    M.innerHTML = '<div class="spin" style="margin:40px auto"></div>';
+    shopSettings().then(function (st) {
+      var gold = me.monthly === true, mem = owns(), live = !!(st.checkoutLive && st.goldLink);
+      var h = '<button class="link gold-back" id="g-back">‹ Profile</button>' +
+        '<div class="gold-hero' + (gold ? ' on' : '') + '"><div class="gh-mark">' + SMILEY + '</div><div class="gh-k">THEREIAM</div><h2>Gold</h2>' +
+        '<p>' + (gold ? 'You’re Gold. Thanks for keeping this thing going.' : 'The full THEREIAM treatment, for members.') + '</p>' +
+        (gold ? '<span class="gh-pill">Active</span>' : '<div class="gh-price"><b>$5</b><span>a month</span></div>') + '</div>' +
+        '<div class="gold-perks">' + GOLD_PERKS.map(function (p) { return '<div class="gp"><i>' + GI[p[0]] + '</i><span><b>' + esc(p[1]) + (p[3] ? '<em>' + esc(p[3]) + '</em>' : '') + '</b><small>' + esc(p[2]) + '</small></span></div>'; }).join('') + '</div>';
+      if (gold) h += st.goldPortal ? '<a class="gold-btn ghost" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Manage subscription</a><p class="gold-fine">Update your card or cancel any time through Stripe.</p>' : '<p class="gold-fine">To change or cancel, email martrell@thereiam.info.</p>';
+      else if (!mem) h += '<a class="gold-btn" href="page-shop.html">Get a hoodie</a><p class="gold-fine">Gold is for members. Register the tag inside your THEREIAM hoodie, then come back here.</p>';
+      else if (live) {
+        var url = st.goldLink + (st.goldLink.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(auth.uid) + '&prefilled_email=' + encodeURIComponent(me.email || auth.email || '');
+        h += '<a class="gold-btn" id="g-up" href="' + esc(url) + '">Upgrade to Gold · $5/month</a><p class="gold-fine">Secure checkout by Stripe. Billed monthly, cancel any time. Your Gold turns on as soon as it goes through.</p>';
+      } else if (me.care === 'requested') h += '<div class="gold-btn done">You’re on the Gold list</div><p class="gold-fine">Gold opens soon. We’ll email you when it’s ready.</p>';
+      else h += '<button class="gold-btn" id="g-list">Get on the Gold list</button><p class="gold-fine">Gold opens soon. Get on the list and we’ll email you first.</p>';
+      M.innerHTML = '<div class="gold">' + h + '<div class="msg" id="gmsg"></div></div>';
+      $('g-back').onclick = function () { tab = 'profile'; vHome(); };
+      var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, $('gmsg')).then(function () { me.care = 'requested'; vGold(); }).catch(function () { gl.disabled = false; }); };
+      if (/[?&]gold=done/.test(location.search)) { var m0 = $('gmsg'); if (m0) m0.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute; pull to refresh.'; }
+    });
   }
   var SUBST = { new: 'In review', seen: 'In review', published: 'In the archive', archived: 'Not this time' };
   function vSubs() {
@@ -853,13 +895,14 @@
     }).catch(function () {});
   }
   /* a tapped banner says which notice it was (?rn=) and which tab it belongs to (?tab=) */
-  var PENDROOM = null;
+  var PENDROOM = null, GOLDNEXT = false;
   function fromBanner() {
     var q = new URLSearchParams(location.search), rn = q.get('rn'), t = q.get('tab'), rm = q.get('room');
     if (rm && rm.length < 200) PENDROOM = rm;
     if (!rn && !t && !rm) return;
     q.delete('room');
-    if (t && /^(orders|submissions|community|activity)$/.test(t)) tab = t;
+    if (t === 'gold') { tab = 'profile'; GOLDNEXT = true; }
+    else if (t && /^(orders|submissions|community|activity)$/.test(t)) tab = t;
     q.delete('rn'); q.delete('tab'); var qs = q.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
     if (rn && /^[-\w]{1,40}$/.test(rn)) { auth = auth || load(AUTH); if (auth) token().then(function () { return api('PATCH', '/notifs/' + auth.uid + '/' + rn, { read: true }); }).then(refreshCounts).catch(function () {}); }

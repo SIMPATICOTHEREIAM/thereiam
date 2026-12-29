@@ -361,9 +361,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229u"></script>
+<script src="thereiam-content.js?v=20261229v"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229u"></script>
+<script src="thereiam-firebase.js?v=20261229v"></script>
 <script>
 (function () {
 'use strict';
@@ -1254,10 +1254,15 @@ async function flagItem(sec, id, flag) {
     toast(flag === 'sold' ? (next ? 'Marked sold — the SOLD banner is up' : 'Marked available') : (next ? 'Marked sold out' : 'Back in stock'), 'Undo', function () { flagItem(sec, id, flag); });
   } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
 }
+async function saveGold() {
+  var d = Object.assign({}, cloud.shopSettings || {}, { goldLink: $('ck_gold').value.trim(), goldPortal: $('ck_portal').value.trim(), updatedAt: now() });
+  if (d.goldLink && !/^https:\/\/(buy|checkout)\.stripe\.com\//.test(d.goldLink)) { toast('That doesn’t look like a Stripe link'); return; }
+  try { await api('PUT', '/content/shopSettings', d); cloud.shopSettings = d; render(); toast('Gold saved'); } catch (e) { toast('Couldn’t save: ' + e.message); }
+}
 function shopSet() {
   var st = cloud.shopSettings || {}, ck = (SITE.shop || {}).checkout || {};
   return { base: st.creatorBase != null ? +st.creatorBase : 60, addon: st.creatorAddon != null ? +st.creatorAddon : 10,
-    live: st.checkoutLive != null ? !!st.checkoutLive : !!ck.live, links: Object.assign({}, ck.creator || {}, st.creatorLinks || {}) };
+    live: st.checkoutLive != null ? !!st.checkoutLive : !!ck.live, links: Object.assign({}, ck.creator || {}, st.creatorLinks || {}), goldLink: st.goldLink || '', goldPortal: st.goldPortal || '' };
 }
 function vCheckout() {
   var st = shopSet();
@@ -1270,6 +1275,11 @@ function vCheckout() {
     '<label class="fld"><span>Each custom color</span><div class="money"><span>$</span><input class="inp" id="ck_addon" type="number" min="0" value="' + st.addon + '"/></div></label></div>' +
     '<h3 style="margin-top:10px">Creator payment links</h3><p>Stripe charges what\u2019s on the link, so each possible total needs its own link at that exact price.</p><div id="ck_links"></div>' +
     '<button class="btn primary" id="ck_save" style="margin-top:8px">Save creator &amp; checkout</button></div>';
+  h += '<div class="card set"><h3>Gold membership</h3><p>$5 a month, members only. The Upgrade button shows once card checkout is on and a link is here; until then members can get on the Gold list.</p>' +
+    '<label class="fld"><span>Stripe subscription link</span><input class="inp" id="ck_gold" value="' + esc(st.goldLink || '') + '" placeholder="https://buy.stripe.com/…"/></label>' +
+    '<label class="fld"><span>Stripe customer portal link (manage or cancel)</span><input class="inp" id="ck_portal" value="' + esc(st.goldPortal || '') + '" placeholder="https://billing.stripe.com/p/login/…"/></label>' +
+    '<p class="hint">In the Stripe payment link, set After payment → redirect to <code>' + esc(SITE_URL) + '/?tab=gold&amp;gold=done#member</code>. Gold turns on by itself when Stripe tells the site a payment went through (webhook to <code>' + esc(SITE_URL) + '/api/stripe</code>), or flip Gold on a member by hand in Members.</p>' +
+    '<button class="btn primary" id="ck_gsave">Save Gold</button></div>';
   h += '<div class="card set"><h3>Essentials and one-of-ones</h3><p>Their prices and Stripe links are set on each item. Change a price, then make a new Stripe link at that price and paste it on the item.</p><a class="btn" href="#essentials">Open Essentials</a> <a class="btn" href="#ones">Open One-of-Ones</a></div>';
   return h;
 }
@@ -1288,7 +1298,7 @@ async function saveCheckout() {
   document.querySelectorAll('#ck_links input[data-amt]').forEach(function (i) { if (i.value.trim()) links[i.dataset.amt] = i.value.trim(); });
   var live = $('ck_live').checked;
   if (live && !st.live && !(await confirmBox('Turn on card payments?', 'Buyers will be charged through Stripe. Make sure your Maryland sales tax registration is added in Stripe Tax first.', 'Turn on'))) { $('ck_live').checked = false; return; }
-  var d = { creatorBase: +$('ck_base').value || 0, creatorAddon: +$('ck_addon').value || 0, checkoutLive: live, creatorLinks: links, updatedAt: now() };
+  var d = Object.assign({}, cloud.shopSettings || {}, { creatorBase: +$('ck_base').value || 0, creatorAddon: +$('ck_addon').value || 0, checkoutLive: live, creatorLinks: links, updatedAt: now() });
   try { await api('PUT', '/content/shopSettings', d); cloud.shopSettings = d; render(); toast('Saved'); } catch (e) { toast('Couldn\u2019t save: ' + e.message); }
 }
 
@@ -1333,6 +1343,7 @@ function wire() {
   m.querySelectorAll('[data-move]').forEach(function (el) { el.onclick = function () { moveItem(view, el.dataset.move, +el.dataset.dir); }; });
   m.querySelectorAll('[data-flag]').forEach(function (el) { el.onclick = function () { flagItem(view, el.dataset.fid, el.dataset.flag); }; });
   var cs = $('ck_save'); if (cs) cs.onclick = saveCheckout;
+  var cg = $('ck_gsave'); if (cg) cg.onclick = saveGold;
   var bk = $('s_backup'); if (bk) bk.onclick = backup;
   wireCommunity(m);
   m.querySelectorAll('[data-lf]').forEach(function (el) { el.onclick = function () { listFilter = el.dataset.lf; render(); }; });

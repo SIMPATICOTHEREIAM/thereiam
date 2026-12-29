@@ -224,10 +224,43 @@ async function handle(req, env) {
   return json({ error: 'unknown kind' }, 400);
 }
 
+/* Stripe tells us when a Gold subscription starts or ends.
+   Secret: STRIPE_WEBHOOK_SECRET (whsec_…) from the webhook you add in Stripe → Developers → Webhooks */
+async function stripeHook(req, env) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  if (!env.STRIPE_WEBHOOK_SECRET || !env.DB_SECRET) return json({ error: 'not set up' }, 503);
+  const body = await req.text(), sig = req.headers.get('Stripe-Signature') || '';
+  const parts = Object.fromEntries(sig.split(',').map((x) => x.split('=')).filter((x) => x.length === 2).map(([k, v]) => [k.trim(), v]));
+  const v1s = sig.split(',').filter((x) => x.trim().startsWith('v1=')).map((x) => x.trim().slice(3));
+  if (!parts.t || !v1s.length || Math.abs(Date.now() / 1000 - Number(parts.t)) > 600) return json({ error: 'bad signature' }, 400);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(parts.t + '.' + body)));
+  const hex = Array.from(mac).map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (!v1s.includes(hex)) return json({ error: 'bad signature' }, 400);
+  const ev = JSON.parse(body), o = (ev.data && ev.data.object) || {}, d = db(env);
+  const setGold = async (uid, on, cust, sub) => {
+    if (!uid) return;
+    await d.patch('/members/' + uid, { monthly: on });
+    await d.patch('/profiles/' + uid, { paid: on });
+    await d.patch('/gold/' + uid, Object.assign({ active: on, at: new Date().toISOString() }, cust ? { customer: cust } : {}, sub ? { sub } : {}));
+    if (cust) await d.patch('/stripecust', { [keyOf(cust)]: uid });
+    console.log('gold', uid, on);
+  };
+  if (ev.type === 'checkout.session.completed' && o.mode === 'subscription' && o.client_reference_id) {
+    const uid = keyOf(o.client_reference_id);
+    if (await d.get('/members/' + uid + '/email')) await setGold(uid, true, o.customer, o.subscription);
+  } else if (ev.type === 'customer.subscription.deleted' || ev.type === 'customer.subscription.updated') {
+    const uid = o.customer ? await d.get('/stripecust/' + keyOf(o.customer)) : null;
+    if (uid) await setGold(uid, ev.type === 'customer.subscription.updated' && ['active', 'trialing', 'past_due'].indexOf(o.status) >= 0, null, o.id);
+  }
+  return json({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/push') { try { return await handle(req, env); } catch (e) { return json({ error: 'failed' }, 500); } }
+    if (url.pathname === '/api/stripe') { try { return await stripeHook(req, env); } catch (e) { console.log('stripe error', String(e)); return json({ error: 'failed' }, 500); } }
     return env.ASSETS.fetch(req);
   }
 };
