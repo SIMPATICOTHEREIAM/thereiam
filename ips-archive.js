@@ -287,6 +287,13 @@
   /* phones: the photo takes the whole screen. swipe across, double tap to smile,
      hold for comments, tap to hide everything, pull down to leave */
   var feed = null;
+  /* the browser bar and status bar go black with the photos, then back to paper */
+  function tint(c) {
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    if (!m.dataset.base) m.dataset.base = m.content;
+    m.content = c || m.dataset.base;
+    document.documentElement.style.backgroundColor = c || '';
+  }
   function openFeed(list, start) {
     if (!feed) {
       feed = document.createElement('div'); feed.className = 'fd'; feed.setAttribute('role', 'dialog'); feed.setAttribute('aria-label', 'Photos');
@@ -329,7 +336,7 @@
         new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true }); fix();
       }
     });
-    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true);
+    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#0b0907');
     requestAnimationFrame(function () { feed.classList.add('on'); });
     var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
     if (seen < 2) {
@@ -339,7 +346,7 @@
     }
   }
   function closeFeed() {
-    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false);
+    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false); tint();
     var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on') && host._lk) { host._lk.destroy(); host.innerHTML = ''; } }, 300);
   }
   function paintLb() {

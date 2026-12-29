@@ -242,6 +242,21 @@
     a.style.setProperty('--acct-h', Math.max(420, innerHeight - top - 16) + 'px');
     if (!paneFit.w) { paneFit.w = 1; addEventListener('resize', function () { paneFit(); }); }
   }
+  var installEvt = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
+  function appHint() {
+    var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var off = false; try { off = localStorage.getItem('ips_app_hint') === 'off'; } catch (e) {}
+    if (standalone || off || (!ios && !installEvt) || !matchMedia('(max-width: 900px)').matches) return '';
+    return '<div class="apph"><img src="apple-touch-icon.png" alt=""/><span><b>Get the app</b>' +
+      (ios ? 'Tap <i class="sh" aria-label="Share"></i> Share, then <b class="in">Add to Home Screen</b>. Full screen, no browser bars.' : 'Full screen, no browser bars.') +
+      '</span>' + (ios ? '' : '<button class="sbtn dark" id="inst">Install</button>') + '<button class="x" id="apphx" aria-label="Dismiss">&#10005;&#xFE0E;</button></div>';
+  }
+  function wireAppHint() {
+    var x = $('apphx'); if (x) x.onclick = function () { try { localStorage.setItem('ips_app_hint', 'off'); } catch (e) {} var a = app.querySelector('.apph'); if (a) a.remove(); };
+    var i = $('inst'); if (i) i.onclick = function () { if (!installEvt) return; installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; var a = app.querySelector('.apph'); if (a) a.remove(); }); };
+  }
   function secH(title, btn, id) { return '<div class="sec-h"><h3>' + title + '</h3>' + (btn ? '<button class="sbtn" id="' + id + '">' + btn + '</button>' : '') + '</div>'; }
   function addrText(a) { return a && a.line1 ? [a.line1, a.line2, [a.city, a.state].filter(Boolean).join(', ') + (a.zip ? ' ' + a.zip : '')].filter(Boolean).map(esc).join('<br/>') : ''; }
   function save(patch, msgEl) {
@@ -255,6 +270,8 @@
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
       '<div class="pm"><div class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+    /* phones: offer the home screen version, which opens full screen with no browser bars */
+    h += appHint();
     /* where you stand: account, member (scanned a hoodie), paid member (care package) */
     h += secH('Membership') + '<div class="box lvl">' +
       (me.monthly
@@ -276,6 +293,7 @@
     M.innerHTML = h;
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
+    wireAppHint();
     if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your care package.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
