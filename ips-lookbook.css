@@ -116,3 +116,18 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .lk.fade.dragging .lk-slide { transition: none; }
 .lk.fade .lk-cap .lk-txt, .lk.fade .lk-cap .lk-nav, .lk.fade .lk-extra { transition: opacity .18s ease; }
 .lk.fade.swap .lk-cap .lk-txt, .lk.fade.swap .lk-cap .lk-nav, .lk.fade.swap .lk-extra { opacity: 0; }
+/* the poster's face sits left of the title */
+.fd .lk-cap { display: flex; align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 6px; }
+.fd .lk-cap .lk-who { pointer-events: auto; margin: 0 !important; flex: none; }
+.fd .lk-cap .lk-av { width: 44px; height: 44px; }
+.fd .lk-cap .lk-txt { flex: 1; min-width: 0; }
+.fd .lk-cap .lk-nav { flex-basis: 100%; margin-top: 2px; }
+.lk.fade.swap .lk-cap .lk-who { opacity: 0; }
+.fd .lk-cap .lk-who { transition: opacity .18s ease; }
+/* toss: photos lift above the one underneath while they're thrown */
+.lk.fade .lk-slide { will-change: transform, opacity; }
+.lk.fade .lk-track { isolation: isolate; }
+.lk.fade .lk-slide.on { z-index: 2; }
+/* rail icons slightly see-through */
+.fd .lk-extra .lk-talk svg.tk { opacity: .82 !important; }
+.fd .lk-extra .smile-btn img { opacity: .9; }

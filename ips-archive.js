@@ -312,6 +312,9 @@
   }
   function wireWho(el, p) {
     var b = el.querySelector('.lk-who'); if (!b || !window.IPSMembers || !IPSMembers.poster) return;
+    // it sits to the left of the title, not in the rail
+    var cap = el.parentNode && el.parentNode.querySelector('.lk-cap');
+    if (cap) { var old = cap.querySelector('.lk-who'); if (old) old.remove(); cap.insertBefore(b, cap.firstChild); }
     IPSMembers.poster(p.by).then(function (P) {
       if (!P) return; b._uid = P.uid;
       var av = b.querySelector('.lk-av'); if (P.photo) av.innerHTML = '<img class="ph" src="' + esc(P.photo.replace('/upload/', '/upload/c_fill,g_face,w_120,h_120,f_webp,q_auto/')) + '" alt=""/>';

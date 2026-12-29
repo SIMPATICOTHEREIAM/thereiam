@@ -46,26 +46,37 @@
     var raf = 0;
     track.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { at(Math.round(track.scrollLeft / Math.max(1, track.clientWidth))); }); }, { passive: true });
     p.onclick = function () { go(cur - 1); }; x.onclick = function () { go(cur + 1); };
-    // fade mode: drag across and the next photo fades in under your finger
+    // fade mode: drag the photo and toss it off like a card; the next one rises up underneath
     if (o.fade) (function () {
-      var sx = 0, sy = 0, dx = 0, on = false, axis = '';
-      track.addEventListener('pointerdown', function (e) { if (e.button > 0) return; on = true; axis = ''; sx = e.clientX; sy = e.clientY; dx = 0; });
+      var sx = 0, sy = 0, dx = 0, dy = 0, on = false, axis = '', busy = false;
+      var reset = function (els) { els.forEach(function (el) { if (!el) return; el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }); };
+      track.addEventListener('pointerdown', function (e) { if (e.button > 0 || busy) return; on = true; axis = ''; sx = e.clientX; sy = e.clientY; dx = dy = 0; });
       track.addEventListener('pointermove', function (e) {
-        if (!on) return; dx = e.clientX - sx; var dy = e.clientY - sy;
+        if (!on) return; dx = e.clientX - sx; dy = e.clientY - sy;
         if (!axis) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
         if (axis !== 'x') return;
-        var nx = cur + (dx < 0 ? 1 : -1), w = track.clientWidth || 1, f = Math.min(1, Math.abs(dx) / (w * .6));
-        if (nx < 0 || nx >= n) f = f * .25;
+        var nx = cur + (dx < 0 ? 1 : -1), w = track.clientWidth || 1, edge = nx < 0 || nx >= n, mx = edge ? dx * .25 : dx, f = Math.min(1, Math.abs(mx) / (w * .55));
         lkEl.classList.add('dragging');
         var a = track.children[cur], b = track.children[nx];
-        if (a) { a.style.opacity = String(1 - f * .9); a.style.transform = 'scale(' + (1 - f * .03) + ')'; }
-        if (b) { b.style.opacity = String(f); b.style.transform = 'scale(' + (1.03 - f * .03) + ')'; }
+        if (a) { a.style.transform = 'translate(' + mx + 'px,' + (dy * .25) + 'px) rotate(' + (mx * .055) + 'deg)'; a.style.opacity = '1'; }
+        Array.prototype.forEach.call(track.children, function (sl, j) { if (j !== cur && j !== nx) { sl.style.opacity = ''; sl.style.transform = ''; } });
+        if (b && !edge) { b.style.opacity = String(.35 + f * .65); b.style.transform = 'scale(' + (.9 + f * .1) + ')'; }
       });
       var end = function () {
         if (!on) return; on = false; lkEl.classList.remove('dragging');
-        var w = track.clientWidth || 1;
-        if (axis === 'x' && Math.abs(dx) > Math.min(70, w * .18)) go(cur + (dx < 0 ? 1 : -1));
-        Array.prototype.forEach.call(track.children, function (sl) { sl.style.opacity = ''; sl.style.transform = ''; });
+        var w = track.clientWidth || 1, nx = cur + (dx < 0 ? 1 : -1), a = track.children[cur], b = track.children[nx];
+        if (axis === 'x' && nx >= 0 && nx < n && Math.abs(dx) > Math.min(80, w * .2)) {
+          busy = true; var dir = dx < 0 ? -1 : 1;
+          a.style.transition = 'transform .45s cubic-bezier(.3,.6,.4,1), opacity .45s ease';
+          a.style.transform = 'translate(' + (dir * w * 1.6) + 'px,' + (dy * .4 + 60) + 'px) rotate(' + (dir * 32) + 'deg)';
+          a.style.opacity = '0';
+          if (b) { b.style.transition = 'transform .45s cubic-bezier(.2,.8,.3,1), opacity .3s ease'; b.style.opacity = '1'; b.style.transform = 'scale(1)'; }
+          if (navigator.vibrate) navigator.vibrate(6);
+          setTimeout(function () { at(nx); reset(Array.prototype.slice.call(track.children)); busy = false; }, 440);
+        } else {
+          Array.prototype.forEach.call(track.children, function (sl) { sl.style.transition = 'transform .35s cubic-bezier(.3,1.4,.5,1), opacity .3s'; sl.style.transform = ''; sl.style.opacity = ''; });
+          setTimeout(function () { Array.prototype.forEach.call(track.children, function (sl) { sl.style.transition = ''; }); }, 360);
+        }
       };
       track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
     })();
