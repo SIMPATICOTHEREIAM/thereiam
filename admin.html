@@ -96,6 +96,10 @@ main{min-width:0;padding:30px 40px 80px}
 @keyframes pulse{50%{opacity:.3}}
 
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:14px}
+.card.rep{padding:16px 18px;margin-bottom:12px}.card.rep.done{opacity:.6}
+.rep-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.rep-k{font-size:13px;color:var(--mid,#6b645b)}.rep-t{margin-left:auto;font-size:12px;color:var(--dim,#a09890)}
+.rep-q{border-left:3px solid #b8841f;padding:4px 0 4px 12px;margin-bottom:10px}.rep-q b{font-size:13px}.rep-q p{margin:4px 0 0;font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep-by{font-size:12.5px;color:var(--dim,#a09890);margin-bottom:12px}.rep-a{display:flex;gap:8px;flex-wrap:wrap}
 .note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:var(--warn-bg);color:#6e4d0c;font-size:13.5px;margin-bottom:18px;line-height:1.5}
 .note svg{width:18px;height:18px;flex:0 0 auto;margin-top:1px}
 .note.info{background:rgba(26,22,18,.045);color:var(--mid)}
@@ -357,9 +361,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229q"></script>
+<script src="thereiam-content.js?v=20261229r"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229q"></script>
+<script src="thereiam-firebase.js?v=20261229r"></script>
 <script>
 (function () {
 'use strict';
@@ -378,6 +382,7 @@ var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, f
 /* ── icons ── */
 var IC = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
   photo: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -672,6 +677,7 @@ function navHTML() {
     '<a href="#members" data-view="members">' + ic('users') + 'Members<span class="cnt">' + Object.keys(club).length + '</span></a>' +
     '<a href="#codes" data-view="codes">' + ic('tag') + 'Hoodie codes<span class="cnt">' + Object.keys(hoodies).length + '</span></a>' +
     '<a href="#comments" data-view="comments">' + ic('chat') + 'Comments<span class="cnt">' + commentList().length + '</span></a>' +
+    '<a href="#reports" data-view="reports">' + ic('flag') + 'Reports' + (reportList('open').length ? '<span class="badge">' + reportList('open').length + '</span>' : '<span class="cnt">0</span>') + '</a>' +
     '<a href="#votes" data-view="votes">' + ic('vote') + 'Votes<span class="cnt">' + pollList().filter(function (x) { return x.d.open; }).length + '</span></a>' +
     '<a href="#giveaways" data-view="giveaways">' + ic('gift') + 'Giveaways<span class="cnt">' + gwList().filter(function (x) { return !x.d.winner; }).length + '</span></a>';
   $('nav').innerHTML = html;
@@ -695,6 +701,7 @@ function render() {
   else if (view === 'codes') m.innerHTML = vCodes();
   else if (view === 'votes') m.innerHTML = vPolls();
   else if (view === 'comments') m.innerHTML = vComments();
+  else if (view === 'reports') m.innerHTML = vReports();
   else if (view === 'giveaways') m.innerHTML = vGws();
   else if (SECTIONS[view]) m.innerHTML = vSection(view);
   wire();
@@ -1376,6 +1383,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 /* ── community: members, hoodie codes, votes, giveaways ── */
+var reports = {}, repFilter = 'open';
 var club = {}, hoodies = {}, polls = {}, votes = {}, gws = {}, comments = {}, clubErr = '', codeFilter = 'open', codeType = 'all', makeType = 'essential', comFilter = 'all';
 var SITE_URL = 'https://inplainsight.us.com';
 function pad3(n) { n = String(n || 0); return n.length < 3 ? ('00' + n).slice(-3) : n; }
@@ -1602,6 +1610,31 @@ function vComments() {
   });
   return h;
 }
+/* reports: comments and room messages people flagged */
+function reportList(f) {
+  return Object.keys(reports).map(function (k) { return { id: k, d: reports[k] || {} }; })
+    .filter(function (x) { return !f || f === 'all' || (x.d.status || 'open') === f; })
+    .sort(function (a, b) { return String(b.d.at).localeCompare(String(a.d.at)); });
+}
+function vReports() {
+  var open = reportList('open'), done = reportList('done'), L = reportList(repFilter);
+  var h = head('Reports', open.length ? open.length + ' to look at' : 'Nothing to look at');
+  h += '<div class="seg" style="margin-bottom:14px">' + [['open', 'Open', open.length], ['done', 'Resolved', done.length], ['all', 'All', open.length + done.length]].map(function (f) { return '<button data-repf="' + f[0] + '" class="' + (repFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
+  if (!L.length) return h + '<div class="card"><div class="empty"><b>' + (repFilter === 'open' ? 'All clear' : 'No reports') + '</b>When someone reports a comment or a room message, it shows up here.</div></div>';
+  L.forEach(function (x) {
+    var r = x.d, I = postInfo(r.post || ''), room = r.kind === 'room', live = !room && r.cid && comments[r.post] && comments[r.post][r.cid];
+    var byU = (club[r.by] || {}).username || r.byName, auU = (club[r.author] || {}).username || r.authorName;
+    var link = I.link + (!room && r.cid ? '/c/' + r.cid : '');
+    h += '<div class="card rep' + ((r.status || 'open') === 'done' ? ' done' : '') + '"><div class="rep-top"><span class="pill">' + esc(r.reason || 'Report') + '</span><span class="rep-k">' + (room ? 'Room message' : 'Comment') + ' · ' + esc(I.title) + '</span><span class="rep-t">' + esc(dshort(r.at)) + '</span></div>' +
+      '<div class="rep-q"><b>' + (auU ? '@' + esc(auU) : 'Someone') + '</b><p>' + esc(r.text || '') + '</p></div>' +
+      '<div class="rep-by">Reported by ' + (byU ? '@' + esc(byU) : 'a member') + (room ? ' · from a private room, only this message is shared with you' : '') + (!room && !live ? ' · comment already removed' : '') + '</div>' +
+      '<div class="rep-a">' + (!room ? '<a class="btn sm ghost" href="' + esc(link) + '" target="_blank" rel="noopener">' + ic('link') + 'View</a>' : '') +
+      (live ? '<button class="btn sm ghost bad" data-repdel="' + esc(x.id) + '">' + ic('trash') + 'Delete comment</button>' : '') +
+      (room && r.rid && r.mid && !r.removed ? '<button class="btn sm ghost bad" data-repdel="' + esc(x.id) + '">' + ic('trash') + 'Delete message</button>' : '') +
+      '<button class="btn sm" data-repdone="' + esc(x.id) + '">' + ((r.status || 'open') === 'done' ? 'Reopen' : 'Resolve') + '</button></div></div>';
+  });
+  return h;
+}
 function pollList() { return Object.keys(polls).map(function (k) { return { id: k, d: polls[k] || {} }; }).sort(function (a, b) { return String(b.d.createdAt).localeCompare(String(a.d.createdAt)); }); }
 function vPolls() {
   var L = pollList();
@@ -1708,6 +1741,20 @@ function wireCommunity(m) {
   m.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = function () { releaseCode(b.dataset.release); }; });
   m.querySelectorAll('[data-delcode]').forEach(function (b) { b.onclick = function () { deleteCode(b.dataset.delcode); }; });
   if ((c = $('p_go'))) c.onclick = makePoll;
+  m.querySelectorAll('[data-repf]').forEach(function (b) { b.onclick = function () { repFilter = b.dataset.repf; render(); }; });
+  m.querySelectorAll('[data-repdone]').forEach(function (b) { b.onclick = async function () {
+    var id = b.dataset.repdone, st = (reports[id].status || 'open') === 'done' ? 'open' : 'done';
+    try { await api('PATCH', '/reports/' + id, { status: st }); reports[id].status = st; render(); toast(st === 'done' ? 'Resolved' : 'Reopened'); } catch (e) { toast('Couldn’t save: ' + e.message); }
+  }; });
+  m.querySelectorAll('[data-repdel]').forEach(function (b) { b.onclick = async function () {
+    var id = b.dataset.repdel, r = reports[id], room = r.kind === 'room';
+    if (!(await confirmBox(room ? 'Delete this room message?' : 'Delete this comment?', room ? 'It disappears from the room for everyone in it.' : 'It disappears from the site for everyone.', 'Delete'))) return;
+    try {
+      if (room) await api('DELETE', '/roommsg/' + r.rid + '/' + r.mid); else { await api('DELETE', '/comments/' + r.post + '/' + r.cid); if (comments[r.post]) delete comments[r.post][r.cid]; }
+      await api('PATCH', '/reports/' + id, room ? { status: 'done', removed: true } : { status: 'done' }); reports[id].status = 'done'; if (room) reports[id].removed = true;
+      render(); toast(room ? 'Message deleted' : 'Comment deleted');
+    } catch (e) { toast('Couldn’t delete: ' + e.message); }
+  }; });
   m.querySelectorAll('[data-delcom]').forEach(function (b) { b.onclick = async function () {
     var parts = b.dataset.delcom.split('|');
     if (!(await confirmBox('Delete this comment?', 'It disappears from the site for everyone.', 'Delete'))) return;
@@ -1724,6 +1771,7 @@ function wireCommunity(m) {
 async function loadCommunity() {
   try { comments = (await api('GET', '/comments')) || {}; } catch (e) { comments = {}; }
   try { orders = (await api('GET', '/orders')) || {}; } catch (e) { orders = {}; }
+  try { reports = (await api('GET', '/reports')) || {}; } catch (e) { reports = {}; }
   var res = await Promise.all(['/members', '/hoodies', '/polls', '/votes', '/giveaways'].map(function (p) {
     return api('GET', p).catch(function (e) { if (e.status === 401 || /denied/i.test(e.message)) clubErr = 'Members, codes, votes and giveaways are locked until the updated database rules (firebase-rules.json) are published.'; return {}; });
   }));

@@ -134,13 +134,32 @@ async function handle(req, env) {
   if (b.kind === 'room') {
     const rid = String(b.rid || '').slice(0, 200).replace(/[.#$\[\]\/]/g, '_'), mid = keyOf(b.mid);
     const [room, m] = await Promise.all([d.get('/rooms/' + rid), d.get('/roommsg/' + rid + '/' + mid)]);
-    if (!room || !room.members || !room.members[me.uid] || !m || m.uid !== me.uid || m.pushed) return json({ ok: false });
+    if (!room || room.closed || !room.members || !room.members[me.uid] || !m || m.uid !== me.uid || m.pushed) return json({ ok: false });
     if (Date.now() - Date.parse(m.at) > 15 * 60 * 1000) return json({ ok: false });
     await d.patch('/roommsg/' + rid + '/' + mid, { pushed: true });
     const to = Object.keys(room.members).filter((u) => u !== me.uid);
     const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
     const sent = await deliver(env, d, to, { title: 'Rooms', body: who(fromName || 'someone') + ': ' + short(m.text, 130), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
     return json({ ok: true, sent });
+  }
+
+  // someone was added to a room by its owner
+  if (b.kind === 'roomadd') {
+    const rid = String(b.rid || '').slice(0, 200).replace(/[.#$\[\]\/]/g, '_'), uid = keyOf(b.uid);
+    const room = await d.get('/rooms/' + rid);
+    if (!room || room.a !== me.uid || !room.members || !room.members[uid] || uid === me.uid) return json({ ok: false });
+    const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
+    return json({ ok: true, sent: await deliver(env, d, [uid], { title: 'Rooms', body: who(fromName || 'someone') + ' added you to a private room', url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms') });
+  }
+
+  // a report: let THEREIAM know there's something to look at
+  if (b.kind === 'report') {
+    const rp = await d.get('/reports/' + keyOf(b.id));
+    if (!rp || rp.by !== me.uid || rp.pushed) return json({ ok: false });
+    await d.patch('/reports/' + keyOf(b.id), { pushed: true });
+    const admin = await d.get('/usernames/thereiam'); if (!admin) return json({ ok: false });
+    const what = rp.kind === 'room' ? 'a room message' : 'a comment';
+    return json({ ok: true, sent: await deliver(env, d, [admin], { title: 'Reports', body: rp.reason + ': ' + what + (rp.authorName ? ' by ' + who(rp.authorName) : '') + ' · “' + short(rp.text, 70) + '”', url: '/admin.html#reports', tag: 'rep-' + b.id }, false) });
   }
 
   // a new comment: tell whoever the post belongs to (unless they were already told as a reply or mention)

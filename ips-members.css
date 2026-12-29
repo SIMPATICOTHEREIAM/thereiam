@@ -621,3 +621,19 @@ body.on-acct .ipmb { padding-top: 6px; }
 .ipr-when { text-align: center; font: 9.5px/1 'Space Mono', ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: rgba(26,22,18,.35); margin: 12px 0 6px; }
 .ipr-first { margin: auto; text-align: center; font-size: 13.5px; color: rgba(26,22,18,.45); padding: 30px 20px; }
 .ipr-head .ipc-av { font-size: 15px; } .ipr-row .ipc-av { font-size: 17px; }
+/* rooms: options, adding people, closed state, group senders */
+.ipr-more { margin-left: auto; background: none; border: 0; font-size: 12px; letter-spacing: 2px; color: rgba(26,22,18,.55); width: 40px; height: 34px; cursor: pointer; }
+.ipr-plus { font-style: normal; font: 600 10px/1 Inter, sans-serif; background: #1a1612; color: #fff; border-radius: 9px; padding: 3px 5px; margin-left: -20px; align-self: flex-end; position: relative; box-shadow: 0 0 0 2px #f5f2eb; }
+.ipr-row.closed { opacity: .55; }
+.ipr-who { display: block; font-size: 11.5px; font-weight: 600; color: rgba(26,22,18,.5); margin: 6px 0 3px 12px; }
+.ipr-m { flex-direction: column; align-items: flex-start; }
+.ipr-m.me { align-items: flex-end; }
+.ipr-closed { text-align: center; font-size: 13.5px; color: rgba(26,22,18,.5); padding: 14px 10px; }
+.ipr-add { display: flex; align-items: center; gap: 10px; position: relative; }
+.ipr-add > span { font: 10px/1 'Space Mono', ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: rgba(26,22,18,.45); }
+.ipr-add .ipc-box { flex: 1; }
+.ipr-cancel { background: none; border: 0; font-size: 14px; color: rgba(26,22,18,.6); cursor: pointer; padding: 6px 2px; }
+.ipr-add .ipc-ment { bottom: calc(100% + 8px); }
+.ipc-toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); background: #1a1612; color: #f5f2eb; font-size: 14px; padding: 10px 16px; border-radius: 20px; z-index: 10200; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
+.ipc-toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: none) { .ipr-msgs, .ipr-msgs *, .ipr-rooms * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; } }

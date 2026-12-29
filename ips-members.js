@@ -885,6 +885,20 @@
     w.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.i != null) { close(); items[+b.dataset.i][1](); } else if (b || e.target === w) close(); });
     w.addEventListener('contextmenu', function (e) { e.preventDefault(); close(); });
   }
+  /* reporting a comment or a room message: pick a reason, it lands in the admin page */
+  var REASONS = ['Spam', 'Harassment or bullying', 'Hate', 'Sharing personal info', 'Something else'];
+  function report(o, touch) {
+    if (!auth) { goMember(); return; }
+    openMenu(REASONS.map(function (why) { return [why, function () {
+      ensureMe().then(function (m) {
+        var P = PROF[o.author] || {}, rep = { by: auth.uid, byName: (m && m.username) || '', kind: o.kind, post: o.post, author: o.author || '', authorName: P.username || '', text: String(o.text || '').slice(0, 500), reason: why, at: now(), status: 'open' };
+        if (o.cid) rep.cid = o.cid; if (o.rid) rep.rid = o.rid; if (o.mid) rep.mid = o.mid;
+        return api('POST', '/reports', rep);
+      }).then(function (r) { if (r && r.name) ping({ kind: 'report', id: r.name }); flash('Reported. Thanks for looking out.'); })
+        .catch(function () { flash('Couldn’t send the report. Try again.'); });
+    }]; }), innerWidth / 2 - 100, innerHeight / 3, touch !== false);
+  }
+  function flash(t) { var el = document.createElement('div'); el.className = 'ipc-toast'; el.textContent = t; document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('on'); }); setTimeout(function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 300); }, 2400); }
   var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   function comments(postId, box, opts) {
@@ -905,16 +919,27 @@
     seenPost(key);
     if (box._stop) box._stop();
     /* ── rooms: private conversations between two people, under this post ── */
-    var view = 'c', myR = {}, thread = null, poll = null, rform = box.querySelector('.ipc-rform'), tabsEl = box.querySelector('.ipc-tabs'), roomsBox = box.querySelector('.ipc-rooms');
+    var view = 'c', myR = {}, RM = {}, thread = null, poll = null, rform = box.querySelector('.ipc-rform'), tabsEl = box.querySelector('.ipc-tabs'), roomsBox = box.querySelector('.ipc-rooms');
     function atH(h) { return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h); }
     function stopPoll() { if (poll) clearInterval(poll); poll = null; }
     box._stop = stopPoll;
     function canRoom() { return !!(auth && me && (me.monthly === true || auth.email === ADMIN)); }
+    function others(rid) { var x = RM[rid]; return x && x.members ? Object.keys(x.members).filter(function (u) { return u !== auth.uid; }) : (myR[rid] && myR[rid].with ? [myR[rid].with] : []); }
+    function names(rid) {
+      var L = others(rid).map(function (u) { var P = PROF[u] || {}; return atH(shown(P.username || 'member', !!P.badge)); });
+      return L.length ? L.join(', ') : 'Just you';
+    }
+    function isOwner(rid) { return !!(RM[rid] && RM[rid].a === auth.uid); }
+    function toast(t) { var el = document.createElement('div'); el.className = 'ipc-toast'; el.textContent = t; document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('on'); }); setTimeout(function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 300); }, 2200); }
     function ridFor(u) { return key + '~' + [auth.uid, u].sort().join('~'); }
     function loadRooms() {
       if (!auth || !opts.panel) return Promise.resolve();
       return api('GET', '/myrooms/' + auth.uid).then(function (d) {
-        myR = {}; Object.keys(d || {}).forEach(function (k) { if (d[k] && d[k].post === key) myR[k] = d[k]; });
+        var ks = Object.keys(d || {}).filter(function (k) { return d[k] && d[k].post === key; });
+        return Promise.all(ks.map(function (k) { return api('GET', '/rooms/' + k).then(function (x) { return [k, x]; }).catch(function () { return [k, null]; }); })).then(function (L) {
+          myR = {}; L.forEach(function (p) { if (p[1] && p[1].members && p[1].members[auth.uid]) { myR[p[0]] = d[p[0]]; RM[p[0]] = p[1]; } });
+        });
+      }).then(function () {
         paintTabs();
         if (PENDROOM && myR[PENDROOM]) { var pr = PENDROOM; PENDROOM = null; setView('r'); openThread(pr); }
       }).catch(function () {});
@@ -939,23 +964,57 @@
       var ks = Object.keys(myR).sort(function (a, b) { return String(myR[b].at).localeCompare(String(myR[a].at)); });
       if (!ks.length) { roomsBox.innerHTML = '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No rooms yet</b><span>Hold a comment and choose Start a room.</span></div>'; return; }
       roomsBox.innerHTML = '<div class="ipc-wait"></div>';
-      profiles(ks.map(function (k) { return myR[k].with; })).then(function () {
+      var everyone = []; ks.forEach(function (k) { everyone = everyone.concat(others(k)); });
+      profiles(everyone).then(function () {
         if (view !== 'r' || thread) return;
         roomsBox.innerHTML = ks.map(function (k) {
-          var x = myR[k], P = PROF[x.with] || {}, h = shown(P.username || 'member', !!P.badge), un = x.at && (!x.seen || String(x.seen) < String(x.at));
-          return '<button class="ipr-row' + (un ? ' new' : '') + '" data-r="' + esc(k) + '">' + cav(h, P.photo) + '<span class="ipr-tx"><b>' + atH(h) + '</b><small>' + esc(x.last || 'Private room') + '</small></span><time>' + esc(ago(x.at)) + '</time></button>';
+          var x = myR[k], o = others(k), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge), un = x.at && (!x.seen || String(x.seen) < String(x.at)), cl = RM[k] && RM[k].closed;
+          return '<button class="ipr-row' + (un ? ' new' : '') + (cl ? ' closed' : '') + '" data-r="' + esc(k) + '">' + cav(h, P.photo) + (o.length > 1 ? '<em class="ipr-plus">+' + (o.length - 1) + '</em>' : '') + '<span class="ipr-tx"><b>' + names(k) + '</b><small>' + (cl ? 'Closed · ' : '') + esc(x.last || 'Private room') + '</small></span><time>' + esc(ago(x.at)) + '</time></button>';
         }).join('');
         roomsBox.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { openThread(b.dataset.r); }; });
       });
     }
     function openThread(rid) {
       var x = myR[rid]; if (!x) return;
-      stopPoll(); thread = { rid: rid, with: x.with, n: -1 };
-      var P = PROF[x.with] || {}, h = shown(P.username || 'member', !!P.badge);
-      roomsBox.innerHTML = '<div class="ipr-head"><button class="ipr-back" aria-label="Back">‹</button>' + cav(h, P.photo) + '<span><b>' + atH(h) + '</b><small>Private · only you two</small></span></div><div class="ipr-msgs"><div class="ipc-wait"></div></div>';
-      roomsBox.querySelector('.ipr-back').onclick = function () { setView('r'); };
+      stopPoll(); thread = { rid: rid, n: -1, sig: '' };
+      roomsBox.innerHTML = '<div class="ipr-head"></div><div class="ipr-msgs"><div class="ipc-wait"></div></div>';
+      profiles(others(rid)).then(function () { paintHead(rid); paintComposer(rid); });
+      loadMsgs(true);
+      poll = setInterval(function () {
+        if (!document.body.contains(roomsBox) || !thread) return stopPoll(); if (document.hidden) return;
+        api('GET', '/rooms/' + rid).then(function (m) {
+          if (!thread || thread.rid !== rid) return;
+          if (!m || !m.members || !m.members[auth.uid]) { delete myR[rid]; delete RM[rid]; toast('You’re no longer in this room'); setView('r'); paintTabs(); return; }
+          var sig = JSON.stringify([Object.keys(m.members).sort(), !!m.closed]); RM[rid] = m;
+          if (sig !== thread.sig) { thread.sig = sig; profiles(others(rid)).then(function () { paintHead(rid); paintComposer(rid); }); }
+        }).catch(function (e) { if (e && e.status === 401 && thread && thread.rid === rid) { delete myR[rid]; delete RM[rid]; toast('You’re no longer in this room'); setView('r'); paintTabs(); } });
+        loadMsgs();
+      }, 4000);
+    }
+    function paintHead(rid) {
+      var o = others(rid), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge), cl = RM[rid] && RM[rid].closed;
+      var hd = roomsBox.querySelector('.ipr-head'); if (!hd) return;
+      hd.innerHTML = '<button class="ipr-back" aria-label="Back">‹</button>' + cav(h, P.photo) + '<span><b>' + names(rid) + '</b><small>' + (cl ? 'Closed' : 'Private · ' + (o.length > 1 ? (o.length + 1) + ' people' : 'only you two')) + '</small></span><button class="ipr-more" aria-label="Room options">•••</button>';
+      hd.querySelector('.ipr-back').onclick = function () { setView('r'); };
+      hd.querySelector('.ipr-more').onclick = function (e) {
+        var b = e.currentTarget.getBoundingClientRect(), items = [], touch = matchMedia('(hover: none)').matches;
+        if (isOwner(rid)) {
+          if (!cl) items.push(['Add someone', function () { addPerson(rid); }]);
+          if (o.length > 1) items.push(['Remove someone', function () { removePerson(rid, touch); }]);
+          items.push(cl ? ['Reopen room', function () { setClosed(rid, false); }] : ['Close room', function () { if (confirm('Close this room? No one can send messages until you reopen it.')) setClosed(rid, true); }, 'bad']);
+        } else {
+          items.push(['Leave room', function () { if (confirm('Leave this room? You won’t see it anymore.')) leaveRoom(rid); }, 'bad']);
+        }
+        openMenu(items, b.left - 120, b.bottom + 6, touch);
+      };
+    }
+    function paintComposer(rid) {
+      if (!thread || thread.rid !== rid) return;
       rform.hidden = false;
-      rform.innerHTML = '<div class="ipc-box">' + cav(me.username, me.photo) + '<textarea class="ipc-in" maxlength="1000" rows="1" placeholder="Message ' + esc(h === 'THEREIAM' ? 'THEREIAM' : '@' + h) + '"></textarea><button class="ipc-go" disabled aria-label="Send">' + SEND + '</button></div>';
+      if (RM[rid] && RM[rid].closed) { rform.innerHTML = '<div class="ipr-closed">This room is closed' + (isOwner(rid) ? '. Reopen it from •••' : '') + '</div>'; return; }
+      if (rform.querySelector('textarea')) return;
+      var o = others(rid), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge);
+      rform.innerHTML = '<div class="ipc-box">' + cav(me.username, me.photo) + '<textarea class="ipc-in" maxlength="1000" rows="1" placeholder="' + (o.length > 1 ? 'Message the room' : 'Message ' + esc(h === 'THEREIAM' ? 'THEREIAM' : '@' + h)) + '"></textarea><button class="ipc-go" disabled aria-label="Send">' + SEND + '</button></div>';
       var ta = rform.querySelector('textarea'), go = rform.querySelector('.ipc-go');
       ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
       ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
@@ -965,14 +1024,48 @@
         api('POST', '/roommsg/' + rid, m).then(function (r) {
           ta.value = ''; ta.oninput();
           myR[rid].at = at; myR[rid].last = last; myR[rid].seen = at;
-          return Promise.all([
-            api('PATCH', '/myrooms/' + auth.uid + '/' + rid, { at: at, last: last, seen: at }),
-            api('PATCH', '/myrooms/' + x.with + '/' + rid, { at: at, last: last }).catch(function () {})
-          ]).then(function () { if (r && r.name) ping({ kind: 'room', rid: rid, mid: r.name }); return loadMsgs(true); });
+          return Promise.all([api('PATCH', '/myrooms/' + auth.uid + '/' + rid, { at: at, last: last, seen: at })].concat(
+            others(rid).map(function (u) { return api('PATCH', '/myrooms/' + u + '/' + rid, { at: at, last: last }).catch(function () {}); }))).then(function () { if (r && r.name) ping({ kind: 'room', rid: rid, mid: r.name }); return loadMsgs(true); });
         }).catch(function () { go.disabled = false; ta.placeholder = 'Couldn’t send. Try again.'; });
       };
-      loadMsgs(true);
-      poll = setInterval(function () { if (!document.body.contains(roomsBox) || !thread) return stopPoll(); if (!document.hidden) loadMsgs(); }, 4000);
+    }
+    /* the owner runs the room: add or remove people, close or reopen it. anyone else can leave */
+    function addPerson(rid) {
+      rform.hidden = false;
+      rform.innerHTML = '<div class="ipr-add"><span>Add</span><div class="ipc-box"><textarea class="ipc-in" rows="1" maxlength="24" placeholder="@username"></textarea><button class="ipc-go" aria-label="Add">' + SEND + '</button></div><button class="ipr-cancel" type="button">Cancel</button></div>';
+      var ta = rform.querySelector('textarea'), go = rform.querySelector('.ipc-go');
+      ta.value = '@'; ta.oninput = function () { if (ta._pick) ta._pick(); };
+      var pick = mentionPicker(ta, rform); ta.focus(); ta.setSelectionRange(1, 1); ta.oninput();
+      var back = function () { rform.innerHTML = ''; paintComposer(rid); };
+      rform.querySelector('.ipr-cancel').onclick = back;
+      ta.onkeydown = function (e) { if (pick.key(e)) return; if (e.key === 'Enter') { e.preventDefault(); go.click(); } };
+      go.onclick = function () {
+        var n = (/@?([a-z0-9_.]{3,20})/i.exec(ta.value) || [])[1]; if (!n) return; n = n.toLowerCase(); go.disabled = true;
+        api('GET', '/usernames/' + n, undefined, true).then(function (u) {
+          if (!u) throw new Error('No one goes by @' + n + '.');
+          if (u === auth.uid || (RM[rid].members || {})[u]) throw new Error('@' + n + ' is already here.');
+          var at = now(), patch = {}; patch[u] = true;
+          return api('PATCH', '/rooms/' + rid + '/members', patch).then(function () {
+            RM[rid].members[u] = true;
+            return api('PUT', '/myrooms/' + u + '/' + rid, { with: auth.uid, post: key, at: at, last: 'You were added to a room' });
+          }).then(function () { ping({ kind: 'roomadd', rid: rid, uid: u }); toast('@' + n + ' added'); thread.sig = ''; return profiles([u]); });
+        }).then(function () { paintHead(rid); back(); }).catch(function (e) { go.disabled = false; toast(e && e.message && e.message.length < 60 ? e.message : 'Couldn’t add them. Try again.'); });
+      };
+    }
+    function removePerson(rid, touch) {
+      var o = others(rid);
+      openMenu(o.map(function (u) { var P = PROF[u] || {}; return ['Remove @' + (P.username || 'member'), function () {
+        api('DELETE', '/myrooms/' + u + '/' + rid).catch(function () {}).then(function () { return api('DELETE', '/rooms/' + rid + '/members/' + u); })
+          .then(function () { delete RM[rid].members[u]; paintHead(rid); toast('Removed'); }).catch(function () { toast('Couldn’t remove them. Try again.'); });
+      }, 'bad']; }), innerWidth / 2 - 90, 140, touch);
+    }
+    function setClosed(rid, on) {
+      api('PUT', '/rooms/' + rid + '/closed', on).then(function () { RM[rid].closed = on; paintHead(rid); rform.innerHTML = ''; paintComposer(rid); toast(on ? 'Room closed' : 'Room reopened'); }).catch(function () { toast('Couldn’t change the room. Try again.'); });
+    }
+    function leaveRoom(rid) {
+      api('DELETE', '/myrooms/' + auth.uid + '/' + rid).then(function () { return api('DELETE', '/rooms/' + rid + '/members/' + auth.uid); })
+        .then(function () { delete myR[rid]; delete RM[rid]; paintTabs(); refreshCounts(); toast('You left the room'); setView(Object.keys(myR).length ? 'r' : 'c'); })
+        .catch(function () { toast('Couldn’t leave. Try again.'); });
     }
     function loadMsgs(force) {
       if (!thread) return Promise.resolve(); var rid = thread.rid;
@@ -982,19 +1075,31 @@
         if (!force && L.length === thread.n) return; thread.n = L.length;
         var box2 = roomsBox.querySelector('.ipr-msgs'); if (!box2) return;
         var near = box2.scrollHeight - box2.scrollTop - box2.clientHeight < 80;
-        var P = PROF[thread.with] || {}, h = shown(P.username || 'member', !!P.badge);
+        var keys = Object.keys(d || {}).filter(function (k) { return d[k]; }).sort(function (a, b) { return String(d[a].at).localeCompare(String(d[b].at)); });
+        var group = others(rid).length > 1;
+        return profiles(L.map(function (m) { return m.uid; })).then(function () {
         box2.innerHTML = L.length ? L.map(function (m, i) {
-          var mine = m.uid === auth.uid, prev = L[i - 1], gap = !prev || Date.parse(m.at) - Date.parse(prev.at) > 30 * 60 * 1000;
-          return (gap ? '<div class="ipr-when">' + esc(ago(m.at)) + '</div>' : '') + '<div class="ipr-m' + (mine ? ' me' : '') + '"><p>' + mentions(m.text) + '</p></div>';
-        }).join('') : '<div class="ipr-first">Only you and ' + (h === 'THEREIAM' ? 'THEREIAM' : '@' + esc(h)) + ' can see this room.</div>';
+          var mine = m.uid === auth.uid, prev = L[i - 1], gap = !prev || Date.parse(m.at) - Date.parse(prev.at) > 30 * 60 * 1000, P = PROF[m.uid] || {};
+          var who = group && !mine && (gap || !prev || prev.uid !== m.uid) ? '<span class="ipr-who">' + atH(shown(P.username || 'member', !!P.badge)) + '</span>' : '';
+          return (gap ? '<div class="ipr-when">' + esc(ago(m.at)) + '</div>' : '') + '<div class="ipr-m' + (mine ? ' me' : '') + '" data-mi="' + i + '">' + who + '<p>' + mentions(m.text) + '</p></div>';
+        }).join('') : '<div class="ipr-first">Only the people in this room can see it.</div>';
+        box2.querySelectorAll('[data-mi]').forEach(function (el) {
+          var m = L[+el.dataset.mi], mid = keys[+el.dataset.mi];
+          pressable(el, function (x, y, touch) {
+            var items = [['Copy text', function () { try { navigator.clipboard.writeText(m.text); } catch (e) {} }]];
+            if (m.uid !== auth.uid) items.push(['Report', function () { report({ kind: 'room', rid: rid, mid: mid, post: key, author: m.uid, text: m.text }, touch); }, 'bad']);
+            openMenu(items, x, y, touch, el);
+          });
+        });
         if (force || near) box2.scrollTop = box2.scrollHeight;
         var x = myR[rid]; if (x && (!x.seen || String(x.seen) < String(x.at))) { var at = now(); x.seen = at; api('PATCH', '/myrooms/' + auth.uid + '/' + rid, { seen: at }).then(refreshCounts).catch(function () {}); paintTabs(); }
+        });
       }).catch(function () { var b = roomsBox.querySelector('.ipr-msgs'); if (b && force) b.innerHTML = '<div class="ipr-first">This room couldn’t load.</div>'; });
     }
     function startRoom(c) {
       var other = c.uid, rid = ridFor(other);
       var go = function () { setView('r'); openThread(rid); };
-      if (myR[rid]) return go();
+      if (myR[rid]) { if (RM[rid] && RM[rid].closed && isOwner(rid)) setClosed(rid, false); return go(); }
       var at = now(), room = { post: key, a: auth.uid, b: other, members: {}, at: at };
       room.members[auth.uid] = true; room.members[other] = true; if (c._k) room.cid = c._k;
       if (opts.title) room.title = String(opts.title).slice(0, 120); if (opts.thumb) room.thumb = String(opts.thumb).slice(0, 300);
@@ -1002,7 +1107,7 @@
         var mine = { with: other, post: key, at: at, seen: at }, theirs = { with: auth.uid, post: key, at: at };
         if (c._k) mine.cid = theirs.cid = c._k;
         return api('PUT', '/myrooms/' + auth.uid + '/' + rid, mine).then(function () { return api('PUT', '/myrooms/' + other + '/' + rid, theirs).catch(function () {}); })
-          .then(function () { myR[rid] = mine; paintTabs(); go(); });
+          .then(function () { myR[rid] = mine; RM[rid] = room; paintTabs(); go(); });
       }).catch(function () { alert('Couldn’t start the room. Try again.'); });
     }
     ensureMe().then(loadRooms);
@@ -1068,6 +1173,7 @@
         else if (canRoom()) items.push(['Start a room', function () { startRoom(c); }]);
       }
       items.push(['Copy text', function () { try { navigator.clipboard.writeText(c.text); } catch (e) {} }]);
+      if (auth && !mine) items.push(['Report', function () { report({ kind: 'comment', post: key, cid: k, author: c.uid, text: c.text }, touch); }, 'bad']);
       if (mine || admin) items.push(['Delete', function () {
         if (!confirm(mine ? 'Delete your comment?' : 'Delete this comment?')) return;
         el.classList.add('ipc-busy');
