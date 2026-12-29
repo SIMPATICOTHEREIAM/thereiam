@@ -4,7 +4,7 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
   var jobs = [self.registration.showNotification(d.title || 'In Plain Sight', {
-    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || undefined, data: { url: d.url || '/' }
+    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || undefined, data: { url: d.url || '/', badge: d.badge }
   })];
   var nav = self.navigator;
   if (nav && typeof d.badge === 'number') jobs.push(d.badge > 0 && nav.setAppBadge ? nav.setAppBadge(d.badge) : nav.clearAppBadge ? nav.clearAppBadge() : null);
@@ -12,6 +12,9 @@ self.addEventListener('push', function (e) {
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  // take one off the app icon right away; the page sets the exact number once it opens
+  var nb = e.notification.data && e.notification.data.badge, nav = self.navigator;
+  if (nav && typeof nb === 'number' && /[?&]rn=/.test(e.notification.data.url || '')) { try { nb > 1 && nav.setAppBadge ? nav.setAppBadge(nb - 1) : nav.clearAppBadge && nav.clearAppBadge(); } catch (x) {} }
   var url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (ws) {
     for (var i = 0; i < ws.length; i++) { var w = ws[i]; if ('focus' in w) { return (w.navigate ? w.navigate(url) : Promise.resolve()).then(function () { return w.focus(); }).catch(function () { return w.focus(); }); } }

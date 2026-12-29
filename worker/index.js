@@ -43,6 +43,7 @@ async function ownerOf(d, pid) {
   return { uid: await d.get('/usernames/thereiam'), e };
 }
 const postName = (pid, e) => e ? short(/^s_/.test(pid) ? [e.city || e.location, e.date].filter(Boolean).join(' · ') : e.title, 50) : '';
+const withQ = (u, q) => q ? u.replace(/^\/(\?[^#]*)?/, (m, e) => '/' + (e ? e + '&' : '?') + q) : u;
 const strip = (t) => String(t || '').replace(/^(@[a-z0-9_.]+[\s,]+)+/i, '') || String(t || '');
 
 /* the number on the app icon: unread mentions + orders on their way */
@@ -122,7 +123,7 @@ async function handle(req, env) {
     const isReply = n.type === 'reply';
     const sent = await deliver(env, d, [to], {
       title: isReply ? 'Replies' : 'Mentions',
-      body: who(n.fromName || 'someone') + ': ' + short(strip(n.text), 130), url: postLink(n.post, n.cid), tag: 'n-' + nid
+      body: who(n.fromName || 'someone') + ': ' + short(strip(n.text), 130), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
     }, true, null, isReply ? 'replies' : 'mentions');
     return json({ ok: true, sent });
   }
@@ -140,8 +141,8 @@ async function handle(req, env) {
     const n = { from: me.uid, fromName, type: 'comment', post: pid, cid, text: short(c.text, 140), at: c.at, read: false, pushed: true };
     const title = short(b.title || postName(pid, o.e), 120); if (title) n.title = title;
     if (b.thumb && /^https:\/\//.test(b.thumb)) n.thumb = String(b.thumb).slice(0, 300);
-    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify(n) });
-    const sent = await deliver(env, d, [o.uid], { title: 'Comments', body: who(fromName || 'someone') + ': ' + short(strip(c.text), 130), url: postLink(pid, cid), tag: 'c-' + cid }, true, null, 'comments');
+    const made = await (await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify(n) })).json().catch(() => ({}));
+    const sent = await deliver(env, d, [o.uid], { title: 'Comments', body: who(fromName || 'someone') + ': ' + short(strip(c.text), 130), url: withQ(postLink(pid, cid), made && made.name ? 'rn=' + made.name : ''), tag: 'c-' + cid }, true, null, 'comments');
     return json({ ok: true, sent });
   }
 
@@ -158,7 +159,7 @@ async function handle(req, env) {
       cancelled: ['Orders', item + ': cancelled']
     }[o.status];
     if (!M) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/#member', tag: 'o-' + b.id }, true, null, 'orders') });
+    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/?tab=orders#member', tag: 'o-' + b.id }, true, null, 'orders') });
   }
 
   if (b.kind === 'sub') {
@@ -166,12 +167,12 @@ async function handle(req, env) {
     const t = s.title ? '“' + short(s.title, 50) + '”' : 'Your submission';
     const M = s.status === 'published' ? ['Submissions', t + ': in the archive'] : s.status === 'archived' ? ['Submissions', t + ': not this time'] : null;
     if (!M) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/#member', tag: 's-' + b.id }, true, null, 'submissions') });
+    return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/?tab=submissions#member', tag: 's-' + b.id }, true, null, 'submissions') });
   }
 
   if (b.kind === 'won') {
     const g = await d.get('/giveaways/' + keyOf(b.id)); if (!g || !g.winner || !g.winner.uid) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/#member', tag: 'w-' + b.id }, true, null, 'community') });
+    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/?tab=community#member', tag: 'w-' + b.id }, true, null, 'community') });
   }
 
   // a new vote or giveaway: every member with notifications on
@@ -180,8 +181,8 @@ async function handle(req, env) {
     const [mem, subs] = await Promise.all([d.get('/members', 'shallow=false'), d.get('/push', 'shallow=true')]);
     const uids = Object.keys(subs || {}).filter((u) => mem && mem[u] && (mem[u].monthly || (mem[u].hoodies && Object.keys(mem[u].hoodies).length)));
     const msg = b.kind === 'poll'
-      ? { title: 'Community', body: 'New vote: ' + short(x.question, 110), url: '/#member', tag: 'p-' + b.id }
-      : { title: 'Community', body: 'New giveaway: ' + short(x.title || 'for members', 110), url: '/#member', tag: 'g-' + b.id };
+      ? { title: 'Community', body: 'New vote: ' + short(x.question, 110), url: '/?tab=community#member', tag: 'p-' + b.id }
+      : { title: 'Community', body: 'New giveaway: ' + short(x.title || 'for members', 110), url: '/?tab=community#member', tag: 'g-' + b.id };
     return json({ ok: true, sent: await deliver(env, d, uids, msg, false, null, 'community') });
   }
 

@@ -615,6 +615,7 @@
       if (p && p.email) return finish(oob, p.email, cont).catch(function (e) { vSignIn(); $('msg').textContent = e.message; });
       return vConfirmEmail(oob, cont);
     }
+    fromBanner();
     if (/orders/.test(location.hash)) tab = 'orders';
     if (/activity/.test(location.hash)) tab = 'activity';
     auth = load(AUTH);
@@ -779,6 +780,23 @@
     names.forEach(function (n) { p = p.then(function () { return api('GET', '/usernames/' + n, undefined, true).then(function (u) { return send(u, 'mention'); }).catch(function () {}); }); });
     return p;
   }
+  /* opening a post's comments (from a banner or by hand) counts as seeing what happened there */
+  function seenPost(key) {
+    if (!auth) return;
+    api('GET', '/notifs/' + auth.uid + '?orderBy=%22read%22&equalTo=false').then(function (d) {
+      var patch = {}, n = 0; Object.keys(d || {}).forEach(function (k) { if (d[k] && d[k].post === key) { patch[k + '/read'] = true; n++; } });
+      if (n) return api('PATCH', '/notifs/' + auth.uid, patch).then(refreshCounts);
+    }).catch(function () {});
+  }
+  /* a tapped banner says which notice it was (?rn=) and which tab it belongs to (?tab=) */
+  function fromBanner() {
+    var q = new URLSearchParams(location.search), rn = q.get('rn'), t = q.get('tab');
+    if (!rn && !t) return;
+    if (t && /^(orders|submissions|community|activity)$/.test(t)) tab = t;
+    q.delete('rn'); q.delete('tab'); var qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    if (rn && /^[-\w]{1,40}$/.test(rn)) { auth = auth || load(AUTH); if (auth) token().then(function () { return api('PATCH', '/notifs/' + auth.uid + '/' + rn, { read: true }); }).then(refreshCounts).catch(function () {}); }
+  }
   function unreadCount() {
     if (!auth) return Promise.resolve(0);
     return api('GET', '/notifs/' + auth.uid + '?orderBy=%22read%22&equalTo=false').then(function (d) { return Object.keys(d || {}).length; }).catch(function () { return 0; });
@@ -875,6 +893,7 @@
       '<div class="ipc-form"></div><div class="ipc-list"><div class="ipc-wait"></div></div>';
     if (opts.panel) box.appendChild(box.querySelector('.ipc-form'));
     var list = box.querySelector('.ipc-list'), form = box.querySelector('.ipc-form');
+    seenPost(key);
     function one(c, isReply) {
       var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
       var brand = !!P.badge && h === 'thereiam';
@@ -1057,6 +1076,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  fromBanner();
   setTimeout(function () { auth = auth || load(AUTH); if (auth) token().then(refreshCounts).catch(function () {}); }, 1200);
   window.IPSMembers = {
     render: function (el) {
