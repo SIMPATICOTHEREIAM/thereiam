@@ -539,9 +539,8 @@
       var h = '<button class="gold-back" id="g-back">‹ Profile</button>' +
         '<div class="gk">THEREIAM Gold</div>' +
         (gold
-          ? '<h2 class="gh">You’re Gold.</h2><p class="gl">Thanks for being part of what keeps THEREIAM independent. Your package is on its way every month, and the private side of the community is open to you.</p>'
-          : '<h2 class="gh">Keep THEREIAM going.</h2><p class="gl">THEREIAM is made by hand in Baltimore, one hoodie at a time. Gold is how the people who wear it keep it going: $5 a month, and something comes back to you in the mail.</p>') +
-        '<p class="gsig"><span class="tia">THEREIAM</span></p>';
+          ? '<h2 class="gh">You’re Gold.</h2><p class="gl">Thanks for being part of what keeps <span class="tia">THEREIAM</span> independent. Your package is on its way every month, and the private side of the community is open to you.</p>'
+          : '<h2 class="gh">Keep us going.</h2><p class="gl"><span class="tia">THEREIAM</span> is made by hand in Baltimore, one hoodie at a time. Gold is how the people who wear it keep it going: $5 a month, and something comes back to you in the mail.</p>');
       if (!gold) h += '<label class="gplan on"><span class="gdot"></span><span class="gpt"><b>Monthly</b><small>Cancel any time</small></span><span class="gpp">$5<small>/month</small></span></label>';
       if (gold) h += st.goldPortal ? '<a class="gold-btn ghost" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Manage subscription</a>' : '<p class="gold-fine">To change or cancel, email martrell@thereiam.info.</p>';
       else if (!mem) h += '<a class="gold-btn" href="page-shop.html">Get a hoodie</a><p class="gold-fine">Gold is for members. Register the tag inside your THEREIAM hoodie first.</p>';

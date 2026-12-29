@@ -739,3 +739,5 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipmb .gi span { display: flex; flex-direction: column; }
 .ipmb .gi b { font: 500 15px/1.4 Inter, sans-serif; }
 .ipmb .gi small { font-size: 13px; color: var(--dim); margin-top: 1px; }
+.ipmb .gl .tia { font-size: 1.08em; vertical-align: -.02em; }
+.ipmb .gl + .gplan, .ipmb .gl + .gold-btn, .ipmb .gl + .gold-fine { margin-top: 28px; }
