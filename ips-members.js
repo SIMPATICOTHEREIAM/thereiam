@@ -254,7 +254,7 @@
     var h = '';
     if (welcome) h += '<div class="welcome"><div class="eye">Welcome' + (first ? ', ' + first : '') + '</div><div class="big">No. ' + esc(pad(welcome.no)) + '</div></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<div class="pm"><div class="pn">' + (me.username ? esc(shown(me.username, auth.email === ADMIN)) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
+      '<div class="pm"><div class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
     /* where you stand: account, member (scanned a hoodie), paid member (care package) */
     h += secH('Membership') + '<div class="box lvl">' +
       (me.monthly
@@ -366,7 +366,7 @@
         box.innerHTML = '<div class="box act">' + L.map(function (n) {
           var P = PROF[n.from] || {}, h = shown(P.username || n.fromName || 'member', !!P.badge);
           return '<a class="arow' + (n.read ? '' : ' new') + '" href="' + postLink(n.post) + '" data-pid="' + esc(n.post) + '">' + cav(h, P.photo) +
-            '<span class="atx"><b>@' + esc(h) + '</b> ' + (n.type === 'reply' ? 'replied to your comment' : 'mentioned you') + (n.title ? ' on <i>' + esc(n.title) + '</i>' : '') + ': <q>' + esc(n.text) + '</q> <time>' + esc(ago(n.at)) + '</time></span>' +
+            '<span class="atx"><b>' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b> ' + (n.type === 'reply' ? 'replied to your comment' : 'mentioned you') + (n.title ? ' on <i>' + esc(n.title) + '</i>' : '') + ': <q>' + esc(n.text) + '</q> <time>' + esc(ago(n.at)) + '</time></span>' +
             (n.thumb ? '<span class="ath" style="background-image:url(\'' + esc(n.thumb).replace(/'/g, '%27') + '\')"></span>' : '') + '</a>';
         }).join('') + '</div>';
         box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
@@ -581,7 +581,7 @@
     }
     function close() { box.hidden = true; items = []; tok = null; }
     function draw() {
-      box.innerHTML = items.map(function (p, i) { return '<button type="button" role="option" class="' + (i === sel ? 'on' : '') + '" data-i="' + i + '">' + cav(p.h, p.photo) + '<b>' + esc(shown(p.h, !!p.badge)) + '</b>' + (p.badge ? '<span class="ipc-badge">' + esc(p.badge) + '</span>' : '') + '</button>'; }).join('');
+      box.innerHTML = items.map(function (p, i) { return '<button type="button" role="option" class="' + (i === sel ? 'on' : '') + '" data-i="' + i + '">' + cav(p.h, p.photo) + '<b>' + nameH(p.h, !!p.badge) + '</b>' + (p.badge ? '<span class="ipc-badge">' + esc(p.badge) + '</span>' : '') + '</button>'; }).join('');
       box.hidden = !items.length;
     }
     function choose(i) {
@@ -616,7 +616,9 @@
   function handle(c) { var p = PROF[c.uid]; return p && p.username ? p.username : String(c.name || 'member').split(' ')[0].toLowerCase(); }
   // usernames are lowercase like Instagram; the brand account alone shows in caps
   function shown(h, isBrand) { return isBrand && h === 'thereiam' ? 'THEREIAM' : h; }
-  function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, function (m, a, h) { return a + '<em class="ipc-at">@' + (h.toLowerCase() === 'thereiam' ? 'THEREIAM' : h) + '</em>'; }); }
+  /* the brand account always shows in the THEREIAM font */
+  function nameH(h, isBrand) { var v = shown(h, isBrand); return v === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(v); }
+  function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, function (m, a, h) { return a + (h.toLowerCase() === 'thereiam' ? '<em class="ipc-at"><span class="tia">THEREIAM</span></em>' : '<em class="ipc-at">@' + h + '</em>'); }); }
   function syncProfile() {
     if (!auth || !me) return Promise.resolve();
     var p = {}; if (me.username) p.username = me.username; if (me.photo) p.photo = me.photo; if (auth.email === ADMIN) p.badge = 'THEREIAM';
@@ -749,7 +751,7 @@
     function one(c, isReply) {
       var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
       var brand = !!P.badge && h === 'thereiam';
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>@' + esc(shown(h, !!P.badge)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '"><div class="ipc-top">' + cav(h, P.photo || c.photo) + '<b>' + (shown(h, !!P.badge) === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
         '<p>' + mentions(c.text) + '</p>' +
         '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">' + BUBBLE + 'Reply</button></div></div>';
     }
