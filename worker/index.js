@@ -78,7 +78,7 @@ async function handle(req, env) {
   if (b.kind === 'test') {
     const log = [];
     const subs = await d.get('/push/' + me.uid);
-    const sent = await deliver(env, d, [me.uid], { title: 'In Plain Sight', body: 'Notifications are on. You’ll hear about replies, mentions, orders and drops here.', url: '/#member', tag: 'test' }, true, log);
+    const sent = await deliver(env, d, [me.uid], { title: 'Notifications', body: 'On. Mentions, orders, submissions and community will show up here.', url: '/#member', tag: 'test' }, true, log);
     return json({ ok: sent > 0, sent, devices: Object.keys(subs || {}).length, log });
   }
 
@@ -90,8 +90,8 @@ async function handle(req, env) {
     if (Date.now() - Date.parse(n.at) > 15 * 60 * 1000) { console.log('notif too old', to, nid); return json({ ok: false }); }
     await d.patch('/notifs/' + to + '/' + nid, { pushed: true });
     const sent = await deliver(env, d, [to], {
-      title: who(n.fromName || 'someone') + (n.type === 'reply' ? ' replied' : ' mentioned you'),
-      body: short(n.text, 140), url: postLink(n.post, n.cid), tag: 'n-' + nid
+      title: 'Mentions',
+      body: who(n.fromName || 'someone') + ': ' + short(String(n.text || '').replace(/^(@[a-z0-9_.]+[\s,]+)+/i, '') || n.text, 130), url: postLink(n.post, n.cid), tag: 'n-' + nid
     }, true);
     return json({ ok: true, sent });
   }
@@ -102,11 +102,11 @@ async function handle(req, env) {
     const o = await d.get('/orders/' + keyOf(b.id)); if (!o || !o.uid) return json({ ok: false });
     const item = short(o.item || 'your order', 60);
     const M = {
-      confirmed: ['Order confirmed', item + ' is confirmed. We’ll let you know when it’s printing.'],
-      printing: ['Printing now', item + ' is being printed by hand in Baltimore.'],
-      shipped: ['Your order shipped', item + (o.carrier ? ' is on its way with ' + o.carrier + '.' : ' is on its way.')],
-      delivered: ['Delivered', item + ' was delivered. Wear it well.'],
-      cancelled: ['Order cancelled', item + ' was cancelled. Reply to us if that’s a surprise.']
+      confirmed: ['Orders', item + ': confirmed'],
+      printing: ['Orders', item + ': printing now'],
+      shipped: ['Orders', item + ': shipped' + (o.carrier ? ' with ' + o.carrier : '')],
+      delivered: ['Orders', item + ': delivered'],
+      cancelled: ['Orders', item + ': cancelled']
     }[o.status];
     if (!M) return json({ ok: false });
     return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/#member', tag: 'o-' + b.id }, true) });
@@ -115,14 +115,14 @@ async function handle(req, env) {
   if (b.kind === 'sub') {
     const s = await d.get('/submissions/' + keyOf(b.id)); if (!s || !s.uid) return json({ ok: false });
     const t = s.title ? '“' + short(s.title, 50) + '”' : 'Your submission';
-    const M = s.status === 'published' ? ['You’re in the archive', t + ' is now part of In Plain Sight.'] : s.status === 'archived' ? ['Thanks for sending it in', t + ' wasn’t picked this time. Keep them coming.'] : null;
+    const M = s.status === 'published' ? ['Submissions', t + ': in the archive'] : s.status === 'archived' ? ['Submissions', t + ': not this time'] : null;
     if (!M) return json({ ok: false });
     return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/#member', tag: 's-' + b.id }, true) });
   }
 
   if (b.kind === 'won') {
     const g = await d.get('/giveaways/' + keyOf(b.id)); if (!g || !g.winner || !g.winner.uid) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'You won', body: 'You won the ' + short(g.title || 'giveaway', 60) + '. We’ll be in touch.', url: '/#member', tag: 'w-' + b.id }, true) });
+    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/#member', tag: 'w-' + b.id }, true) });
   }
 
   // a new vote or giveaway: every member with notifications on
@@ -131,8 +131,8 @@ async function handle(req, env) {
     const [mem, subs] = await Promise.all([d.get('/members', 'shallow=false'), d.get('/push', 'shallow=true')]);
     const uids = Object.keys(subs || {}).filter((u) => mem && mem[u] && (mem[u].monthly || (mem[u].hoodies && Object.keys(mem[u].hoodies).length)));
     const msg = b.kind === 'poll'
-      ? { title: 'New vote', body: short(x.question, 120), url: '/#member', tag: 'p-' + b.id }
-      : { title: 'New giveaway', body: short(x.title || 'A new giveaway for members.', 120), url: '/#member', tag: 'g-' + b.id };
+      ? { title: 'Community', body: 'New vote: ' + short(x.question, 110), url: '/#member', tag: 'p-' + b.id }
+      : { title: 'Community', body: 'New giveaway: ' + short(x.title || 'for members', 110), url: '/#member', tag: 'g-' + b.id };
     return json({ ok: true, sent: await deliver(env, d, uids, msg, false) });
   }
 

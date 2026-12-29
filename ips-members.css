@@ -566,3 +566,5 @@ b.ipc-who { border-radius: 0; }
 body.on-acct .pub-header { position: relative; }
 .ipmb .acct-nav { position: sticky; top: 0; z-index: 150; background: var(--bg, #f5f2eb); box-shadow: 0 1px 0 rgba(26,22,18,.12); border-bottom: 0; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; padding-top: calc(10px + env(safe-area-inset-top)); }
 @media (max-width: 760px) { .ipmb .acct-nav { padding-right: 26px; } }
+/* account page: tabs sit right under the In Plain Sight categories */
+body.on-acct .ipmb { padding-top: 6px; }
