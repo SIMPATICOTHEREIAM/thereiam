@@ -242,6 +242,56 @@
     a.style.setProperty('--acct-h', Math.max(420, innerHeight - top - 16) + 'px');
     if (!paneFit.w) { paneFit.w = 1; addEventListener('resize', function () { paneFit(); }); }
   }
+  /* ── phone notifications + the number on the app icon ── */
+  var VAPID_PUB = 'BE3gKwHkCls5CefEjSRVCLsCFB1nFcK5-lvjOx2JHSNAuyje_A8vUDF5bSDqmvFSr73VJBw1WECBKooM0jU2Rw4';
+  var BELL = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+  function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function standalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  var swReg = null;
+  function sw() { if (!('serviceWorker' in navigator)) return Promise.reject(new Error('no sw')); if (!swReg) swReg = navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }); return swReg; }
+  function subKey(ep) { var h = 0; for (var i = 0; i < ep.length; i++) h = (h * 31 + ep.charCodeAt(i)) | 0; return 'd' + (h >>> 0).toString(36) + ep.length.toString(36); }
+  function u8(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; var s = atob(b), o = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+  function b64(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function pushOn() {
+    return Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('Notifications are blocked. Turn them on in your phone’s Settings for In Plain Sight.');
+      return sw();
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID_PUB) }); });
+    }).then(function (s) {
+      return api('PUT', '/push/' + auth.uid + '/' + subKey(s.endpoint), { endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')), at: now() });
+    });
+  }
+  function pushOff() {
+    return sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) return; var k = subKey(s.endpoint);
+      return s.unsubscribe().catch(function () {}).then(function () { return api('DELETE', '/push/' + auth.uid + '/' + k).catch(function () {}); });
+    });
+  }
+  function pushRow() {
+    if (pushOK() && (!isIOS() || standalone())) return '<label class="row sw"><span class="ri">' + BELL + '<span>Notifications<small>Replies, mentions, orders and drops</small></span></span><input type="checkbox" id="t-push"/><i></i></label>';
+    if (isIOS() && !standalone()) return '<div class="row"><span class="ri">' + BELL + '<span>Notifications<small>Add In Plain Sight to your Home Screen first (Share, then Add to Home Screen), then turn this on from there.</small></span></span></div>';
+    return '<div class="row"><span class="ri muted">' + BELL + '<span>Notifications<small>This browser can’t get notifications.</small></span></span></div>';
+  }
+  function wirePush() {
+    var t = $('t-push'); if (!t) return;
+    sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) { t.checked = !!s && Notification.permission === 'granted'; }).catch(function () {});
+    t.onchange = function () {
+      var on = t.checked, m = $('pmsg'); t.disabled = true; if (m) m.textContent = '';
+      (on ? pushOn() : pushOff()).then(function () { if (m) m.textContent = on ? 'Notifications are on.' : 'Notifications are off.'; })
+        .catch(function (e) { t.checked = !on; if (m) m.textContent = e && e.message && /blocked|Settings/.test(e.message) ? e.message : 'Couldn’t change notifications. Try again.'; })
+        .then(function () { t.disabled = false; });
+    };
+  }
+  /* ring someone's phone after we save a reply, mention or update (the server checks it's real) */
+  function ping(body) {
+    if (!auth) return;
+    token().then(function (t) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); }).catch(function () {});
+  }
+  function appBadge(n) {
+    try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
+  }
   var installEvt = null;
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
   function appHint() {
@@ -286,12 +336,14 @@
     h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
     var a = me.address;
     h += secH('Address', a && a.line1 ? 'Edit' : 'Add', 'e-addr') + '<div class="box" id="b-addr">' + (a && a.line1 ? '<div class="row top"><span class="ri">' + I.pin + 'Ships to</span><b class="ad">' + addrText(a) + '</b></div>' : '<div class="row"><span class="ri muted">' + I.pin + 'No address added</span></div>') + '</div>';
+    h += secH('Notifications') + '<div class="box" id="nbox">' + pushRow() + '</div>';
     h += secH('Lists') + '<div class="box"><label class="row sw"><span class="ri">' + I.mail + '<span>Newsletter<small>News and drops by email</small></span></span><input type="checkbox" id="t-news"' + (me.updates ? ' checked' : '') + '/><i></i></label>' +
       '<label class="row sw"><span class="ri">' + I.stamp + '<span>Mailing list<small>Letters and stickers by mail</small></span></span><input type="checkbox" id="t-mail"' + (me.mail ? ' checked' : '') + '/><i></i></label></div><div class="msg" id="pmsg"></div>';
     h += '<div class="acct-foot"><button class="sbtn" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div>';
     M.innerHTML = h;
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
+    wirePush();
     if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your care package.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
@@ -689,7 +741,7 @@
       if (!uid || uid === auth.uid || sent[uid]) return Promise.resolve(); sent[uid] = 1;
       var n = { from: auth.uid, fromName: me.username || '', type: type, post: key, text: String(c.text).slice(0, 140), at: c.at, read: false };
       if (cid) n.cid = cid; if (ctx && ctx.title) n.title = String(ctx.title).slice(0, 120); if (ctx && ctx.thumb) n.thumb = String(ctx.thumb).slice(0, 300);
-      return api('POST', '/notifs/' + uid, n).catch(function () {});
+      return api('POST', '/notifs/' + uid, n).then(function (r) { if (r && r.name) ping({ kind: 'notif', to: uid, nid: r.name }); }).catch(function () {});
     };
     var p = send(replyUid, 'reply');
     names.forEach(function (n) { p = p.then(function () { return api('GET', '/usernames/' + n, undefined, true).then(function (u) { return send(u, 'mention'); }).catch(function () {}); }); });
@@ -729,6 +781,7 @@
     c = c || {};
     ['activity', 'orders', 'submissions', 'community'].forEach(function (k) { var t = app && app.querySelector('.acct-nav [data-t=' + k + ']'); if (t) t.setAttribute('data-n', c[k] ? (c[k] > 9 ? '9+' : c[k]) : ''); });
     paintDot((c.activity || 0) + (c.orders || 0) + (c.submissions || 0) + (c.community || 0), true);
+    appBadge((c.activity || 0) + (c.orders || 0));
   }
   function paintDot(n, all) {
     if (!all) { refreshCounts(); return; }

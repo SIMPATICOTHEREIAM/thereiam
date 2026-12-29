@@ -357,9 +357,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 <div id="lb"><img id="lb-img" alt=""/></div>
 
 <script>window.THEREIAM_NO_AUTOLOAD = true;</script>
-<script src="thereiam-content.js?v=20261229i"></script>
+<script src="thereiam-content.js?v=20261229j"></script>
 <script>window.SITE_FILE = JSON.parse(JSON.stringify(typeof THEREIAM_CONTENT !== 'undefined' ? THEREIAM_CONTENT : {}));</script>
-<script src="thereiam-firebase.js?v=20261229i"></script>
+<script src="thereiam-firebase.js?v=20261229j"></script>
 <script>
 (function () {
 'use strict';
@@ -1027,7 +1027,7 @@ $('dr-save').onclick = async function () {
     else { var r = await api('POST', '/content/' + key, data); id = r.name; merged = data; }
     cloud[key][id] = merged;
     var fromSub = dr.sub;
-    if (fromSub) { await api('PATCH', '/submissions/' + fromSub.id, { status: 'published', publishedTo: dr.sec + '/' + id, reviewedAt: now() }); Object.assign(subs[fromSub.id], { status: 'published', publishedTo: dr.sec + '/' + id }); }
+    if (fromSub) { await api('PATCH', '/submissions/' + fromSub.id, { status: 'published', publishedTo: dr.sec + '/' + id, reviewedAt: now() }); Object.assign(subs[fromSub.id], { status: 'published', publishedTo: dr.sec + '/' + id }); ping({ kind: 'sub', id: fromSub.id }); }
     var wasNew = !dr.id, savedSec = dr.sec;
     closeDrawer(); render();
     if (savedSec === 'music') { try { localStorage.setItem('adm_last_album', merged.project || ''); } catch (e) {} if (albumOffer(id, merged)) { btn.disabled = false; btn.textContent = lbl; return; } }
@@ -1090,7 +1090,7 @@ function prefillFrom(s) {
 }
 async function setSubStatus(id, status) {
   var prev = subs[id].status;
-  try { await api('PATCH', '/submissions/' + id, { status: status, reviewedAt: now() }); subs[id].status = status; render(); toast(status === 'archived' ? 'Archived' : 'Moved to New', 'Undo', function () { setSubStatus(id, prev); }); }
+  try { await api('PATCH', '/submissions/' + id, { status: status, reviewedAt: now() }); subs[id].status = status; if (status !== prev) ping({ kind: 'sub', id: id }); render(); toast(status === 'archived' ? 'Archived' : 'Moved to New', 'Undo', function () { setSubStatus(id, prev); }); }
   catch (e) { toast('Couldn’t save: ' + e.message); }
 }
 async function delSub(id) {
@@ -1435,9 +1435,11 @@ function vOrders() {
   }).join('') : '<div class="empty"><b>' + (orderFilter === 'open' ? 'No open orders' : 'No orders yet') + '</b>Orders from signed-in members land here automatically.</div>') + '</div>';
   return h;
 }
+/* tell the member's phone (the site's /api/push checks it's really you) */
+function ping(body) { token().then(function (t) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); }).catch(function () {}); }
 async function patchOrder(id, patch, msg) {
   patch.updatedAt = now();
-  try { await api('PATCH', '/orders/' + id, patch); Object.assign(orders[id], patch); toast(msg || 'Order updated'); render(); } catch (e) { toast('Couldn’t save: ' + e.message); }
+  try { var was = orders[id] && orders[id].status; await api('PATCH', '/orders/' + id, patch); Object.assign(orders[id], patch); if (patch.status && patch.status !== was) ping({ kind: 'order', id: id }); toast(msg || 'Order updated'); render(); } catch (e) { toast('Couldn’t save: ' + e.message); }
 }
 async function addOrder() {
   var em = $('o_em').value.trim(), item = $('o_item').value.trim(), det = $('o_det').value.trim(), pr = $('o_price').value;
@@ -1621,7 +1623,7 @@ async function makePoll() {
   var qn = $('p_q').value.trim(), lines = $('p_o').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 6);
   if (!qn || lines.length < 2) { toast('Add a question and at least two choices'); return; }
   var opts = {}; lines.forEach(function (l, i) { opts['o' + (i + 1)] = l.slice(0, 80); });
-  try { var r = await api('POST', '/polls', { question: qn.slice(0, 140), options: opts, open: true, visible: true, createdAt: now() }); polls[r.name] = { question: qn, options: opts, open: true, visible: true, createdAt: now() }; render(); toast('Vote is open. Members see it on their page.'); }
+  try { var r = await api('POST', '/polls', { question: qn.slice(0, 140), options: opts, open: true, visible: true, createdAt: now() }); polls[r.name] = { question: qn, options: opts, open: true, visible: true, createdAt: now() }; ping({ kind: 'poll', id: r.name }); render(); toast('Vote is open. Members see it on their page.'); }
   catch (e) { toast('Couldn’t open the vote: ' + e.message); }
 }
 
@@ -1651,7 +1653,7 @@ function vGws() {
 async function makeGw() {
   var t = $('w_t').value.trim(); if (!t) { toast('Give it a title'); return; }
   var g = { title: t.slice(0, 80), prize: $('w_p').value.trim().slice(0, 120), lettersOnly: $('w_l').checked, skipPast: $('w_s').checked, visible: true, createdAt: now() };
-  try { var r = await api('POST', '/giveaways', g); gws[r.name] = g; render(); toast('Giveaway started'); } catch (e) { toast('Couldn’t start it: ' + e.message); }
+  try { var r = await api('POST', '/giveaways', g); gws[r.name] = g; ping({ kind: 'giveaway', id: r.name }); render(); toast('Giveaway started'); } catch (e) { toast('Couldn’t start it: ' + e.message); }
 }
 async function drawGw(id) {
   var g = gws[id]; if (!g) return;
@@ -1662,7 +1664,7 @@ async function drawGw(id) {
   var r = new Uint32Array(1); crypto.getRandomValues(r);
   var pick = pool[r[0] % pool.length], nos = memberNos(pick.id);
   var winner = { uid: pick.id, name: (pick.d.name || 'A member').split(' ')[0], no: nos[0] || 0 };
-  try { await api('PATCH', '/giveaways/' + id, { winner: winner, drawnAt: now(), poolSize: pool.length }); g.winner = winner; g.drawnAt = now(); g.poolSize = pool.length; render(); toast('Winner: ' + (pick.d.name || pick.d.email) + ' (picked from ' + pool.length + ')'); }
+  try { await api('PATCH', '/giveaways/' + id, { winner: winner, drawnAt: now(), poolSize: pool.length }); g.winner = winner; g.drawnAt = now(); g.poolSize = pool.length; ping({ kind: 'won', id: id }); render(); toast('Winner: ' + (pick.d.name || pick.d.email) + ' (picked from ' + pool.length + ')'); }
   catch (e) { toast('Couldn’t save the draw: ' + e.message); }
 }
 async function patchThing(path, store, id, body, msg) {

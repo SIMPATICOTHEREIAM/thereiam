@@ -289,6 +289,20 @@
         }
       }
     },
+    "push": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$sub": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren(['endpoint', 'p256dh', 'auth'])",
+          "endpoint": { ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().beginsWith('https://')" },
+          "p256dh": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "auth": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "at": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "notifs": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
