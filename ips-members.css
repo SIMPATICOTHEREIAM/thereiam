@@ -758,3 +758,35 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .svc .sv-img { width: 100%; aspect-ratio: auto; height: min(44vh, 380px); max-height: none; }
 .ipc-menu.svc .sv-b { display: block; width: 100%; margin: 0; border: 0 !important; border-radius: 12px !important; text-align: center; padding: 15px; justify-content: center; }
 .ipc-menu.svc .sv-b + .sv-b { border-top: 0 !important; }
+
+/* ── TikTok-style comments ── */
+.ipc-c > .ipc-av, .ipc-c > .ipc-who .ipc-av { width: 40px !important; height: 40px !important; font-size: 15px; }
+.ipc-c.rp > .ipc-who .ipc-av, .ipc-c.rp > .ipc-av { width: 30px !important; height: 30px !important; font-size: 12px; }
+.ipc-c { gap: 12px; }
+.ipc-top { font-size: 13.5px; gap: 6px; }
+.ipc-top b.ipc-who, .ipc-top b { font-weight: 600 !important; color: #8a8278 !important; }
+.ipc-top b .tia { color: #8a8278; font-size: 1.05em; }
+.ipc-to { color: #8a8278; font-weight: 600; font-size: 13.5px; }
+.ipc-to .tia { font-size: 1.05em; }
+.ipc-c .ipc-bd > p { font-size: 15.5px !important; line-height: 1.4 !important; color: #1a1612; margin-top: 3px !important; }
+.ipc-m { align-items: center; gap: 16px !important; margin-top: 7px !important; }
+.ipc-m .ipc-t { font-size: 13px; color: #a39b90; }
+.ipc-m .ipc-t::before { content: none; }
+.ipc-m button { font-size: 13px !important; font-weight: 600; color: #8a8278 !important; }
+.ipc-th { padding: 12px 0; }
+.ipc-kids { padding-left: 52px !important; gap: 16px !important; margin-top: 14px !important; }
+.ipc-more { color: #8a8278; font-size: 13px; }
+/* sheet header: just the count, centered, with the close on the right */
+.ipc-sheet .ipc-h { justify-content: center; position: relative; padding: 4px 16px 12px !important; border-bottom: 0 !important; }
+.ipc-sheet .ipc-ctx, .ipc-sheet .ipc-ht small, .ipc-sheet .ipc-n { display: none !important; }
+.ipc-sheet .ipc-ht { flex: none; align-items: center; }
+.ipc-sheet .ipc-ht b { font: 700 15px Inter, -apple-system, sans-serif; letter-spacing: 0; }
+.ipc-sheet .ipc-pane { background: #fff; }
+.ipc-sheet .ipc-panel .ipc-list { padding: 4px 16px 18px; }
+.ipc-sheet .ipc-panel .ipc-form, .ipc-sheet .ipc-tabs { background: #fff; }
+.ipc-sheet .ipc-box { background: #f1f1f1; }
+/* over the phone feed: no dark veil, the photo stays in view above the sheet */
+.ipc-sheet.over .ipc-veil { background: transparent !important; }
+.ipc-sheet.over .ipc-pane { height: 68vh; height: 68dvh; box-shadow: 0 -6px 30px rgba(0,0,0,.25); }
+.fd .fd-body { transition: bottom .38s cubic-bezier(.32,.72,0,1), transform .3s cubic-bezier(.32,.72,0,1), opacity .3s; }
+.fd.cm .lk-cap, .fd.cm .lk-extra, .fd.cm .lk-nav, .fd.cm .fd-x { opacity: 0; pointer-events: none; }

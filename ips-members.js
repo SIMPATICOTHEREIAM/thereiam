@@ -1063,7 +1063,7 @@
       view = v; stopPoll(); thread = null;
       list.hidden = v !== 'c'; form.hidden = v !== 'c'; roomsBox.hidden = v !== 'r'; rform.hidden = true;
       tabsEl.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
-      box.querySelector('.ipc-ht b').textContent = v === 'r' ? 'Rooms' : 'Comments';
+      box.querySelector('.ipc-ht b').textContent = v === 'r' ? 'Rooms' : (function () { var n = Object.keys(data || {}).length; return n ? n + (n === 1 ? ' comment' : ' comments') : 'Comments'; })();
       box.querySelector('.ipc-n').style.visibility = v === 'r' ? 'hidden' : '';
       if (v === 'r') paintRoomList();
     }
@@ -1262,11 +1262,16 @@
     }
     ensureMe().then(loadRooms);
     function one(c, isReply) {
-      var mine = auth && c.uid === auth.uid, P = PROF[c.uid] || {}, h = handle(c);
+      var P = PROF[c.uid] || {}, h = handle(c);
       var brand = !!P.badge && h === 'thereiam';
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '"><button class="ipc-who" data-u="' + esc(c.uid) + '" aria-label="View profile">' + cav(h, P.photo || c.photo) + '</button><div class="ipc-bd"><div class="ipc-top"><b class="ipc-who" data-u="' + esc(c.uid) + '">' + (shown(h, !!P.badge) === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : '@' + esc(h)) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') + '<span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' +
-        '<p>' + mentions(c.text) + '</p>' +
-        '<div class="ipc-m"><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">Reply</button></div></div></div>';
+      var nm = function (x, isB) { return shown(x, isB) === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(shown(x, isB)); };
+      // replies read like TikTok: "name ▸ who they answered", and the @ comes off the front of the text
+      var txt = String(c.text || ''), to = '';
+      if (isReply) { var m0 = /^@([a-z0-9_.]{2,20})[\s,]+/i.exec(txt); if (m0) { to = m0[1]; txt = txt.slice(m0[0].length) || txt; } }
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '"><button class="ipc-who" data-u="' + esc(c.uid) + '" aria-label="View profile">' + cav(h, P.photo || c.photo) + '</button><div class="ipc-bd"><div class="ipc-top"><b class="ipc-who" data-u="' + esc(c.uid) + '">' + nm(h, !!P.badge) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') +
+        (to ? '<span class="ipc-to">▸ ' + nm(to.toLowerCase(), to.toLowerCase() === 'thereiam') + '</span>' : '') + '</div>' +
+        '<p>' + mentions(txt) + '</p>' +
+        '<div class="ipc-m"><span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">Reply</button></div></div></div>';
     }
     function paint() {
       var all = Object.keys(data || {}).map(function (k) { var c = data[k]; if (c) c._k = k; return c; }).filter(function (c) { return c && c.text; });
@@ -1280,6 +1285,7 @@
       var top = all.filter(function (c) { return !c.parent || !data[c.parent]; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
       var kids = {}; all.forEach(function (c) { if (c.parent && data[c.parent]) (kids[c.parent] = kids[c.parent] || []).push(c); });
       box.querySelector('.ipc-n').textContent = all.length || ''; if (opts.onCount) opts.onCount(all.length);
+      if (opts.panel && view === 'c') box.querySelector('.ipc-ht b').textContent = all.length ? all.length + (all.length === 1 ? ' comment' : ' comments') : 'Comments';
       var byTime = function (a, b) { return String(a.at).localeCompare(String(b.at)); };
       var count = function (k) { return (kids[k] || []).reduce(function (n, x) { return n + 1 + count(x._k); }, 0); };
       var people = function (k, out) { (kids[k] || []).forEach(function (x) { var h = handle(x); if (out.indexOf(h) < 0) out.push(h); people(x._k, out); }); return out; };
@@ -1423,9 +1429,10 @@
     comments(postId, sheet.querySelector('.ipc-body'), Object.assign({ panel: true, onCount: onCount }, ctx || {}));
     var H = document.documentElement, B = document.body;
     if (!sheet._lock) { sheet._lock = { h: H.style.overflow, b: B.style.overflow, y: scrollY }; H.style.overflow = 'hidden'; B.style.overflow = 'hidden'; }
+    var fd = document.querySelector('.fd.on'); sheet.classList.toggle('over', !!fd); if (fd) fd.classList.add('cm');
     noSel(true); requestAnimationFrame(function () { sheet.classList.add('on'); });
   }
-  function closeSheet() { if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
+  function closeSheet() { var fdc = document.querySelector('.fd.cm'); if (fdc) fdc.classList.remove('cm'); if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on'); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
   addEventListener('hashchange', function () { closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
   function opener(btn, postId, ctx) {
