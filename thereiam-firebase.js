@@ -84,9 +84,12 @@ window.THEREIAM_CLOUD = {
 
     // Update Vol. / edition header if present on this page
     if (pub && pub.vol) {
-      var text = 'Vol. ' + pub.vol + ' · ' + pub.month + ' ' + pub.year;
       var el = document.getElementById('pub-edition');
-      if (el) el.textContent = text;
+      if (el) {
+        var esc = function (v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+        // the middle dot is the quiet way into admin
+        el.innerHTML = 'Vol. ' + esc(pub.vol) + ' <a class="ed-dot" href="admin.html" aria-label="Admin" tabindex="-1">·</a> ' + esc(pub.month) + ' ' + esc(pub.year);
+      }
     }
 
     document.dispatchEvent(new Event('thereiam:cloud-ready'));

@@ -27,11 +27,11 @@
   <meta name="twitter:description" content="A community creative archive from THEREIAM in Baltimore: photography, words, music and podcast." />
   <meta name="twitter:image" content="https://inplainsight.us.com/og-image.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="thereiam-player.css?v=20261229zn" />
-  <link rel="stylesheet" href="thereiam-ui.css?v=20261229zn" />
-  <link rel="stylesheet" href="ips-music.css?v=20261229zn" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20261229zn" />
-  <link rel="stylesheet" href="ips-members.css?v=20261229zn" />
+  <link rel="stylesheet" href="thereiam-player.css?v=20261229zo" />
+  <link rel="stylesheet" href="thereiam-ui.css?v=20261229zo" />
+  <link rel="stylesheet" href="ips-music.css?v=20261229zo" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20261229zo" />
+  <link rel="stylesheet" href="ips-members.css?v=20261229zo" />
   <style>
     @font-face {
       font-family: 'Northpoint';
@@ -164,8 +164,8 @@
       gap: 24px;
     }
 
-    .pub-title .tittle { position: relative; }
-    .pub-title .tittle a { position: absolute; left: 50%; top: .1em; width: .36em; height: .36em; transform: translateX(-50%); border-radius: 50%; cursor: default; -webkit-tap-highlight-color: transparent; }
+    .pub-title .pub-home { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .pub-date .ed-dot { color: inherit; text-decoration: none; cursor: default; padding: 0 2px; -webkit-tap-highlight-color: transparent; }
     .pub-title {
       font-family: 'Playfair Display', Georgia, serif;
       font-size: clamp(28px, 4vw, 48px);
@@ -1099,7 +1099,7 @@
   <header class="pub-header">
 
     <div class="pub-topbar">
-      <span class="pub-date" id="pub-edition">Vol. 1 &nbsp;·&nbsp; April 2026</span>
+      <span class="pub-date" id="pub-edition">Vol. 1 &nbsp;<a class="ed-dot" href="admin.html" aria-label="Admin" tabindex="-1">·</a>&nbsp; April 2026</span>
       <nav class="pub-top-nav">
         <a href="page-archive.html">Archive</a>
         <a href="#" class="submit" onclick="trOpenSubmit();return false;">Submit Your Work</a>
@@ -1117,7 +1117,7 @@
     </div>
 
     <div class="pub-nameplate">
-      <h1 class="pub-title">In Pla<span class="tittle">i<a href="admin.html" aria-label="Admin" tabindex="-1"></a></span>n Sight</h1>
+      <h1 class="pub-title"><a href="./" class="pub-home" onclick="event.preventDefault();location.reload();">In Plain Sight</a></h1>
       <span class="pub-subtitle">A community creative archive</span>
     </div>
 
@@ -1283,18 +1283,18 @@
   <!-- PLAYER -->
   <div id="tr-player"></div>
   
-  <script src="thereiam-content.js?v=20261229zn"></script>
-  <script src="thereiam-firebase.js?v=20261229zn"></script>
-  <script src="thereiam-media-db.js?v=20261229zn"></script>
-  <script src="thereiam-player.js?v=20261229zn"></script>
-  <script src="thereiam-submit.js?v=20261229zn"></script>
-  <script src="ips-lookbook.js?v=20261229zn"></script>
-  <script src="ips-share.js?v=20261229zn"></script>
-  <script src="ips-nav.js?v=20261229zn"></script>
-  <script src="ips-members.js?v=20261229zn"></script>
-  <script src="ips-music.js?v=20261229zn"></script>
-  <script src="ips-archive.js?v=20261229zn"></script>
-  <script src="ips-join.js?v=20261229zn"></script>
+  <script src="thereiam-content.js?v=20261229zo"></script>
+  <script src="thereiam-firebase.js?v=20261229zo"></script>
+  <script src="thereiam-media-db.js?v=20261229zo"></script>
+  <script src="thereiam-player.js?v=20261229zo"></script>
+  <script src="thereiam-submit.js?v=20261229zo"></script>
+  <script src="ips-lookbook.js?v=20261229zo"></script>
+  <script src="ips-share.js?v=20261229zo"></script>
+  <script src="ips-nav.js?v=20261229zo"></script>
+  <script src="ips-members.js?v=20261229zo"></script>
+  <script src="ips-music.js?v=20261229zo"></script>
+  <script src="ips-archive.js?v=20261229zo"></script>
+  <script src="ips-join.js?v=20261229zo"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
     document.addEventListener('thereiam:cloud-ready', function () {
