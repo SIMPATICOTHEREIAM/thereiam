@@ -5,7 +5,7 @@
   var st = document.createElement('style');
   st.textContent =
     '.pub-top-nav a.nav-acct{display:inline-flex;align-items:center;gap:8px;position:relative;text-decoration:none;border:0;padding:0}' +
-    '.nav-acct .na-i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:#ebe5d9;color:#1a1612;font:700 11px/1 Inter,-apple-system,sans-serif;letter-spacing:0;box-shadow:0 0 0 1px rgba(26,22,18,.16);transition:box-shadow .2s}' +
+    '.nav-acct .na-i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:radial-gradient(120% 90% at 28% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(155deg,#efe8da,#d9cfbd 60%,#c3b69e);color:#2b241d;font:12px/1 Northpoint,\'Playfair Display\',serif;letter-spacing:0;padding-top:1px;box-sizing:border-box;box-shadow:0 0 0 1px rgba(26,22,18,.16);transition:box-shadow .2s}' +
     '.nav-acct .na-i img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.nav-acct .na-i svg{width:15px;height:15px}' +
     '.nav-acct:hover .na-i{box-shadow:0 0 0 1px rgba(26,22,18,.45)}' +

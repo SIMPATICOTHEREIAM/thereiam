@@ -551,7 +551,7 @@
   var TONES = ['#8a6a3b', '#5f6b52', '#6b5a7a', '#7a4f45', '#476a72', '#7d6a4a', '#55606e', '#8b5d3c'];
   function cav(name, photo) {
     var n = String(name || '?'), h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) | 0;
-    return '<span class="ipc-av"' + (photo ? '' : ' style="background:' + TONES[Math.abs(h) % TONES.length] + '"') + '>' +
+    return '<span class="ipc-av' + (photo ? ' ph' : '') + '"' + (photo ? '' : ' style="--tone:' + TONES[Math.abs(h) % TONES.length] + '"') + '>' +
       (photo ? '<img src="' + esc(avURL(photo, 64)) + '" alt=""/>' : esc(n.charAt(0).toUpperCase())) + '</span>';
   }
   function keyOf(id) { return String(id).replace(/[.#$\[\]\/]/g, '_').slice(0, 80); }
