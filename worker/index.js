@@ -48,12 +48,14 @@ const strip = (t) => String(t || '').replace(/^(@[a-z0-9_.]+[\s,]+)+/i, '') || S
 
 /* the number on the app icon: unread mentions + orders on their way */
 async function badge(d, uid) {
-  const [n, o] = await Promise.all([
+  const [n, o, r] = await Promise.all([
     d.get('/notifs/' + uid, 'orderBy=%22read%22&equalTo=false'),
-    d.get('/orders', 'orderBy=%22uid%22&equalTo=%22' + encodeURIComponent(uid) + '%22')
+    d.get('/orders', 'orderBy=%22uid%22&equalTo=%22' + encodeURIComponent(uid) + '%22'),
+    d.get('/myrooms/' + uid)
   ]);
   const open = Object.values(o || {}).filter((x) => x && ['delivered', 'cancelled'].indexOf(x.status) < 0).length;
-  return Object.keys(n || {}).length + open;
+  const rooms = Object.values(r || {}).filter((x) => x && x.at && (!x.seen || String(x.seen) < String(x.at))).length;
+  return Object.keys(n || {}).length + open + rooms;
 }
 
 /* each person's switches in Account → Notifications; anything not set is on */
@@ -125,6 +127,19 @@ async function handle(req, env) {
       title: isReply ? 'Replies' : 'Mentions',
       body: who(n.fromName || 'someone') + ': ' + short(strip(n.text), 130), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
     }, true, null, isReply ? 'replies' : 'mentions');
+    return json({ ok: true, sent });
+  }
+
+  // a message in a private room: tell the other person
+  if (b.kind === 'room') {
+    const rid = String(b.rid || '').slice(0, 200).replace(/[.#$\[\]\/]/g, '_'), mid = keyOf(b.mid);
+    const [room, m] = await Promise.all([d.get('/rooms/' + rid), d.get('/roommsg/' + rid + '/' + mid)]);
+    if (!room || !room.members || !room.members[me.uid] || !m || m.uid !== me.uid || m.pushed) return json({ ok: false });
+    if (Date.now() - Date.parse(m.at) > 15 * 60 * 1000) return json({ ok: false });
+    await d.patch('/roommsg/' + rid + '/' + mid, { pushed: true });
+    const to = Object.keys(room.members).filter((u) => u !== me.uid);
+    const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
+    const sent = await deliver(env, d, to, { title: 'Rooms', body: who(fromName || 'someone') + ': ' + short(m.text, 130), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
     return json({ ok: true, sent });
   }
 
