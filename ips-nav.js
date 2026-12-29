@@ -77,3 +77,12 @@
     setTimeout(bye, 12000);
   }, 25000);
 })();
+/* no zooming: phones pinch or double-tap into the page and it feels broken, so the site stays at 100% */
+(function () {
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  var st = document.createElement('style');
+  st.textContent = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}html,body{overflow-x:clip;max-width:100%}' +
+    '@media (max-width:900px){input,select,textarea{font-size:16px!important}}';   // iPhone zooms into any box with text under 16px
+  document.head.appendChild(st);
+})();
