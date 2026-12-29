@@ -78,7 +78,8 @@
   /* photography tab: one look at a time, lookbook style */
   var TALK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
   function renderLook(g, list) {
-    if (state.photoPending) { var pi = list.map(function (p) { return String(p.id); }).indexOf(state.photoPending); if (pi > -1) { state.lookI = pi; state.photoPending = ''; } }
+    if (state.photoPending) { var pi = list.map(function (p) { return String(p.id); }).indexOf(state.photoPending); if (pi > -1) { state.lookI = pi; state.photoPending = '';
+      if (state.focusC) { var fp = list[pi]; setTimeout(function () { openComments(fp.id, postCtx(fp), function () { openLightbox(pi); }); }, 120); } } }
     var wide = matchMedia('(min-width: 900px)').matches;
     IPSLook.mount(g, list.map(function (p, i) {
       var real = !isLogo(p.url);
@@ -202,12 +203,22 @@
   }
 
   /* ── tabs ──────────────────────────────────────────── */
+  /* "#photo/<id>/c/<comment>" opens that post with its comments, at that comment */
+  function takeComment(t) { var m = /^((?:photo|words)\/[^/]+)\/c\/(.+)$/.exec(t); if (!m) return t; state.focusC = m[2]; return m[1]; }
+  function openComments(postId, ctx, wideOpen) {
+    var cid = state.focusC; state.focusC = '';
+    if (!cid || !window.IPSMembers) return wideOpen && wideOpen();
+    IPSMembers.focus(postId, cid);
+    if (wideOpen) wideOpen();
+    if (!matchMedia('(min-width: 900px)').matches) setTimeout(function () { IPSMembers.sheet(postId, ctx); }, 380);
+  }
   function goLink(el) {
     el.onclick = function () { history.pushState(null, '', '#' + el.dataset.go); show(el.dataset.go); window.scrollTo({ top: document.querySelector('.pub-tabs').offsetTop - 10, behavior: 'smooth' }); };
   }
   function show(tab) {
     var sub = '', readId = '';
     if (/^music\//.test(tab || '')) { sub = tab.slice(6); tab = 'music'; }
+    tab = takeComment(tab || '');
     if (/^words\//.test(tab || '')) { readId = tab.slice(6); tab = 'words'; }
     if (readId) state.readPending = readId;
     if (/^photo\//.test(tab || '')) { state.photoPending = tab.slice(6); tab = 'photography'; }
@@ -243,7 +254,7 @@
     });
     restore();
     // a shared link to a piece (#words/<id>) opens it once it has loaded
-    if (state.readPending && findWord(state.readPending)) { var rid = state.readPending; state.readPending = ''; setTimeout(function () { openReader(rid); }, 60); }
+    if (state.readPending && findWord(state.readPending)) { var rid = state.readPending, rw = findWord(rid); state.readPending = ''; setTimeout(function () { openComments(rid, { title: rw.title }, function () { openReader(rid); }); }, 60); }
   }
 
   function render() { gather(); renderSide(); show(full()); }
@@ -392,6 +403,7 @@
     wireOverlays();
     var h0 = location.hash.slice(1);
     if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
+    h0 = takeComment(h0);
     if (/^words\//.test(h0)) { state.readPending = h0.slice(6); h0 = 'words'; }
     if (/^photo\//.test(h0)) { state.photoPending = h0.slice(6); h0 = 'photography'; }
     if (/[?&](c|oobCode)=/.test(location.search)) h0 = 'member';   // a QR scan or a sign-in link
