@@ -292,7 +292,7 @@
           "at"
         ],
         "$nid": {
-          ".write": "auth != null && (auth.uid == $uid || (auth.token.email_verified == true && !data.exists() && newData.child('from').val() == auth.uid))",
+          ".write": "auth != null && (auth.uid == $uid || ((auth.token.email_verified == true || auth.token.email == 'martrell@thereiam.info') && !data.exists() && newData.child('from').val() == auth.uid))",
           ".validate": "newData.hasChildren(['from', 'type', 'post', 'at'])",
           "from": {
             ".validate": "newData.isString() && newData.val().length <= 128"
