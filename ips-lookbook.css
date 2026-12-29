@@ -148,3 +148,13 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 /* try: caption and rail sit right on the bottom edge */
 .fd .lk-extra { bottom: 8px; }
 .fd .lk-cap { padding-bottom: 8px; }
+/* the actions lie in a row along the bottom, left to right, under the caption */
+.fd .lk-extra { left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; justify-content: space-between; align-items: center; gap: 0;
+  padding: 8px 22px max(calc(env(safe-area-inset-bottom) - 6px), 12px) !important; }
+.fd .lk-extra > *, .fd .lk-extra .smile-wrap { width: auto; flex-direction: row; gap: 7px; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { width: auto; text-align: left; font-size: 13px !important; }
+.fd .lk-extra .lk-talk svg.tk { width: 28px !important; height: 28px !important; }
+.fd .lk-extra .smile-btn { width: 30px; height: 30px; }
+.fd .lk-extra .smile-btn img { width: 28px; height: 28px; }
+.fd .lk-cap { padding: 110px 16px calc(max(calc(env(safe-area-inset-bottom) - 6px), 12px) + 50px) 14px; }
+.fd .lk-extra .lk-talk, .fd .lk-extra .smile-wrap { flex-direction: row !important; align-items: center !important; gap: 7px !important; }
