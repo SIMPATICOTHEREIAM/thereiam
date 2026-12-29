@@ -425,8 +425,8 @@ async function trSubmit() {
 }
 function trDone(sub, count) {
   var body = document.getElementById('sx-body');
-  body.innerHTML = '<div class="sx-step"><div class="sx-done"><div class="sm"><img src="logo2.png" alt=""/></div><h3>You’re in.</h3><p>Your audition is with us. We go through every piece by hand, and if it makes the archive you’ll get a notification and an email at ' + trEsc(sub.email) + '.</p>' +
-    '<div class="sx-badge"><em>No. ' + String(count).padStart(3, '0') + '</em>' + (count === 1 ? 'Your first audition' : count + ' auditions sent') + '</div></div></div>';
+  body.innerHTML = '<div class="sx-step"><div class="sx-done"><div class="sm"><img src="logo2.png" alt=""/></div><h3>You’re in.</h3><p>Your submission is with us. We go through every piece by hand, and if it makes the archive you’ll get a notification and an email at ' + trEsc(sub.email) + '.</p>' +
+    '<div class="sx-badge"><em>No. ' + String(count).padStart(3, '0') + '</em>' + (count === 1 ? 'Your first submission' : count + ' submissions sent') + '</div></div></div>';
   document.getElementById('sx-bar').innerHTML = ''; document.getElementById('sx-n').textContent = ''; document.getElementById('sx-back').hidden = true;
   try { navigator.vibrate && navigator.vibrate([10, 40, 14]); } catch (e) {}
   trFoot('<button class="sx-big alt" id="sx-more">Send another</button><button class="sx-big" id="sx-track">Track it</button>');
