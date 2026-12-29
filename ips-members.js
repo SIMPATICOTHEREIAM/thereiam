@@ -790,22 +790,18 @@
       var people = function (k, out) { (kids[k] || []).forEach(function (x) { var h = handle(x); if (out.indexOf(h) < 0) out.push(h); people(x._k, out); }); return out; };
       /* the ladder: replies hang under a comment; replies to replies open into rooms,
          and every room deeper is a little quieter and more tucked away */
-      var node = function (c, depth) {
-        var k = (kids[c._k] || []).sort(byTime), n = count(c._k), html = one(c, depth > 0);
+      /* Instagram style: one level of replies. Every reply in a conversation, however deep,
+         sits under the comment that started it, in time order, and starts with @who it answers */
+      var all0 = function (k, out) { (kids[k] || []).forEach(function (x) { out.push(x); all0(x._k, out); }); return out; };
+      var node = function (c) {
+        var html = one(c, false), k = all0(c._k, []).sort(byTime);
         if (!k.length) return html;
-        if (depth === 0) {
-          var open = expanded[c._k] || k.length <= 1, vis = open ? k : k.slice(0, 1);
-          return html + '<div class="ipc-kids">' + vis.map(function (r) { return '<div class="ipc-node">' + node(r, 1) + '</div>'; }).join('') +
-            (k.length > 1 ? '<button class="ipc-more" data-more="' + esc(c._k) + '"><i></i>' + (open ? 'Show less' : 'View ' + (k.length - 1) + ' more ' + (k.length - 1 === 1 ? 'reply' : 'replies')) + '</button>' : '') + '</div>';
-        }
-        var inRoom = rooms[c._k], who = people(c._k, []).slice(0, 3);
-        if (!inRoom) return html + '<button class="ipc-door" data-room="' + esc(c._k) + '" style="--d:' + depth + '"><span class="dr-av">' + who.map(function (h) { var P = Object.keys(PROF).filter(function (u) { return PROF[u] && PROF[u].username === h; })[0]; return cav(h, P && PROF[P].photo); }).join('') + '</span>' +
-          'Open thread · ' + n + (n === 1 ? ' reply' : ' replies') + '</button>';
-        return html + '<div class="ipc-room" style="--d:' + depth + '"><div class="rm-h"><span>Thread with ' + who.map(function (h) { return '@' + esc(h); }).join(', ') + '</span><button data-room="' + esc(c._k) + '">Close</button></div>' +
-          k.map(function (r) { return '<div class="ipc-node">' + node(r, depth + 1) + '</div>'; }).join('') + '</div>';
+        var open = expanded[c._k] || k.length <= 1, vis = open ? k : k.slice(0, 1);
+        return html + '<div class="ipc-kids">' + vis.map(function (r) { return '<div class="ipc-node">' + one(r, true) + '</div>'; }).join('') +
+          (k.length > 1 ? '<button class="ipc-more" data-more="' + esc(c._k) + '"><i></i>' + (open ? 'Hide replies' : 'View ' + (k.length - 1) + ' more ' + (k.length - 1 === 1 ? 'reply' : 'replies')) + '</button>' : '') + '</div>';
       };
       list.innerHTML = top.length ? top.sort(byTime).map(function (c) {
-        return '<div class="ipc-th' + ((kids[c._k] || []).length ? ' kids' : '') + '">' + node(c, 0) + '</div>';
+        return '<div class="ipc-th' + ((kids[c._k] || []).length ? ' kids' : '') + '">' + node(c) + '</div>';
       }).join('') : '<div class="ipc-empty"><img src="logo2.png" alt=""/><b>No comments yet</b><span>Be the first to say something.</span></div>';
       list.querySelectorAll('[data-c]').forEach(function (el) { pressable(el, function (x, y, touch) { menuFor(el.dataset.c, el, x, y, touch); }); });
       list.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { expanded[b.dataset.more] = !expanded[b.dataset.more]; paint(); }; });

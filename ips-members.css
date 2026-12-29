@@ -522,3 +522,7 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 /* landing on a comment from Mentions */
 .ipc-c.ipc-flash { animation: ipcFlash 2.6s ease; }
 @keyframes ipcFlash { 0%, 55% { background: rgba(184,132,31,.14); box-shadow: 0 0 0 8px rgba(184,132,31,.14); } 100% { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+/* one level of replies, Instagram style: no connector lines, no rooms */
+.ipc-th.kids > .ipc-c::after, .ipc-kids > .ipc-node::before, .ipc-kids > .ipc-node::after { display: none !important; }
+.ipc-kids { margin-top: 12px; padding-left: 45px; gap: 14px; }
+.ipc-more { margin-top: -2px; }
