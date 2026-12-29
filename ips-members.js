@@ -186,7 +186,7 @@
   }
   function hoodieHint() {
     return '<div class="hh"><button class="hh-s" aria-expanded="false" aria-label="Own a THEREIAM hoodie?"><img src="logo2.png" alt=""/><span class="hh-q">Own a THEREIAM hoodie?</span></button>' +
-      '<div class="hh-a" hidden>Scan the tag inside and you’re a member: votes, giveaways and the care package. <a href="page-shop.html">Shop hoodies</a></div></div>';
+      '<div class="hh-a" hidden>Scan the tag inside and you’re a member: votes, giveaways and Gold. <a href="page-shop.html">Shop hoodies</a></div></div>';
   }
   function wireHint() { var b = app.querySelector('.hh-s'); if (!b) return; b.onclick = function () { var a = app.querySelector('.hh-a'), on = a.hidden; a.hidden = !on; b.setAttribute('aria-expanded', on); b.parentNode.classList.toggle('open', on); }; }
   function vSent(em, made) {
@@ -347,19 +347,19 @@
   function vProfile() {
     var M = $('acct-main'), first = me.name ? esc(me.name.split(' ')[0]) : '';
     var nH = me.hoodies ? Object.keys(me.hoodies).length : 0;
-    var tag = me.monthly ? 'Paid member' : nH ? 'Member' : 'Account';
+    var tag = me.monthly ? 'Gold member' : nH ? 'Member' : 'Account';
     var h = '';
     if (welcome) h += '<div class="welc">' + SMILEY + '<span><b>No. ' + esc(pad(welcome.no)) + ' is yours.</b>Welcome to THEREIAM' + (first ? ', ' + esc(first) : '') + '. You’re a member now.</span></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
       '<div class="pm"><div class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div></div></div>';
     /* phones: offer the home screen version, which opens full screen with no browser bars */
-    /* where you stand: account, member (scanned a hoodie), paid member (care package) */
+    /* where you stand: account, member (scanned a hoodie), gold member ($5 a month, comes by mail) */
     h += secH('Membership') + '<div class="box lvl">' +
       (me.monthly
-        ? '<div class="row"><span class="ri">' + I.stamp + '<span>Paid member<small>Your care package comes by mail each month</small></span></span><b class="pill-on">Active</b></div>'
+        ? '<div class="row"><span class="ri">' + I.stamp + '<span>Gold member<small>Comes by mail each month</small></span></span><b class="pill-on">Active</b></div>'
         : nH
           ? '<div class="row"><span class="ri">' + I.user + '<span>Member<small>' + nH + (nH === 1 ? ' hoodie' : ' hoodies') + ' registered to you</small></span></span><b class="pill-on">Active</b></div>' +
-            '<div class="row"><span class="ri">' + I.stamp + '<span>Care package<small>$5 a month. Stickers, a mini canvas and the full treatment, by mail.</small></span></span>' +
+            '<div class="row"><span class="ri">' + I.stamp + '<span>Gold<small>$5 a month. Stickers, a mini canvas and the full treatment, by mail.</small></span></span>' +
               (me.care === 'requested' ? '<b class="muted">Requested</b>' : '<button class="sbtn" id="care">Request</button>') + '</div>'
           : '<div class="row"><span class="ri">' + I.user + '<span>Have a THEREIAM hoodie?<small>Scan the tag inside to become a member</small></span></span><a class="sbtn" href="page-shop.html">Shop</a></div>') +
       '</div>';
@@ -376,7 +376,7 @@
     var msg = $('pmsg');
     $('out').onclick = function () { signOut(); };
     wirePush();
-    if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your care package.'; }).catch(function () { b.disabled = false; }); };
+    if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your Gold membership.'; }).catch(function () { b.disabled = false; }); };
     $('del').onclick = delAccount;
     $('ph').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
@@ -745,7 +745,7 @@
       ]).then(function (R) {
           var L = R[0].filter(Boolean).sort(function (a, b) { return (a.d.no || 0) - (b.d.no || 0); }), W = R[1];
           var h = P.username || 'member', brand = !!P.badge && h === 'thereiam';
-          var tier = brand ? 'The brand' : P.paid ? 'Paid member' : L.length ? 'Member' : 'In Plain Sight';
+          var tier = brand ? 'The brand' : P.paid ? 'Gold member' : L.length ? 'Member' : 'In Plain Sight';
           var since = P.since && !brand ? monthYr(P.since) : '';
           var sec = function (t, n) { return '<div class="pc-sec">' + t + '<span>' + n + '</span></div>'; };
           box.innerHTML = '<button class="pc-x" aria-label="Close">&#10005;&#xFE0E;</button>' +
