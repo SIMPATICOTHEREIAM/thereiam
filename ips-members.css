@@ -573,3 +573,14 @@ body.on-acct .ipmb { padding-top: 6px; }
 .ipmb .nprefs .nph { font: 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); padding: 16px 18px 6px; }
 .ipmb .nprefs .row { padding-left: 18px; }
 .ipmb .nprefs .row small { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+/* phone sheet composer: its own soft bar that runs to the bottom edge, like a messaging app */
+.ipc-sheet .ipc-panel .ipc-list { padding-bottom: 18px; }
+.ipc-sheet .ipc-panel .ipc-form { padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom), 14px)); background: #fbf9f4; border-top: 0;
+  box-shadow: 0 -1px 0 rgba(26,22,18,.06), 0 -10px 24px -6px rgba(26,22,18,.07); }
+.ipc-sheet .ipc-box { background: #efebe3; border-color: transparent; border-radius: 22px; padding: 6px 6px 6px 7px; align-items: center; }
+.ipc-sheet .ipc-box:focus-within { background: #fff; border-color: rgba(26,22,18,.16); box-shadow: none; }
+.ipc-sheet .ipc-box .ipc-in { font-size: 16px; }
+.ipc-sheet .ipc-go:disabled { opacity: 1; background: transparent; color: rgba(26,22,18,.22); }
+.ipc-sheet .ipc-go { width: 36px; height: 36px; }
+.ipc-sheet .ipc-login { background: #efebe3; border-color: transparent; }
+.ipc-sheet .ipc-reply { margin: 0 4px 8px; }
