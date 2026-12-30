@@ -32,8 +32,8 @@
   function gather() {
     // only real photos of THEREIAM out in the world (entries with no photo, or the old logo placeholders, are skipped)
     data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); }).map(function (s, i) {
-      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '' };
-    }).sort(byNewest);
+      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '', at: Date.parse(s.createdAt) || 0 };
+    }).sort(function (a, b) { return byNewest(a, b) || b.at - a.at; });   // same month: latest post first
     data.words = toArr(C().archive).filter(function (a) { return a.published !== false; }).map(function (a, i) {
       return { id: 'p_' + (a.id || a._id || slug(a.title) || i), type: a.type || 'Poetry', title: a.title || 'Untitled', author: a.author || '', date: a.date || '', text: a.body || a.text || a.excerpt || '', audio: a.audio || '' };
     }).sort(byNewest);

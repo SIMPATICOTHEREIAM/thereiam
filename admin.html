@@ -215,6 +215,9 @@ button.pill.hid:hover{background:rgba(26,22,18,.1)}
 .d-sec h4{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
 .d-text{font:17px/1.75 var(--serif);white-space:pre-wrap}
 .d-note{white-space:pre-wrap;color:var(--mid)}
+.more-ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:6px}
+.more-ph label{position:relative;display:block;cursor:pointer}.more-ph input{position:absolute;top:7px;left:7px;z-index:1;width:18px;height:18px;margin:0;accent-color:#1a1612}
+.more-ph i{display:block;aspect-ratio:1;border-radius:10px;background:#e7e0cf center/cover;border:1px solid var(--rule);transition:opacity .15s}.more-ph input:not(:checked)+i{opacity:.3}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .files .ph{aspect-ratio:1;border-radius:10px;background:#e7e0cf center/cover;cursor:zoom-in;border:1px solid var(--rule)}
 .file-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;margin-bottom:8px;background:#fff}
@@ -954,6 +957,8 @@ function openDrawer(sec, id, prefill, sub) {
     if (f.half && pairs[i + 1] && pairs[i + 1].half) { h += '<div class="two">' + field(f, d[f.k]) + field(pairs[i + 1], d[pairs[i + 1].k]) + '</div>'; i++; }
     else h += field(f, f.type === 'select' && !d[f.k] ? f.options[0] : d[f.k]);
   }
+  dr.more = sub && sec === 'photography' ? subPhotos(sub).slice(1) : [];
+  if (dr.more.length) h += '<div class="fld"><span>More photos from this submission</span><div class="more-ph">' + dr.more.map(function (f, i) { return '<label><input type="checkbox" data-more="' + i + '" checked/><i style="background-image:url(\'' + esc(f.url ? IMG(f.url, 300) : f.data).replace(/'/g, '%27') + '\')"></i></label>'; }).join('') + '</div><div class="hint">Each one goes up as its own post. Tap a photo to leave it out.</div></div>';
   if (sub) h += '<div class="note info" style="margin-top:6px">' + ic('info') + '<div>From <b>' + esc(sub.name) + '</b>’s submission. Saving publishes it and marks the submission as published.</div></div>';
   $('dr-form').innerHTML = h;
   $('dr-del').hidden = !x;
@@ -1034,12 +1039,13 @@ $('dr-save').onclick = async function () {
     if (id) await api('PUT', '/content/' + key + '/' + id, merged);
     else { var r = await api('POST', '/content/' + key, data); id = r.name; merged = data; }
     cloud[key][id] = merged;
-    var fromSub = dr.sub;
+    var fromSub = dr.sub, more = (dr.more || []).filter(function (f, i) { var c = document.querySelector('[data-more="' + i + '"]'); return c && c.checked; }), moreErr = '';
     if (fromSub) { await api('PATCH', '/submissions/' + fromSub.id, { status: 'published', publishedTo: dr.sec + '/' + id, reviewedAt: now() }); Object.assign(subs[fromSub.id], { status: 'published', publishedTo: dr.sec + '/' + id }); ping({ kind: 'sub', id: fromSub.id }); }
+    if (fromSub && more.length) { try { await addSubPhotos(fromSub, more, merged); } catch (e2) { moreErr = e2.message || 'error'; } }
     var wasNew = !dr.id, savedSec = dr.sec;
     closeDrawer(); render();
     if (savedSec === 'music') { try { localStorage.setItem('adm_last_album', merged.project || ''); } catch (e) {} if (albumOffer(id, merged)) { btn.disabled = false; btn.textContent = lbl; return; } }
-    toast(priceWarn ? 'Saved. The price changed: make a new Stripe link at the new price and paste it in.' : fromSub ? 'Published to ' + S.label : wasNew ? (data.published ? 'Added — it’s live' : 'Added as hidden') : 'Saved', null, null, priceWarn ? 8000 : 0);
+    toast(priceWarn ? 'Saved. The price changed: make a new Stripe link at the new price and paste it in.' : fromSub ? (moreErr ? 'Some photos didn’t go up. Open the submission and tap “Add the other photos.”' : more.length ? (more.length + 1) + ' photos published' : 'Published to ' + S.label) : wasNew ? (data.published ? 'Added — it’s live' : 'Added as hidden') : 'Saved', null, null, priceWarn ? 8000 : 0);
   } catch (e) { toast('Couldn’t save: ' + e.message); }
   btn.disabled = false; btn.textContent = lbl;
 };
@@ -1071,11 +1077,12 @@ function vSubs() {
 function isImg(f) { return (f.type || '').indexOf('image/') === 0 || /\.(jpe?g|png|gif|webp|heic)(\?|$)/i.test(f.url || f.name || ''); }
 function isAud(f) { return (f.type || '').indexOf('audio/') === 0 || /\.(mp3|wav|m4a|aac|ogg)(\?|$)/i.test(f.url || f.name || ''); }
 function subDetail(s) {
-  var target = secForCategory(s.category), files = (s.files || []).filter(Boolean);
+  var target = secForCategory(s.category), files = (s.files || []).filter(Boolean), miss = subMissing(s);
   var h = '<div class="d-top"><div>' + catPill(s.category) + ' ' + statusPill(s.status) + '<h2>' + esc(s.title || 'Untitled') + '</h2>' +
     '<div class="who"><b style="color:var(--ink)">' + esc(s.name || 'Anonymous') + '</b>' + (s.username || s.uid ? '<span class="pill ' + (s.uid ? 'pub' : 'cat') + '" title="' + (s.uid ? 'Sent while signed in; shows in their account' : 'Shows in the account with this username') + '">@' + esc(s.username || (club[s.uid] || {}).username || 'member') + (s.uid ? ' · account' : '') + '</span>' : '') + (s.email ? '<a href="mailto:' + esc(s.email) + '?subject=' + encodeURIComponent('Your In Plain Sight submission') + '">' + esc(s.email) + '</a><button class="icon-btn" data-copy="' + esc(s.email) + '" title="Copy email">' + ic('copy') + '</button>' : '') +
     '<span>· ' + esc(new Date(s.createdAt || s.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span>' + (s.city ? '<span>· ' + esc(s.city) + '</span>' : '') + '</div></div>' +
     '<div class="d-acts">' + (s.status === 'published' ? '<a class="btn" href="#' + esc((s.publishedTo || '').split('/')[0] || target) + '">View on ' + esc(SECTIONS[(s.publishedTo || '').split('/')[0]] ? SECTIONS[(s.publishedTo || '').split('/')[0]].label : SECTIONS[target].label) + '</a>' : '<button class="btn primary" data-publish="' + esc(s.id) + '">' + ic('send') + 'Publish to ' + SECTIONS[target].label + '</button>') +
+    (miss.length ? '<button class="btn primary" data-addmiss="' + esc(s.id) + '">Add the other ' + (miss.length === 1 ? 'photo' : miss.length + ' photos') + '</button>' : '') +
     (s.status !== 'archived' ? '<button class="btn" data-archive="' + esc(s.id) + '">' + ic('archive') + 'Archive</button>' : '<button class="btn" data-unarchive="' + esc(s.id) + '">Move to New</button>') +
     '<button class="icon-btn bad" data-subdel="' + esc(s.id) + '" title="Delete">' + ic('trash') + '</button></div></div>';
   if (s.text) h += '<div class="d-sec"><h4>The piece</h4><div class="d-text">' + esc(s.text) + '</div></div>';
@@ -1086,6 +1093,30 @@ function subDetail(s) {
   if (s.note) h += '<div class="d-sec"><h4>Note from ' + esc((s.name || 'them').split(' ')[0]) + '</h4><div class="d-note">' + esc(s.note) + '</div></div>';
   if (!s.text && !files.length && !s.link && !s.note) h += '<div class="d-sec"><div class="d-note">No content attached.</div></div>';
   return h;
+}
+/* a submission can hold several photos: each one becomes its own post */
+function subPhotos(s) { return (s.files || []).filter(Boolean).filter(isImg).filter(function (f) { return f.url || f.data; }); }
+function subPosts(s) { var C = cloud.sightings || {}; return Object.keys(C).filter(function (k) { return C[k] && C[k].fromSubmission === s.id; }).map(function (k) { return C[k]; }); }
+function subMissing(s) {   // photos in a published submission that never made it to the site
+  if (s.status !== 'published' || secForCategory(s.category) !== 'photography') return [];
+  var posts = subPosts(s); if (!posts.length) return [];
+  return subPhotos(s).filter(function (f, i) { return f.url ? !posts.some(function (p) { return p.url === f.url; }) : i > 0 && posts.length < 2; });
+}
+async function addSubPhotos(s, files, base) {
+  var t0 = Date.parse(base.createdAt) || Date.now(), have = subPosts(s).length;
+  for (var i = 0; i < files.length; i++) {
+    var url = files[i].url || (canUpload() ? await upload(files[i].data, 'site') : files[i].data);
+    var d = { url: url, published: base.published !== false, fromSubmission: s.id, createdAt: new Date(t0 - (have + i) * 1000).toISOString(), updatedAt: now() };   // a second apart, so they stay in the order they were sent
+    ['city', 'date', 'caption', 'by'].forEach(function (k) { if (base[k]) d[k] = base[k]; });
+    var r = await api('POST', '/content/sightings', d); cloud.sightings[r.name] = d;
+  }
+}
+async function addMissing(id, btn) {
+  var s = subs[id], miss = subMissing(s); if (!miss.length) return;
+  btn.disabled = true; btn.textContent = 'Adding…';
+  try { await ensureCloud('photography'); await addSubPhotos(s, miss, subPosts(s)[0]); toast(miss.length + (miss.length === 1 ? ' photo' : ' photos') + ' added to Photography'); }
+  catch (e) { toast('Couldn’t add them all: ' + e.message); }
+  render();
 }
 function prefillFrom(s) {
   var sec = secForCategory(s.category), files = (s.files || []).filter(Boolean);
@@ -1369,6 +1400,7 @@ function wire() {
   });
   m.querySelectorAll('[data-sf]').forEach(function (el) { el.onclick = function () { subFilter = el.dataset.sf; subSel = null; render(); }; });
   m.querySelectorAll('[data-publish]').forEach(function (el) { el.onclick = function () { var s = subs[el.dataset.publish]; openDrawer(secForCategory(s.category), null, prefillFrom(s), s); }; });
+  m.querySelectorAll('[data-addmiss]').forEach(function (el) { el.onclick = function () { addMissing(el.dataset.addmiss, el); }; });
   m.querySelectorAll('[data-archive]').forEach(function (el) { el.onclick = function () { setSubStatus(el.dataset.archive, 'archived'); }; });
   m.querySelectorAll('[data-unarchive]').forEach(function (el) { el.onclick = function () { setSubStatus(el.dataset.unarchive, 'new'); }; });
   m.querySelectorAll('[data-subdel]').forEach(function (el) { el.onclick = function () { delSub(el.dataset.subdel); }; });
