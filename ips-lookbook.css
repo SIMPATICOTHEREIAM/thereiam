@@ -172,3 +172,18 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { opacity: .5; font-size: 16px !important; }
 .fd .lk-extra .lk-save span, .fd .lk-extra .lk-share span { display: none !important; }
 .fd .lk-cap { padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 12px) + 62px); }
+/* polaroid top: a band of paper under the clock bar, the photo starts below it */
+.fd::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(14px + env(safe-area-inset-top)); background: #f3efe6; z-index: 8; pointer-events: none; box-shadow: 0 1px 0 rgba(26,22,18,.08), 0 6px 14px -6px rgba(0,0,0,.35); }
+.fd .fd-body { top: calc(14px + env(safe-area-inset-top)); }
+.fd.bare::before { opacity: 1; }
+/* actions: big, solid-feeling glass white, counts under each icon */
+.fd .lk-extra { padding: 6px 26px max(calc(env(safe-area-inset-bottom) - 6px), 10px) !important; }
+.fd .lk-extra .lk-talk, .fd .lk-extra .smile-wrap { flex-direction: column !important; gap: 3px !important; min-width: 52px; }
+.fd .lk-extra .lk-talk svg.tk { width: 44px !important; height: 44px !important; opacity: .9 !important; color: rgba(255,255,255,.92) !important; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 3px 10px rgba(0,0,0,.28)) !important; }
+.fd .lk-extra .lk-talk svg.tk circle { fill: rgba(30,26,22,.55); }
+.fd .lk-extra .smile-btn { width: 46px; height: 46px; }
+.fd .lk-extra .smile-btn img { width: 44px; height: 44px; opacity: .92; filter: invert(1) drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 3px 10px rgba(0,0,0,.28)) !important; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { opacity: .95; font-size: 13px !important; font-weight: 700 !important; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+.fd .lk-cap { padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 10px) + 82px); }
+.fd .lk-extra .smile-btn.lit img { filter: invert(1) sepia(1) saturate(5) hue-rotate(-10deg) brightness(.95) drop-shadow(0 3px 10px rgba(0,0,0,.28)) !important; }
+.fd .lk-extra { align-items: flex-start !important; }
