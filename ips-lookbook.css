@@ -187,3 +187,45 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-cap { padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 6px), 10px) + 82px); }
 .fd .lk-extra .smile-btn.lit img { filter: invert(1) sepia(1) saturate(5) hue-rotate(-10deg) brightness(.95) drop-shadow(0 3px 10px rgba(0,0,0,.28)) !important; }
 .fd .lk-extra { align-items: flex-start !important; }
+
+/* ── Polaroid feed ─────────────────────────────────────────
+   paper frame: thin top and sides, deep bottom. The bottom holds who/what/where;
+   tap the photo and the actions take its place. */
+.fd { --pb: calc(96px + env(safe-area-inset-bottom)); --pt: 12px; --ps: 10px; background: #f3efe6; }
+.fd::before { display: none; }
+.fd .fd-body { top: var(--pt); }
+.fd .lk-stage { position: absolute !important; left: var(--ps); right: var(--ps); top: 0; bottom: var(--pb); height: auto !important; }
+.fd .lk-slide { background: #14110e; }
+.fd .lk.fade .lk-track { overflow: visible; }
+.fd .lk.fade.dragging .lk-slide.on { box-shadow: 0 24px 50px rgba(26,22,18,.35); }
+.fd .lk-stage { box-shadow: inset 0 0 0 1px rgba(26,22,18,.06); }
+.fd-x { top: calc(var(--pt) + 10px) !important; right: calc(var(--ps) + 8px) !important; background: rgba(0,0,0,.3) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+
+/* the paper band */
+.fd .lk-cap, .fd .lk-extra { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; height: var(--pb); box-sizing: border-box;
+  padding: 14px 20px env(safe-area-inset-bottom) 18px !important; background: none !important; transition: opacity .28s ease, transform .32s cubic-bezier(.2,.8,.3,1) !important; }
+.fd .lk-cap { display: flex; align-items: center; flex-wrap: nowrap; column-gap: 12px; color: #1a1612; }
+.fd .lk-cap .lk-h { color: #1a1612; text-shadow: none; font-size: 18px; }
+.fd .lk-cap .lk-l { color: rgba(26,22,18,.55); text-shadow: none; opacity: 1; font-size: 11.5px; }
+.fd .lk-cap .lk-av { width: 42px; height: 42px; border: 0; box-shadow: 0 0 0 1px rgba(26,22,18,.14); background: #fff; }
+.fd .lk-cap .lk-nav { position: static !important; flex: none; margin: 0 0 0 auto; align-self: center; }
+.fd .lk-cap .lk-n { color: rgba(26,22,18,.4); text-shadow: none; font-size: 10px; }
+
+/* actions: ink on paper, hidden until the photo is tapped */
+.fd .lk-extra { display: flex; flex-direction: row !important; justify-content: space-around; align-items: center !important; opacity: 0; transform: translateY(10px); pointer-events: none; }
+.fd.acts .lk-extra { opacity: 1; transform: none; pointer-events: auto; }
+.fd.acts .lk-cap { opacity: 0; transform: translateY(-8px); }
+.fd .lk-extra .lk-talk svg.tk { width: 34px !important; height: 34px !important; opacity: 1 !important; color: #1a1612 !important; filter: none !important; }
+.fd .lk-extra .lk-talk svg.tk circle { fill: #f3efe6; }
+.fd .lk-extra .lk-talk, .fd .lk-extra .lk-talk * { color: #1a1612 !important; }
+.fd .lk-extra .smile-btn { width: 38px; height: 38px; background: none !important; }
+.fd .lk-extra .smile-btn img { width: 36px; height: 36px; opacity: 1; filter: none !important; }
+.fd .lk-extra .smile-btn.lit img { filter: sepia(1) saturate(6) hue-rotate(-12deg) brightness(.9) !important; }
+.fd .lk-extra .smile-count, .fd .lk-extra .lk-talk span { color: #1a1612 !important; text-shadow: none !important; opacity: .7; font-size: 12px !important; }
+.fd .lk-extra .lk-talk, .fd .lk-extra .smile-wrap { flex-direction: column !important; gap: 4px !important; }
+.fd .lk-extra.wait { opacity: 0 !important; }
+
+/* swipe hints and fades keep working on the band */
+.lk.fade.swap .lk-cap .lk-txt, .lk.fade.swap .lk-cap .lk-who { opacity: 0; }
+.fd.cm .lk-stage { bottom: 0; }
+.fd .lk-extra .lk-talk svg.tk path { fill: currentColor !important; stroke: none !important; }

@@ -356,14 +356,14 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on')) closeFeed(); });
     }
     var host = feed.querySelector('.fd-body');
-    host.style.transform = ''; feed.classList.remove('bare');
+    host.style.transform = ''; feed.classList.remove('bare', 'acts');
     IPSLook.mount(host, list.map(function (p, i) {
       var real = !isLogo(p.url);
       return { src: real ? img(p.url, 1600) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city, head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
     }), {
       ratio: '9/16', start: start, burst: SMILEY, fade: true,
       keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
-      onTap: function () { feed.classList.toggle('bare'); },
+      onTap: function () { feed.classList.toggle('acts'); },   // tap swaps the caption for the actions
       onDouble: function (i) { smileId(list[i].id); },
       onHold: function () { var b = host.querySelector('.lk-talk'); if (b) b.click(); },
       onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
@@ -387,7 +387,7 @@
     });
     // tall photos fill the screen edge to edge; wide ones sit centered
     host.querySelectorAll('.lk-slide > img:not(.lk-fill)').forEach(function (im) { var f = function () { if (im.naturalWidth && im.naturalHeight / im.naturalWidth >= 1.2) im.classList.add('tall'); }; if (im.complete) f(); else im.addEventListener('load', f); });
-    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#0b0907');
+    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#f3efe6');
     requestAnimationFrame(function () { feed.classList.add('on'); });
     var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
     if (seen < 2) {
