@@ -229,3 +229,11 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .lk.fade.swap .lk-cap .lk-txt, .lk.fade.swap .lk-cap .lk-who { opacity: 0; }
 .fd.cm .lk-stage { bottom: 0; }
 .fd .lk-extra .lk-talk svg.tk path { fill: currentColor !important; stroke: none !important; }
+/* each print is a card: the one on top lifts and is tossed, the next waits underneath */
+.fd .lk { position: relative; }
+.fd .lk-main { position: relative; height: 100%; background: #f3efe6; transform-origin: 50% 60%; will-change: transform; }
+.fd .lk-ghost { position: absolute !important; inset: 0; z-index: 5; pointer-events: none; background: #f3efe6;
+  box-shadow: 0 1px 0 rgba(26,22,18,.06), 0 18px 50px rgba(26,22,18,.28), 0 2px 8px rgba(26,22,18,.12); transform-origin: 50% 80%; will-change: transform, opacity; }
+.fd .lk.fade.dragging .lk-slide.on { box-shadow: none; }
+.lk.snap .lk-slide, .lk.snap .lk-cap, .lk.snap .lk-cap *, .lk.snap .lk-extra { transition: none !important; }
+.fd .lk-ghost, .fd .lk-ghost * { pointer-events: none !important; }
