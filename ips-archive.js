@@ -387,7 +387,7 @@
     });
     // tall photos fill the screen edge to edge; wide ones sit centered
     host.querySelectorAll('.lk-slide > img:not(.lk-fill)').forEach(function (im) { var f = function () { if (im.naturalWidth && im.naturalHeight / im.naturalWidth >= 1.2) im.classList.add('tall'); }; if (im.complete) f(); else im.addEventListener('load', f); });
-    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#fdfdfb');
+    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#f5f2eb');
     requestAnimationFrame(function () { feed.classList.add('on'); });
     var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
     if (seen < 2) {
