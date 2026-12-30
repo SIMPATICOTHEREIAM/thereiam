@@ -244,3 +244,8 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-extra .lk-talk svg.tk circle { fill: #f5f2eb; }
 /* caption and actions sit in the middle of the white band */
 .fd .lk-cap, .fd .lk-extra { padding-top: 0 !important; padding-bottom: calc(env(safe-area-inset-bottom) * .35) !important; align-items: center !important; }
+/* the top border is part of the card, so it swipes with the print; the table under the stack is a shade darker */
+.fd { background: #e6e0d4 !important; }
+.fd .fd-body { top: 0 !important; }
+.fd .lk-stage { top: 16px !important; }
+.fd-x { top: 26px !important; }
