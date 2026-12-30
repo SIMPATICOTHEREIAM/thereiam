@@ -40,6 +40,7 @@
       p.style.visibility = i ? '' : 'hidden'; x.style.visibility = i < n - 1 ? '' : 'hidden';
       thumbs.forEach(function (b, j) { b.classList.toggle('on', j === i); });
       var t = thumbs[i]; if (t && !o.pile && t.parentNode.scrollWidth > t.parentNode.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'center' });
+      if (o.fade) warm(i);
       if (o.extra) o.extra(i, extra);
       if (o.onChange) o.onChange(i);
     }
@@ -57,59 +58,74 @@
       paintInfo(i);
       void lkEl.offsetWidth; lkEl.classList.remove('snap');
     }
-    function lift() {    // a copy of the print as it is now, on top, to be thrown
-      var g = main.cloneNode(true); g.classList.add('lk-ghost'); g.removeAttribute('id');
+    function lift() {    // a copy of the print as it is now, on top, to be thrown (only the photo showing, so it's cheap)
+      var g = main.cloneNode(false), st = main.querySelector('.lk-stage'), tr = track.cloneNode(false);
+      g.classList.add('lk-ghost'); g.style.transition = g.style.transform = '';
+      Array.prototype.forEach.call(main.children, function (c) {
+        if (c === st) { var s2 = st.cloneNode(false); tr.appendChild(track.children[cur].cloneNode(true)); s2.appendChild(tr); g.appendChild(s2); }
+        else g.appendChild(c.cloneNode(true));
+      });
       g.querySelectorAll('[id]').forEach(function (e) { e.removeAttribute('id'); });
       main.parentNode.appendChild(g); return g;
     }
-    function toss(g, dir, dy, then) {
-      var w = root.clientWidth || 400;
-      g.style.transition = 'transform .5s cubic-bezier(.3,.6,.35,1), opacity .5s ease';
-      g.style.transform = 'translate(' + (dir * w * 1.5) + 'px,' + (dy * .4 + 80) + 'px) rotate(' + (dir * 28) + 'deg)';
+    function toss(g, dir, dx, dy, v) {   // leaves at the speed it was thrown
+      var w = root.clientWidth || 400, far = w * 1.35, t = Math.max(.26, Math.min(.46, (far - Math.abs(dx)) / Math.max(1.1, Math.abs(v || 0)) / 1000 * 1.5));
+      void g.offsetWidth;
+      g.style.transition = 'transform ' + t + 's cubic-bezier(.25,.6,.4,1), opacity ' + t * .5 + 's linear ' + t * .5 + 's';
+      g.style.transform = 'translate3d(' + (dir * far) + 'px,' + (dy * .5 + 50) + 'px,0) rotate(' + (dir * 22) + 'deg)';
       g.style.opacity = '0';
-      main.style.transition = 'transform .45s cubic-bezier(.2,.8,.3,1)'; main.style.transform = '';
-      setTimeout(function () { g.remove(); main.style.transition = ''; if (then) then(); }, 500);
+      main.style.transition = 'transform .34s cubic-bezier(.2,.8,.3,1)'; main.style.transform = '';
+      setTimeout(function () { g.remove(); }, t * 1000 + 40);
     }
+    // the photos on either side are decoded ahead of time, so nothing hitches when they show
+    function warm(i) { [i, i + 1, i - 1, i + 2].forEach(function (k) { var im = track.children[k] && track.children[k].querySelector('img:not(.lk-fill)'); if (im && !im._warm) { im._warm = 1; im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); } }); }
     if (o.fade) {
       var goFade = function (i) {   // arrows, keys, thumbnails: toss to it too
         if (i === cur || i < 0 || i >= n || cur < 0) { at(i); return; }
         var g = lift(), dir = i > cur ? -1 : 1; jump(i); main.style.transform = 'scale(.95)';
-        requestAnimationFrame(function () { toss(g, dir, 0); });
+        toss(g, dir, 0, 0, 0);
       };
       go = function (i, smooth) { i = Math.max(0, Math.min(n - 1, i)); if (smooth === false || cur < 0) at(i); else goFade(i); };
     }
     if (o.fade) (function () {
-      var sx = 0, sy = 0, dx = 0, dy = 0, on = false, axis = '', busy = false, g = null, home = 0, tgt = -1;
-      track.addEventListener('pointerdown', function (e) { if (e.button > 0 || busy) return; on = true; axis = ''; sx = e.clientX; sy = e.clientY; dx = dy = 0; g = null; home = cur; tgt = -1; try { track.setPointerCapture(e.pointerId); } catch (er) {} });
+      var sx = 0, sy = 0, dx = 0, dy = 0, on = false, axis = '', g = null, home = 0, tgt = -1, w = 1, v = 0, lx = 0, lt = 0, settle = null;
+      track.addEventListener('pointerdown', function (e) {
+        if (e.button > 0 || !e.isPrimary) return; if (settle) settle();
+        on = true; axis = ''; sx = lx = e.clientX; sy = e.clientY; lt = e.timeStamp; dx = dy = v = 0; g = null; home = cur; tgt = -1; w = root.clientWidth || 1;
+      });
       track.addEventListener('pointermove', function (e) {
         if (!on) return; dx = e.clientX - sx; dy = e.clientY - sy;
-        if (!axis) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
+        if (!axis) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (axis === 'x') { try { track.setPointerCapture(e.pointerId); } catch (er) {} }
+          sx = e.clientX; sy = e.clientY; dx = dy = 0;   // start from where the finger is, no jump
+        }
         if (axis !== 'x') return;
-        var nx = home + (dx < 0 ? 1 : -1), w = root.clientWidth || 1;
+        if (e.timeStamp > lt) { v = v * .4 + (e.clientX - lx) / (e.timeStamp - lt) * .6; lx = e.clientX; lt = e.timeStamp; }
+        if (!dx) return;
+        var nx = home + (dx < 0 ? 1 : -1);
         if (nx < 0 || nx >= n) {   // end of the stack: it only budges
           if (g) { jump(home); g.remove(); g = null; tgt = -1; }
-          main.style.transition = 'none'; main.style.transform = 'translateX(' + dx * .18 + 'px) rotate(' + dx * .01 + 'deg)'; return;
+          main.style.transition = 'none'; main.style.transform = 'translate3d(' + dx * .18 + 'px,0,0) rotate(' + dx * .01 + 'deg)'; return;
         }
-        if (!g) { g = lift(); lkEl.classList.add('dragging'); }
+        if (!g) { g = lift(); g.style.transition = 'none'; main.style.transition = 'none'; lkEl.classList.add('dragging'); }
         if (tgt !== nx) { jump(nx); tgt = nx; }
-        var f = Math.min(1, Math.abs(dx) / (w * .6));
-        g.style.transition = 'none';
-        g.style.transform = 'translate(' + dx + 'px,' + dy * .3 + 'px) rotate(' + dx * .045 + 'deg)';
-        main.style.transition = 'none'; main.style.transform = 'scale(' + (.94 + f * .06) + ')';
+        g.style.transform = 'translate3d(' + dx + 'px,' + dy * .3 + 'px,0) rotate(' + dx * .04 + 'deg)';
+        main.style.transform = 'scale(' + (.95 + Math.min(1, Math.abs(dx) / (w * .6)) * .05) + ')';
       });
-      var end = function () {
+      var end = function (e) {
         if (!on) return; on = false; lkEl.classList.remove('dragging');
-        var w = root.clientWidth || 1;
-        if (!g) { main.style.transition = 'transform .35s cubic-bezier(.3,1.4,.5,1)'; main.style.transform = ''; return; }
-        var gg = g; g = null;
-        if (Math.abs(dx) > Math.min(80, w * .2)) {
-          busy = true; if (navigator.vibrate) navigator.vibrate(6);
-          toss(gg, dx < 0 ? -1 : 1, dy, function () { busy = false; });
+        if (!g) { main.style.transition = 'transform .35s cubic-bezier(.3,1.3,.5,1)'; main.style.transform = ''; return; }
+        var gg = g; g = null; if (e.timeStamp - lt > 90) v = 0;   // held still before letting go
+        var flick = Math.abs(v) > .35 && v * dx > 0 && Math.abs(dx) > 14, back = Math.abs(v) > .35 && v * dx < 0;
+        if (e.type !== 'pointercancel' && !back && (flick || Math.abs(dx) > Math.min(90, w * .24))) {
+          if (navigator.vibrate) navigator.vibrate(6);
+          toss(gg, dx < 0 ? -1 : 1, dx, dy, v);
         } else {   // not far enough: the print settles back on top
-          busy = true;
-          gg.style.transition = 'transform .35s cubic-bezier(.3,1.3,.5,1)'; gg.style.transform = '';
-          main.style.transition = 'transform .35s ease'; main.style.transform = 'scale(.94)';
-          setTimeout(function () { jump(home); gg.remove(); main.style.transition = 'none'; main.style.transform = ''; busy = false; }, 350);
+          gg.style.transition = 'transform .3s cubic-bezier(.3,1.2,.5,1)'; gg.style.transform = '';
+          main.style.transition = 'transform .3s ease'; main.style.transform = 'scale(.95)';
+          var st = setTimeout(function () { settle(); }, 300);
+          settle = function () { clearTimeout(st); settle = null; jump(home); gg.remove(); main.style.transition = 'none'; main.style.transform = ''; };
         }
       };
       track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
@@ -146,18 +162,19 @@
   function gestures(el, h) {
     var hold = 0, held = false, last = 0, lx = 0, ly = 0, tapT = 0, sx = 0, sy = 0, down = false;
     el.classList.add('lk-g');
-    var H = document.documentElement, relT = 0;
+    var H = document.documentElement, relT = 0, lockT = 0;
     var lock = function () { clearTimeout(relT); H.classList.add('ips-nosel'); };
     var release = function () { clearTimeout(relT); relT = setTimeout(function () { if (!document.querySelector('.fd.on, .ipc-sheet.on')) H.classList.remove('ips-nosel'); }, 700); };
-    el.addEventListener('touchstart', lock, { passive: true });
-    el.addEventListener('touchend', release); el.addEventListener('touchcancel', release);
+    el.addEventListener('touchstart', function () { clearTimeout(lockT); lockT = setTimeout(lock, 200); }, { passive: true });
+    var letGo = function () { clearTimeout(lockT); if (H.classList.contains('ips-nosel')) release(); };
+    el.addEventListener('touchend', letGo); el.addEventListener('touchcancel', letGo);
     el.addEventListener('selectstart', function (e) { e.preventDefault(); });
     el.addEventListener('pointerdown', function (e) {
       if (e.button > 0) return; down = true; held = false; sx = e.clientX; sy = e.clientY; clearTimeout(hold);
       if (h.hold) hold = setTimeout(function () { held = true; down = false; if (navigator.vibrate) navigator.vibrate(12); h.hold(); }, 450);
     });
-    el.addEventListener('pointermove', function (e) { if (down && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(hold); down = false; } });
-    el.addEventListener('pointercancel', function () { clearTimeout(hold); down = false; });
+    el.addEventListener('pointermove', function (e) { if (down && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(hold); clearTimeout(lockT); down = false; } });
+    el.addEventListener('pointercancel', function () { clearTimeout(hold); clearTimeout(lockT); down = false; });
     el.addEventListener('pointerup', function (e) {
       clearTimeout(hold); if (held) { held = false; return; } if (!down) return; down = false;
       var now = Date.now();

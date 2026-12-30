@@ -83,7 +83,7 @@
     var wide = matchMedia('(min-width: 900px)').matches;
     IPSLook.mount(g, list.map(function (p, i) {
       var real = !isLogo(p.url);
-      return { src: real ? img(p.url, 1600) : '', thumb: real ? img(p.url, 240) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city,
+      return { src: real ? img(p.url, 1100) : '', thumb: real ? img(p.url, 240) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city,
                head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
     }), {
       cls: 'pol', ratio: '1/1', fade: true, pile: true,
@@ -336,6 +336,14 @@
   }
   var CC = {};   // comment counts already seen, so the rail never flashes 0
   var feedIO = null, feedI = 0;
+  /* the blurred backdrop comes ready-made from Cloudinary; blurring live is what makes scrolling stutter */
+  function fillURL(u) { return img(u, 240).replace(/,w_240\//, ',w_64,e_blur:500/'); }
+  /* how small and where a photo goes when comments open, worked out once so only a transform moves */
+  function dock(im) {
+    var W = innerWidth, H = im.parentNode.clientHeight || innerHeight, tall = im.classList.contains('tall'), r = im.naturalHeight / im.naturalWidth;
+    var h = tall ? H : Math.min(H, W * r), top = (H - h) / 2, box = H * .32, s = Math.min(1, (box - 10) / h);
+    im.style.setProperty('--dock', 'translate3d(0,' + ((box - s * h) / 2 - s * top).toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ')');
+  }
   function openFeed(list, start) {
     if (!feed) {
       feed = document.createElement('div'); feed.className = 'fd'; feed.setAttribute('role', 'dialog'); feed.setAttribute('aria-label', 'Photos');
@@ -356,7 +364,7 @@
       body.addEventListener('touchend', end); body.addEventListener('touchcancel', end);
       var raf = 0;
       body.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (feed.classList.contains('on')) feedAt(Math.round(body.scrollTop / Math.max(1, body.clientHeight))); }); }, { passive: true });
-      addEventListener('resize', function () { if (feed.classList.contains('on') && !feed.classList.contains('cm')) body.scrollTop = feedI * body.clientHeight; });
+      addEventListener('resize', function () { if (feed.classList.contains('on') && !feed.classList.contains('cm')) { body.scrollTop = feedI * body.clientHeight; body.querySelectorAll('.fp-img').forEach(function (im) { if (im.naturalWidth) dock(im); }); } });
       document.addEventListener('keydown', function (e) {
         if (!feed.classList.contains('on') || document.querySelector('.ipc-sheet.on')) return;
         if (e.key === 'Escape') closeFeed();
@@ -368,7 +376,7 @@
     host.innerHTML = list.map(function (p, i) {
       var real = !isLogo(p.url), lazy = Math.abs(i - start) < 2 ? 'eager' : 'lazy', place = [p.city, p.date].filter(Boolean).join(' · ');
       return '<article class="fp" data-i="' + i + '"><div class="fp-media">' +
-        (real ? '<img class="fp-fill" src="' + esc(img(p.url, 240)) + '" alt="" aria-hidden="true" loading="' + lazy + '"/><img class="fp-img" src="' + esc(img(p.url, 1600)) + '" alt="' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="' + lazy + '" draggable="false"/>' : wall(p, i, true)) + '</div>' +
+        (real ? '<img class="fp-fill' + (/e_blur/.test(fillURL(p.url)) ? '' : ' live') + '" src="' + esc(fillURL(p.url)) + '" alt="" aria-hidden="true" decoding="async" loading="' + lazy + '"/><img class="fp-img" decoding="async" src="' + esc(img(p.url, 1290)) + '" alt="' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="' + lazy + '" draggable="false"/>' : wall(p, i, true)) + '</div>' +
         '<div class="fp-cap">' + (window.IPSMembers ? '<button class="fp-who"><span class="fp-av"><img src="' + SMILEY_SRC + '" alt=""/></span><span class="fp-name">' + (p.by ? '' : 'thereiam') + '</span></button>' : '') +
         (p.caption ? '<div class="fp-t">' + esc(p.caption) + '</div>' : '') + (place ? '<div class="fp-p">' + esc(place) + '</div>' : '') + '</div>' +
         '<div class="fp-rail">' + smile(p.id, false) +
@@ -377,10 +385,10 @@
         '<button class="fp-b lk-share" aria-label="Share">' + TK_SHARE + '<span></span></button></div></article>';
     }).join('');
     restore();
-    host.querySelectorAll('.fp-img').forEach(function (im) { var f = function () { if (im.naturalWidth && im.naturalHeight / im.naturalWidth >= 1.2) im.classList.add('tall'); }; if (im.complete) f(); else im.addEventListener('load', f); });
+    host.querySelectorAll('.fp-img').forEach(function (im) { var f = function () { if (!im.naturalWidth) return; if (im.naturalHeight / im.naturalWidth >= 1.2) { im.classList.add('tall'); var fl = im.parentNode.querySelector('.fp-fill'); if (fl) fl.remove(); } dock(im); }; if (im.complete) f(); else im.addEventListener('load', f); });
     // each post wires itself up as it gets close, so a long feed stays light
     if (feedIO) feedIO.disconnect();
-    feedIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { feedIO.unobserve(e.target); wirePost(e.target, list[+e.target.dataset.i]); } }); }, { root: host, rootMargin: '100% 0px' });
+    feedIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { feedIO.unobserve(e.target); wirePost(e.target, list[+e.target.dataset.i]); } }); }, { root: host, rootMargin: '200% 0px' });
     host.querySelectorAll('.fp').forEach(function (el) { feedIO.observe(el); });
     feedI = start; host.scrollTop = start * host.clientHeight;
     document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#0b0907');
@@ -392,11 +400,15 @@
       feed.appendChild(h); setTimeout(function () { h.remove(); }, 3300);
     }
   }
-  function feedAt(i) {   // the pile behind follows along, so leaving lands on the same photo
-    if (i === feedI) return; feedI = i; feed.classList.remove('bare');
-    if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); }
+  function feedAt(i) {
+    if (i === feedI) return; feedI = i; if (feed.classList.contains('bare')) feed.classList.remove('bare');
+  }
+  function syncPile() {   // leaving lands on the Polaroid of the photo you were on
+    if (state.tab !== 'photography') return; state.lookI = feedI;
+    var g = $('sightings-grid'); if (g._lk && g._lk.index() !== feedI) g._lk.go(feedI, false);
   }
   function wirePost(el, p) {
+    el.querySelectorAll('.fp-media > img').forEach(function (im) { im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });   // ready before you get to it
     wireSave(el, p); wireShare(el, p); wireWho(el, p);
     var b = el.querySelector('.fp-talk');
     if (b) {
@@ -413,7 +425,7 @@
     });
   }
   function closeFeed() {
-    if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false); tint();
+    if (!feed || !feed.classList.contains('on')) return; syncPile(); feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false); tint();
     var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on')) { if (feedIO) feedIO.disconnect(); host.innerHTML = ''; host.style.transform = ''; } }, 300);
   }
   function paintLb() {
