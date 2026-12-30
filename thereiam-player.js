@@ -477,6 +477,7 @@ var trCurrentFilter = 'all';
   function addQueue(list, front) {
     list = (Array.isArray(list) ? list : [list]).filter(function (i) { return TR_TRACKS[i]; });
     if (!list.length) return;
+    if (HOST) { HOST.TRP.addQueue(list.map(hostIdx).filter(function (k) { return k > -1; }), front); return; }
     if (trIdx < 0 || !trAudio.src) {           // nothing playing yet: start with these
       ctxName = ''; setContext(list); persist(); loadTrack(order[0]); playNow();
       note('Playing ' + (list.length === 1 ? TR_TRACKS[list[0]].title : list.length + ' songs')); return;
@@ -555,8 +556,25 @@ var trCurrentFilter = 'all';
     if (p && p.catch) p.catch(function (err) { if (err && err.name !== 'AbortError') paintPlay(); });
   }
 
+  /* inside the shop/archive overlay there is one player, the main page's. Lists here just drive it */
+  var HOST = window.IPS_HOST || null;
+  function hostIdx(i) { var s = TR_TRACKS[i] && TR_TRACKS[i].src, k = -1; HOST.TRP.tracks().some(function (t, n) { if (t.src === s) { k = n; return true; } }); return k; }
+  function followHost() {
+    trAudio = { src: 'host', get paused() { return !HOST.TRP.isPlaying(); }, play: function () {}, pause: function () {} };
+    var last = '';
+    setInterval(function () {
+      var t = HOST.TRP && HOST.TRP.tracks()[HOST.TRP.current()], s = (t ? t.src : '') + trAudio.paused; if (s === last) return; last = s;
+      trIdx = -1; TR_TRACKS.some(function (x, n) { if (t && x.src === t.src) { trIdx = n; return true; } });
+      markLists();
+    }, 300);
+  }
   function jump(i, keepCtx, list) {
     if (!TR_TRACKS[i]) return;
+    if (HOST) {
+      var hi = hostIdx(i); if (hi < 0) return;
+      if (HOST.TRP.current() === hi) HOST.TRP.toggle(); else HOST.TRP.play(hi, list && list.map(hostIdx).filter(function (k) { return k > -1; }));
+      return;
+    }
     if (!keepCtx) setContext(list);
     else if (ctx.indexOf(i) < 0) { ctx.push(i); buildOrder(); }
     if (i === trIdx && trAudio.src) { trAudio.paused ? playNow() : trAudio.pause(); return; }
@@ -822,6 +840,7 @@ var trCurrentFilter = 'all';
 
   function init() {
     TR_TRACKS = gather();
+    if (HOST) { followHost(); document.dispatchEvent(new Event('thereiam:player-ready')); return; }
     if (!trAudio) initAudio();
     if (!built && !buildDOM()) return;
     restore();
@@ -837,6 +856,7 @@ var trCurrentFilter = 'all';
     if (JSON.stringify(next.map(function (t) { return t.src + t.title + t.art; })) === JSON.stringify(TR_TRACKS.map(function (t) { return t.src + t.title + t.art; }))) return;
     var curSrc = cur() && cur().src, ctxSrc = ctx.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; }), qSrc = userQ.map(function (i) { return TR_TRACKS[i] && TR_TRACKS[i].src; });
     TR_TRACKS = next;
+    if (HOST) { document.dispatchEvent(new Event('thereiam:player-ready')); return; }
     trIdx = -1;
     TR_TRACKS.some(function (t, n) { if (t.src === curSrc) { trIdx = n; return true; } });
     ctx = ctxSrc.map(function (s) { var k = -1; TR_TRACKS.some(function (t, n) { if (t.src === s) { k = n; return true; } }); return k; }).filter(function (k) { return k > -1; });

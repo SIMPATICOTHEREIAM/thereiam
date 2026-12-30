@@ -6,7 +6,7 @@
   // a tapped notification while the app is already open: the service worker says where to go
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {}; if (d.type !== 'open' || !d.url) return;
-    try { var u = new URL(d.url, location.origin); if (u.origin === location.origin) location.assign(u.href); } catch (x) {}
+    try { var u = new URL(d.url, location.origin); if (u.origin === location.origin) (window.IPS_HOST || window).location.assign(u.href); } catch (x) {}
   });
   document.addEventListener('dragstart', function (e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
   var st = document.createElement('style');
@@ -62,14 +62,14 @@
 /* phones: a small "get the app" card, now and then, until it's on the home screen */
 (function () {
   var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  if (standalone || !matchMedia('(max-width: 900px)').matches) return;
+  if (window.IPS_HOST || standalone || !matchMedia('(max-width: 900px)').matches) return;
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var evt = null; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evt = e; });
   var K = 'ips_app_pop', st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
   if (st.off || (st.n || 0) >= 3 || (st.at && Date.now() - st.at < 4 * 864e5)) return;
   setTimeout(function () {
     if (!ios && !evt) return;
-    if (document.querySelector('.fd.on, .ipc-sheet.on, .ips-overlay.open, #ips-list.open')) return;
+    if (document.querySelector('.fd.on, .ipc-sheet.on, .ips-overlay.open, #ips-list.open, #ips-stage.on')) return;
     st.n = (st.n || 0) + 1; st.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {}
     var css = document.createElement('style');
     css.textContent = '.appop{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:9600;display:flex;align-items:center;gap:13px;padding:13px 42px 13px 13px;border-radius:18px;background:#1a1612;color:#d9d2c5;font:13px/1.45 Inter,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.28);transform:translateY(20px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s}' +

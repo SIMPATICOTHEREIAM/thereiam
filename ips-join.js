@@ -219,7 +219,7 @@
     var s = load();
     if (s && (s.state === 'joined' || (s.state === 'dismissed' && Date.now() - s.t < AGAIN_DAYS * 864e5))) return;
     setTimeout(function () {
-      var busy = document.querySelector('#submit-modal.open, #reader.open, #lightbox.open, #tr-player.sheet-open');
+      var busy = document.querySelector('#submit-modal.open, #reader.open, #lightbox.open, #tr-player.sheet-open, #ips-stage.on');
       if (!busy) open();
     }, 1600);
   }
