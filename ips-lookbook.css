@@ -237,3 +237,8 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk.fade.dragging .lk-slide.on { box-shadow: none; }
 .lk.snap .lk-slide, .lk.snap .lk-cap, .lk.snap .lk-cap *, .lk.snap .lk-extra { transition: none !important; }
 .fd .lk-ghost, .fd .lk-ghost * { pointer-events: none !important; }
+/* Polaroid white */
+.fd { background: #fdfdfb !important; }
+.fd .lk-main, .fd .lk-ghost { background: #fdfdfb !important; }
+.fd .lk-stage { box-shadow: none !important; }
+.fd .lk-extra .lk-talk svg.tk circle { fill: #fdfdfb; }
