@@ -75,7 +75,7 @@
     });
   }
 
-  /* photography tab: one look at a time, lookbook style */
+  /* photography tab: a pile of Polaroids, swipe to toss, tap to open the feed */
   var TALK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
   function renderLook(g, list) {
     if (state.photoPending) { var pi = list.map(function (p) { return String(p.id); }).indexOf(state.photoPending); if (pi > -1) { state.lookI = pi; state.photoPending = '';
@@ -84,16 +84,18 @@
     IPSLook.mount(g, list.map(function (p, i) {
       var real = !isLogo(p.url);
       return { src: real ? img(p.url, 1600) : '', thumb: real ? img(p.url, 240) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city,
-               head: p.city || '', lines: [p.date, p.caption] };
+               head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
     }), {
+      cls: 'pol', ratio: '1/1', fade: true, pile: true,
       start: Math.min(state.lookI || 0, list.length - 1),
       keys: function () { return !document.querySelector('.ov.open') && !document.querySelector('.ipc-sheet.on'); },
       onChange: function (i) { state.lookI = i; },
       onTap: function (i) { openLightbox(i); },
       burst: SMILEY,
       onDouble: function (i) { smileId(list[i].id); },
-      onHold: function (i) { var b = g.querySelector('.lk-extra .lk-talk'); if (b) b.click(); },
+      onHold: function (i) { if (wide) openLightbox(i); else if (window.IPSMembers) IPSMembers.sheet(list[i].id, postCtx(list[i])); },
       extra: function (i, el) {
+        if (!wide) return;   // on phones the buttons live in the feed
         var p = list[i];
         el.innerHTML = smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TALK + '<span>Comments</span></button>' : '') + saveBtn(p, 'Save');
         restore(); wireSave(el, p);
@@ -295,7 +297,7 @@
     window.smileIt(b);
   }
   var SAVE_I = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-  function saveBtn(p, lab, icon) { return window.IPSSave && !isLogo(p.url) ? '<button class="lk-talk lk-save" aria-label="Save photo">' + (icon || SAVE_I) + '<span>' + lab + '</span></button>' : ''; }
+  function saveBtn(p, lab) { return window.IPSSave && !isLogo(p.url) ? '<button class="lk-talk lk-save" aria-label="Save photo">' + SAVE_I + '<span>' + lab + '</span></button>' : ''; }
   var SMILEY_SRC = 'logo2.png';
   var TK_TALK = '<svg viewBox="0 0 24 24" class="tk"><path fill="currentColor" d="M12 3C6.75 3 2.5 6.6 2.5 11.05c0 2.5 1.33 4.73 3.43 6.2-.14 1.13-.62 2.27-1.43 3.25a.4.4 0 0 0 .37.65c1.9-.2 3.53-.9 4.72-1.73.78.17 1.58.25 2.41.25 5.25 0 9.5-3.6 9.5-8.05S17.25 3 12 3z"/><circle cx="7.9" cy="11.1" r="1.35" fill="#111"/><circle cx="12" cy="11.1" r="1.35" fill="#111"/><circle cx="16.1" cy="11.1" r="1.35" fill="#111"/></svg>';
   var TK_SAVE = '<svg viewBox="0 0 24 24" class="tk"><path fill="currentColor" d="M6.5 2.75h11a1.75 1.75 0 0 1 1.75 1.75v16.2a.8.8 0 0 1-1.25.66L12 17.3l-6 4.06a.8.8 0 0 1-1.25-.66V4.5A1.75 1.75 0 0 1 6.5 2.75z"/></svg>';
@@ -307,25 +309,23 @@
       var url = location.origin + '/#photo/' + p.id, title = [p.city, p.date].filter(Boolean).join(' · ') || 'In Plain Sight';
       if (navigator.share) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
       try { navigator.clipboard.writeText(url); } catch (x) {}
-      var l = b.querySelector('span'); l.textContent = 'Copied'; setTimeout(function () { l.textContent = 'Share'; }, 1600);
+      var l = b.querySelector('span'); l.textContent = 'Copied'; setTimeout(function () { l.textContent = ''; }, 1600);
     };
   }
-  function wireWho(el, p) {
-    var b = el.querySelector('.lk-who'); if (!b || !window.IPSMembers || !IPSMembers.poster) return;
-    // it sits to the left of the title, not in the rail
-    var cap = el.parentNode && el.parentNode.querySelector('.lk-cap');
-    if (cap) { var old = cap.querySelector('.lk-who'); if (old) old.remove(); cap.insertBefore(b, cap.firstChild); }
+  function wireWho(post, p) {
+    var b = post.querySelector('.fp-who'); if (!b || !window.IPSMembers || !IPSMembers.poster) return;
     IPSMembers.poster(p.by).then(function (P) {
       if (!P) return; b._uid = P.uid;
-      var av = b.querySelector('.lk-av'); if (P.photo) av.innerHTML = '<img class="ph" src="' + esc(P.photo.replace('/upload/', '/upload/c_fill,g_face,w_120,h_120,f_webp,q_auto/')) + '" alt=""/>';
+      if (P.username || P.name) b.querySelector('.fp-name').textContent = P.username || P.name;
+      if (P.photo) b.querySelector('.fp-av').innerHTML = '<img class="ph" src="' + esc(P.photo.replace('/upload/', '/upload/c_fill,g_face,w_120,h_120,f_webp,q_auto/')) + '" alt=""/>';
     });
     b.onclick = function (e) { e.stopPropagation(); if (b._uid) IPSMembers.profile(b._uid); };
   }
   function wireSave(el, p) { var s0 = el.querySelector('.lk-save'); if (s0) s0.onclick = function (e) { e.stopPropagation(); IPSSave.open(img(p.url, 2000)); }; }
   function postCtx(p) { return { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }; }
 
-  /* phones: the photo takes the whole screen. swipe across, double tap to smile,
-     hold for comments, tap to hide everything, pull down to leave */
+  /* phones: a feed. one post fills the screen, swipe up for the next. double tap to smile,
+     hold for comments, tap to hide everything, pull down on the first one to leave */
   var feed = null;
   /* the browser bar and status bar go black with the photos, then back to paper */
   function tint(c) {
@@ -335,70 +335,86 @@
     document.documentElement.style.backgroundColor = c || '';
   }
   var CC = {};   // comment counts already seen, so the rail never flashes 0
+  var feedIO = null, feedI = 0;
   function openFeed(list, start) {
     if (!feed) {
       feed = document.createElement('div'); feed.className = 'fd'; feed.setAttribute('role', 'dialog'); feed.setAttribute('aria-label', 'Photos');
-      feed.innerHTML = '<div class="fd-body"></div><button class="fd-x" aria-label="Close">&#10005;&#xFE0E;</button>';
+      feed.innerHTML = '<div class="fd-body"></div><button class="fd-x" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg></button>';
       document.body.appendChild(feed);
       feed.querySelector('.fd-x').onclick = closeFeed;
-      var body = feed.querySelector('.fd-body'), y0 = null, x0 = 0, dy = 0, vert = null;
-      feed.addEventListener('touchstart', function (e) { if (e.target.closest('.lk-extra, .fd-x')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; vert = null; }, { passive: true });
-      feed.addEventListener('touchmove', function (e) {
+      var body = feed.querySelector('.fd-body'), y0 = null, x0 = 0, dy = 0, pull = null;
+      body.addEventListener('touchstart', function (e) { if (body.scrollTop > 1 || feed.classList.contains('cm') || e.target.closest('.fp-rail')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; pull = null; }, { passive: true });
+      body.addEventListener('touchmove', function (e) {
         if (y0 == null) return; var ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
-        if (vert == null && (Math.abs(ddy) > 8 || Math.abs(ddx) > 8)) vert = ddy > 0 && Math.abs(ddy) > Math.abs(ddx) * 1.3;
-        if (!vert) return; dy = Math.max(0, ddy); body.style.transition = 'none';
-        body.style.transform = 'translateY(' + dy + 'px) scale(' + (1 - Math.min(dy, 400) / 2400) + ')'; feed.style.background = 'rgba(11,9,7,' + (1 - Math.min(dy, 400) / 600) + ')';
+        if (pull == null && (Math.abs(ddy) > 8 || Math.abs(ddx) > 8)) pull = ddy > Math.abs(ddx) * 1.3;
+        if (!pull) return; dy = Math.max(0, ddy); body.style.transition = 'none'; body.style.transform = 'translateY(' + dy + 'px)';
       }, { passive: true });
-      feed.addEventListener('touchend', function () {
-        if (y0 == null) return; y0 = null; body.style.transition = ''; feed.style.background = '';
-        if (vert && dy > 110) closeFeed(); else body.style.transform = '';
+      var end = function () {
+        if (y0 == null) return; y0 = null; body.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
+        if (pull && dy > 110) closeFeed(); else body.style.transform = '';
+      };
+      body.addEventListener('touchend', end); body.addEventListener('touchcancel', end);
+      var raf = 0;
+      body.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (feed.classList.contains('on')) feedAt(Math.round(body.scrollTop / Math.max(1, body.clientHeight))); }); }, { passive: true });
+      addEventListener('resize', function () { if (feed.classList.contains('on') && !feed.classList.contains('cm')) body.scrollTop = feedI * body.clientHeight; });
+      document.addEventListener('keydown', function (e) {
+        if (!feed.classList.contains('on') || document.querySelector('.ipc-sheet.on')) return;
+        if (e.key === 'Escape') closeFeed();
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); body.scrollTo({ top: (feedI + (e.key === 'ArrowDown' ? 1 : -1)) * body.clientHeight, behavior: 'smooth' }); }
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on')) closeFeed(); });
     }
     var host = feed.querySelector('.fd-body');
-    host.style.transform = ''; feed.classList.remove('bare', 'acts');
-    IPSLook.mount(host, list.map(function (p, i) {
-      var real = !isLogo(p.url);
-      return { src: real ? img(p.url, 1600) : '', html: real ? '' : wall(p, i, true), alt: p.caption || 'THEREIAM sighting in ' + p.city, head: p.caption || p.city || '', lines: [[p.city, p.date].filter(Boolean).join(' · ')] };
-    }), {
-      ratio: '9/16', start: start, burst: SMILEY, fade: true,
-      keys: function () { return feed.classList.contains('on') && !document.querySelector('.ipc-sheet.on'); },
-      onTap: function () { feed.classList.toggle('acts'); },   // tap swaps the caption for the actions
-      onDouble: function (i) { smileId(list[i].id); },
-      onHold: function () { var b = host.querySelector('.lk-talk'); if (b) b.click(); },
-      onChange: function (i) { if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); } },
-      extra: function (i, el) {
-        var p = list[i];
-        el.innerHTML = (window.IPSMembers ? '<button class="lk-who" aria-label="Who posted this"><span class="lk-av"><img src="' + SMILEY_SRC + '" alt=""/></span></button>' : '') + smile(p.id, false) + (window.IPSMembers ? '<button class="lk-talk">' + TK_TALK + '<span>0</span></button>' : '') + saveBtn(p, 'Save', TK_SAVE) + '<button class="lk-talk lk-share" aria-label="Share">' + TK_SHARE + '<span>Share</span></button>';
-        restore(); wireSave(el, p); wireShare(el, p); wireWho(el, p);
-        var b = el.querySelector('.lk-talk:not(.lk-save):not(.lk-share)'); if (!b) return;
-        var lab = b.querySelector('span'), known = CC[p.id] != null, got = false, show = function () { el.classList.remove('wait'); };
-        if (!known) { el.classList.add('wait'); setTimeout(show, 900); }
-        var fix = function () {
-          var v = (lab.textContent.match(/\d+/) || ['0'])[0];
-          if (!got && CC[p.id] != null && v === '0' && CC[p.id] > 0) v = String(CC[p.id]);   // opener resets to 0 before the real number comes back
-          if (lab.textContent !== v) lab.textContent = v;
-        };
-        new MutationObserver(fix).observe(lab, { childList: true, characterData: true, subtree: true });
-        IPSMembers.opener(b, p.id, postCtx(p)); fix();
-        if (IPSMembers.count) IPSMembers.count(p.id).then(function (c) { got = true; CC[p.id] = c; lab.textContent = String(c); show(); }).catch(show);
-        [list[i + 1], list[i - 1]].forEach(function (q) { if (q && CC[q.id] == null && IPSMembers.count) IPSMembers.count(q.id).then(function (c) { CC[q.id] = c; }).catch(function () {}); });
-      }
-    });
-    // tall photos fill the screen edge to edge; wide ones sit centered
-    host.querySelectorAll('.lk-slide > img:not(.lk-fill)').forEach(function (im) { var f = function () { if (im.naturalWidth && im.naturalHeight / im.naturalWidth >= 1.2) im.classList.add('tall'); }; if (im.complete) f(); else im.addEventListener('load', f); });
-    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#f5f2eb');
+    host.style.transition = host.style.transform = ''; feed.classList.remove('bare');
+    host.innerHTML = list.map(function (p, i) {
+      var real = !isLogo(p.url), lazy = Math.abs(i - start) < 2 ? 'eager' : 'lazy', place = [p.city, p.date].filter(Boolean).join(' · ');
+      return '<article class="fp" data-i="' + i + '"><div class="fp-media">' +
+        (real ? '<img class="fp-fill" src="' + esc(img(p.url, 240)) + '" alt="" aria-hidden="true" loading="' + lazy + '"/><img class="fp-img" src="' + esc(img(p.url, 1600)) + '" alt="' + esc(p.caption || 'THEREIAM sighting in ' + p.city) + '" loading="' + lazy + '" draggable="false"/>' : wall(p, i, true)) + '</div>' +
+        '<div class="fp-cap">' + (window.IPSMembers ? '<button class="fp-who"><span class="fp-av"><img src="' + SMILEY_SRC + '" alt=""/></span><span class="fp-name">' + (p.by ? '' : 'thereiam') + '</span></button>' : '') +
+        (p.caption ? '<div class="fp-t">' + esc(p.caption) + '</div>' : '') + (place ? '<div class="fp-p">' + esc(place) + '</div>' : '') + '</div>' +
+        '<div class="fp-rail">' + smile(p.id, false) +
+        (window.IPSMembers ? '<button class="fp-b fp-talk" aria-label="Comments">' + TK_TALK + '<span></span></button>' : '') +
+        (window.IPSSave && real ? '<button class="fp-b lk-save" aria-label="Save photo">' + TK_SAVE + '</button>' : '') +
+        '<button class="fp-b lk-share" aria-label="Share">' + TK_SHARE + '<span></span></button></div></article>';
+    }).join('');
+    restore();
+    host.querySelectorAll('.fp-img').forEach(function (im) { var f = function () { if (im.naturalWidth && im.naturalHeight / im.naturalWidth >= 1.2) im.classList.add('tall'); }; if (im.complete) f(); else im.addEventListener('load', f); });
+    // each post wires itself up as it gets close, so a long feed stays light
+    if (feedIO) feedIO.disconnect();
+    feedIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { feedIO.unobserve(e.target); wirePost(e.target, list[+e.target.dataset.i]); } }); }, { root: host, rootMargin: '100% 0px' });
+    host.querySelectorAll('.fp').forEach(function (el) { feedIO.observe(el); });
+    feedI = start; host.scrollTop = start * host.clientHeight;
+    document.documentElement.style.overflow = 'hidden'; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(true); tint('#0b0907');
     requestAnimationFrame(function () { feed.classList.add('on'); });
-    var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint') || 0; } catch (e) {}
+    var seen = 0; try { seen = +localStorage.getItem('ips_feed_hint2') || 0; } catch (e) {}
     if (seen < 2) {
-      try { localStorage.setItem('ips_feed_hint', seen + 1); } catch (e) {}
-      var h = document.createElement('div'); h.className = 'fd-hint'; h.innerHTML = '<b>Double tap</b> to smile<br><b>Hold</b> for comments';
+      try { localStorage.setItem('ips_feed_hint2', seen + 1); } catch (e) {}
+      var h = document.createElement('div'); h.className = 'fd-hint'; h.innerHTML = (list.length > 1 ? '<b>Swipe up</b> for more<br>' : '') + '<b>Double tap</b> to smile<br><b>Hold</b> for comments';
       feed.appendChild(h); setTimeout(function () { h.remove(); }, 3300);
     }
   }
+  function feedAt(i) {   // the pile behind follows along, so leaving lands on the same photo
+    if (i === feedI) return; feedI = i; feed.classList.remove('bare');
+    if (state.tab === 'photography') { state.lookI = i; var g = $('sightings-grid'); if (g._lk && g._lk.index() !== i) g._lk.go(i, false); }
+  }
+  function wirePost(el, p) {
+    wireSave(el, p); wireShare(el, p); wireWho(el, p);
+    var b = el.querySelector('.fp-talk');
+    if (b) {
+      var lab = b.querySelector('span'), put = function (n) { CC[p.id] = n; lab.textContent = String(n); };
+      if (CC[p.id] != null) put(CC[p.id]);
+      var pull = function () { if (IPSMembers.count) IPSMembers.count(p.id).then(put).catch(function () {}); };
+      pull();
+      b.onclick = function () { IPSMembers.sheet(p.id, postCtx(p), put); };
+    }
+    IPSLook.gestures(el.querySelector('.fp-media'), {
+      tap: function () { feed.classList.toggle('bare'); },
+      dbl: function (x, y) { IPSLook.burst(el, x, y, SMILEY); smileId(p.id); },
+      hold: function () { if (b) b.click(); }
+    });
+  }
   function closeFeed() {
     if (!feed) return; feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false); tint();
-    var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on') && host._lk) { host._lk.destroy(); host.innerHTML = ''; } }, 300);
+    var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on')) { if (feedIO) feedIO.disconnect(); host.innerHTML = ''; host.style.transform = ''; } }, 300);
   }
   function paintLb() {
     var p = lbList[lbI]; if (!p) return;

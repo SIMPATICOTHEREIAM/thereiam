@@ -1541,7 +1541,7 @@
     },
     comments: comments,
     opener: opener,
-    sheet: function (id, ctx) { openSheet(id, null, ctx); },
+    sheet: function (id, ctx, onCount) { openSheet(id, onCount || null, ctx); },
     focus: function (post, cid) { FOCUS = cid ? { post: post, cid: cid } : null; },
     profile: function (uid) { profileCard(uid); },
     poster: function (by) {

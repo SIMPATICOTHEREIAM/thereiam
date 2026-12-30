@@ -9,12 +9,12 @@
     if (root._lk) root._lk.destroy();
     var n = items.length, cur = -1;
     root.innerHTML = '<div class="lk' + (o.cls ? ' ' + o.cls : '') + (o.onTap ? ' tap' : '') + (o.fade ? ' fade' : '') + '" style="--lk-ar:' + (o.ratio || '4/5') + '">' +
-      '<div class="lk-main"><div class="lk-stage"><div class="lk-track">' + items.map(function (it, i) {
+      (o.pile ? '<div class="lk-deck">' + (n > 2 ? '<div class="lk-pile a"></div>' : '') + (n > 1 ? '<div class="lk-pile b"></div>' : '') : '') + '<div class="lk-main"><div class="lk-stage"><div class="lk-track">' + items.map(function (it, i) {
         return '<figure class="lk-slide">' + (it.html || '<img class="lk-fill" src="' + esc(it.src) + '" alt="" aria-hidden="true" loading="' + (i < 2 ? 'eager' : 'lazy') + '"/><img src="' + esc(it.src) + '" alt="' + esc(it.alt || '') + '" loading="' + (i < 2 ? 'eager' : 'lazy') + '" draggable="false"/>') + '</figure>';
       }).join('') + '</div></div>' +
       '<div class="lk-cap"><div class="lk-txt"><b class="lk-h"></b><div class="lk-l"></div></div>' +
       '<div class="lk-nav"><button class="lk-p" aria-label="Previous">' + AL + '</button><span class="lk-n"></span><button class="lk-x" aria-label="Next">' + AR + '</button></div></div>' +
-      '<div class="lk-extra"></div></div>' +
+      '<div class="lk-extra"></div></div>' + (o.pile ? '</div>' : '') +
       (n > 1 ? '<aside class="lk-side"><div class="lk-grid">' + items.map(function (it, i) {
         return '<button data-i="' + i + '" aria-label="Look ' + (i + 1) + '">' + (it.thumb ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy"/>' : it.html || '') + '</button>';
       }).join('') + '</div></aside>' : '') + '</div>';
@@ -39,7 +39,7 @@
       root.querySelector('.lk-n').textContent = (i + 1) + ' of ' + n;
       p.style.visibility = i ? '' : 'hidden'; x.style.visibility = i < n - 1 ? '' : 'hidden';
       thumbs.forEach(function (b, j) { b.classList.toggle('on', j === i); });
-      var t = thumbs[i]; if (t && t.parentNode.scrollWidth > t.parentNode.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'center' });
+      var t = thumbs[i]; if (t && !o.pile && t.parentNode.scrollWidth > t.parentNode.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'center' });
       if (o.extra) o.extra(i, extra);
       if (o.onChange) o.onChange(i);
     }
