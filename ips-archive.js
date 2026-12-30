@@ -350,16 +350,28 @@
       feed.innerHTML = '<div class="fd-body"></div><button class="fd-x" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg></button>';
       document.body.appendChild(feed);
       feed.querySelector('.fd-x').onclick = closeFeed;
-      var body = feed.querySelector('.fd-body'), y0 = null, x0 = 0, dy = 0, pull = null;
-      body.addEventListener('touchstart', function (e) { if (body.scrollTop > 1 || feed.classList.contains('cm') || e.target.closest('.fp-rail')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; pull = null; }, { passive: true });
+      // swipe right anywhere to leave, or pull down on the first photo. The feed follows the finger
+      var body = feed.querySelector('.fd-body'), on = false, x0 = 0, y0 = 0, d = 0, way = '', v = 0, lp = 0, lt = 0;
+      body.addEventListener('touchstart', function (e) { on = e.touches.length === 1 && !feed.classList.contains('cm'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; d = v = 0; way = ''; }, { passive: true });
       body.addEventListener('touchmove', function (e) {
-        if (y0 == null) return; var ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
-        if (pull == null && (Math.abs(ddy) > 8 || Math.abs(ddx) > 8)) pull = ddy > Math.abs(ddx) * 1.3;
-        if (!pull) return; dy = Math.max(0, ddy); body.style.transition = 'none'; body.style.transform = 'translateY(' + dy + 'px)';
+        if (!on) return; var x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - x0, dy = y - y0;
+        if (!way) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          way = dx > 0 && dx > Math.abs(dy) * 1.2 ? 'x' : dy > 0 && dy > Math.abs(dx) * 1.3 && body.scrollTop <= 1 ? 'y' : 'no';
+          if (way === 'no') { on = false; return; }
+          x0 = x; y0 = y; lp = way === 'x' ? x : y; lt = e.timeStamp; body.style.transition = 'none'; return;
+        }
+        var p = way === 'x' ? x : y; if (e.timeStamp > lt) { v = v * .4 + (p - lp) / (e.timeStamp - lt) * .6; lp = p; lt = e.timeStamp; }
+        d = Math.max(0, way === 'x' ? dx : dy);
+        body.style.transform = way === 'x' ? 'translate3d(' + d + 'px,0,0)' : 'translate3d(0,' + d + 'px,0)';
+        feed.style.background = 'rgba(11,9,7,' + (.75 * (1 - Math.min(1, d / (way === 'x' ? innerWidth : innerHeight)))).toFixed(3) + ')';
       }, { passive: true });
-      var end = function () {
-        if (y0 == null) return; y0 = null; body.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
-        if (pull && dy > 110) closeFeed(); else body.style.transform = '';
+      var end = function (e) {
+        if (!on) return; on = false; if (!way) return; if (e.timeStamp - lt > 90) v = 0;
+        body.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)';
+        if (e.type !== 'touchcancel' && v > -.2 && (d > 110 || (v > .4 && d > 20))) {
+          body.style.transform = way === 'x' ? 'translate3d(100%,0,0)' : 'translate3d(0,100%,0)'; feed.style.background = 'transparent'; closeFeed();
+        } else { body.style.transform = ''; feed.style.background = ''; }
       };
       body.addEventListener('touchend', end); body.addEventListener('touchcancel', end);
       var raf = 0;
@@ -372,7 +384,7 @@
       });
     }
     var host = feed.querySelector('.fd-body');
-    host.style.transition = host.style.transform = ''; feed.classList.remove('bare');
+    host.style.transition = host.style.transform = feed.style.background = ''; feed.classList.remove('bare');
     host.innerHTML = list.map(function (p, i) {
       var real = !isLogo(p.url), lazy = Math.abs(i - start) < 2 ? 'eager' : 'lazy', place = [p.city, p.date].filter(Boolean).join(' · ');
       return '<article class="fp" data-i="' + i + '"><div class="fp-media">' +
@@ -426,7 +438,7 @@
   }
   function closeFeed() {
     if (!feed || !feed.classList.contains('on')) return; syncPile(); feed.classList.remove('on'); document.documentElement.style.overflow = ''; if (window.IPSMembers && IPSMembers.noSel) IPSMembers.noSel(false); tint();
-    var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on')) { if (feedIO) feedIO.disconnect(); host.innerHTML = ''; host.style.transform = ''; } }, 300);
+    var host = feed.querySelector('.fd-body'); setTimeout(function () { if (!feed.classList.contains('on')) { if (feedIO) feedIO.disconnect(); host.innerHTML = ''; host.style.transition = host.style.transform = feed.style.background = ''; } }, 320);
   }
   function paintLb() {
     var p = lbList[lbI]; if (!p) return;
