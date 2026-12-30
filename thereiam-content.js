@@ -330,13 +330,13 @@ const THEREIAM_CONTENT = {
         id: "ess-ash", name: "Essential · Grey", price: 60,
         spec: "Grey heavy blend · Black logos",
         checkout: "https://buy.stripe.com/eVq9ATfM6cc8gdC2Y73gk00",
-        images: ["ess-grey-front.jpg","ess-grey-back.jpg","ess-grey-hood-side.jpg","ess-grey-tag-detail.jpg"],
+        images: ["ess-grey-front.jpg","ess-grey-back.jpg","ess-grey-smile.jpg","ess-grey-hood-side.jpg","ess-grey-tag-detail.jpg"],
       },
       {
         id: "ess-onyx", name: "Essential · Black", price: 60,
         spec: "Black heavy blend · White logos",
         checkout: "https://buy.stripe.com/cNi3cv2Zk2Bye5u1U33gk01",
-        images: ["ess-black-front.jpg","ess-black-back.jpg","ess-black-hood-side.jpg","ess-black-tag-detail.jpg"],
+        images: ["ess-black-front.jpg","ess-black-back.jpg","ess-black-smile.jpg","ess-black-hood-side.jpg","ess-black-tag-detail.jpg"],
       },
     ],
 
