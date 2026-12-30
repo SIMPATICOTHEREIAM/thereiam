@@ -242,3 +242,5 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fd .lk-main, .fd .lk-ghost { background: #fdfdfb !important; }
 .fd .lk-stage { box-shadow: none !important; }
 .fd .lk-extra .lk-talk svg.tk circle { fill: #fdfdfb; }
+/* caption and actions sit in the middle of the white band */
+.fd .lk-cap, .fd .lk-extra { padding-top: 0 !important; padding-bottom: calc(env(safe-area-inset-bottom) * .35) !important; align-items: center !important; }
