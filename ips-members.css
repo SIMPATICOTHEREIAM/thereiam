@@ -793,6 +793,10 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipc-sheet .ipc-pane { bottom: var(--kb, 0px); transition: transform .38s cubic-bezier(.32,.72,0,1), height .3s cubic-bezier(.32,.72,0,1), bottom .3s cubic-bezier(.32,.72,0,1); }
 .ipc-sheet .ipc-pane::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 60vh; background: #fff; }
 .ipc-sheet.full .ipc-pane { height: calc(100% - var(--kb, 0px) - var(--vt, 0px) - env(safe-area-inset-top) - 6px) !important; border-radius: 14px 14px 0 0; }
+/* while typing, one solid sheet sits behind everything, past the edges, so the page and photo can't show through as iOS moves things for the keyboard */
+.ipc-sheet::before { content: ''; position: absolute; left: 0; right: 0; top: -70vh; bottom: -70vh; background: #fff; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ipc-sheet.kb::before { opacity: 1; }
+.ipc-sheet.kb .ipc-veil { opacity: 0 !important; }
 .ipc-sheet .ipc-tabs { max-height: 90px; overflow: hidden; transition: max-height .3s cubic-bezier(.32,.72,0,1), padding .3s, opacity .2s; }
 .ipc-sheet.kb .ipc-tabs { max-height: 0; padding-bottom: 0 !important; border-top-width: 0; opacity: 0; pointer-events: none; }
 .ipc-sheet .ipc-panel .ipc-form { transition: padding .3s cubic-bezier(.32,.72,0,1); }

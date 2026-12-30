@@ -268,7 +268,12 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 /* ── phones ─────────────────────────────────────── */
 @media (max-width: 640px) {
   .tr4 .tr-hide-sm { display: none !important; }
-  .tr4 .tr-mini { height: 60px; border-radius: 14px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  /* docked: edge to edge on the bottom of the screen, filling the space around the home bar */
+  .tr4 .tr-mini { left: 0; right: 0; bottom: 0; width: auto; transform: none; box-sizing: border-box; height: calc(62px + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 24px rgba(26,22,18,.07); }
+  .tr4.tr-hidden .tr-mini { transform: translateY(110%); }
+  .tr4 .tr-mini-scrub { top: 0; bottom: auto; }
+  .tr4 .tr-mini-scrub .tr-scrub-track { top: 0; bottom: auto; }
+  .tr4 .tr-toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
   .tr4 .tr-mini-art { width: 42px; height: 42px; }
   .tr4 .tr-sheet { top: 0; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; transform: translateY(100%); }
   .tr4.sheet-open .tr-sheet { transform: none; }
@@ -286,7 +291,7 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
   .tr-list-pod .tr-row-art { width: 60px; height: 60px; }
   .tr-list-pod .tr-row-d { display: none; }
   .tr-list-pod .tr-row + .tr-row::before { left: 103px; }
-  .tr-page { padding-bottom: 84px !important; }
+  .tr-page { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tr4 *, .tr-row, .tr-eq i { transition: none !important; animation: none !important; }

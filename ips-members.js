@@ -1449,12 +1449,16 @@
       sheet.addEventListener('touchend', function (e) {
         var t = e.target; if (!typing(t) || document.activeElement === t || !t.matches('.ipc-in')) return;
         var p = e.changedTouches[0]; if (Math.abs(p.clientX - tx) > 10 || Math.abs(p.clientY - ty) > 10) return;
-        e.preventDefault(); t.focus({ preventScroll: true });
+        e.preventDefault();
+        // iOS scrolls the page to wherever the box is when it gets focus. Lift the sheet first, and
+        // hold the box above the screen for that one frame, so there is nothing for it to scroll to
+        rise(); t.style.transform = 'translateY(-2000px)'; t.focus({ preventScroll: true });
+        requestAnimationFrame(function () { t.style.transform = ''; });
       }, { passive: false });
       sheet.addEventListener('focusin', function (e) { if (typing(e.target)) rise(); });
       sheet.addEventListener('focusout', function () { setTimeout(function () { if (!typing(document.activeElement) || !sheet.contains(document.activeElement)) fall(); }, 90); });
       if (vv) {
-        vv.addEventListener('resize', function () { if (sheet.classList.contains('kb') && !kbT && kbNow() < 120) fall(); fitVV(); });
+        vv.addEventListener('resize', function () { if (sheet.classList.contains('kb') && !kbT && kbNow() < 120) fall(); fitVV(); setTimeout(fitVV, 160); setTimeout(fitVV, 420); });
         vv.addEventListener('scroll', fitVV);
       }
       [sheet.querySelector('.ipc-grab')].forEach(function (g) { g.addEventListener('touchstart', start, { passive: true }); g.addEventListener('touchmove', move, { passive: false }); g.addEventListener('touchend', end); });
@@ -1474,7 +1478,7 @@
     var fd = document.querySelector('.fd.on'); sheet.classList.toggle('over', !!fd); if (fd) fd.classList.add('cm');
     noSel(true); requestAnimationFrame(function () { sheet.classList.add('on'); });
   }
-  function closeSheet() { var fdc = document.querySelector('.fd.cm'); if (fdc) fdc.classList.remove('cm'); if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on', 'full', 'kb'); if (sheet._fall) sheet._fall(); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; sheet._lock = null; } } }
+  function closeSheet() { var fdc = document.querySelector('.fd.cm'); if (fdc) fdc.classList.remove('cm'); if (sheet) { var bd = sheet.querySelector('.ipc-body'); if (bd && bd._stop) bd._stop(); if (!document.querySelector('.fd.on')) noSel(false); sheet.classList.remove('on', 'full', 'kb'); if (sheet._fall) sheet._fall(); var ta = sheet.querySelector('.ipc-in'); if (ta) ta.blur(); var k = sheet._lock; if (k) { document.documentElement.style.overflow = k.h; document.body.style.overflow = k.b; if (Math.abs(scrollY - k.y) > 1) scrollTo(0, k.y); sheet._lock = null; } } }
   addEventListener('hashchange', function () { closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && sheet.classList.contains('on')) { e.stopPropagation(); closeSheet(); } }, true);
   function opener(btn, postId, ctx) {
