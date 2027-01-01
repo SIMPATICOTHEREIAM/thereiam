@@ -1,26 +1,26 @@
 /* THEREIAM: make your own hoodie. Full screen, one part at a time: the arrows move the camera to the part
-   you're changing and light it up. Real photos; the prints are separate layers, recolored in the browser.
+   you're changing. Real photos; the prints are separate layers, recolored in the browser.
    Used by page-shop.html: IPSCreator.init({ price, order }), IPSCreator.open('grey') */
 (function () {
   'use strict';
-  var V = '1', DIR = 'creator/', RATIO = 2000 / 1900;
+  var V = '2', DIR = 'creator/', RATIO = 2000 / 1900;
   // where each print sits on its photo: left, top, width, height in %
   var AT = {
     'grey-front': { word: [32.9, 14.211, 18.25, 6.474], logo: [57.7, 53.474, 16.6, 25.842], tag: [41.3, 41.263, 4.4, 13.947] },
     'black-front': { word: [32.3, 12.737, 16.65, 6.263], logo: [53.7, 53.158, 18.4, 25.053], tag: [39.1, 38.737, 4.5, 12.579] },
-    'grey-back': { word: [36.4, 12.316, 25.85, 7.158], logo: [21.0, 54.737, 5.0, 19.474] },
+    'grey-back': { word: [36.4, 12.526, 25.8, 6.895], logo: [21.0, 54.737, 5.0, 19.474] },
     'black-back': { word: [35.1, 9.263, 27.8, 8.579] },
     'tag': { tag: [30.208, 20.556, 32.604, 61.389] }
   };
   var BASES = [{ id: 'grey', name: 'Grey', c: '#a9abac', std: 'Black' }, { id: 'black', name: 'Black', c: '#1b1b1d', std: 'White' }];
-  // matte vinyl colors, as close as a screen gets
-  var INKS = [['White', '#eeeeec'], ['Black', '#1c1c1d'], ['Gray', '#8b8d90'], ['Red', '#be1e2d'], ['Orange', '#e8622a'], ['Yellow', '#f2c12e'], ['Green', '#1f7a45'], ['Royal Blue', '#2346a0'], ['Navy Blue', '#1e2745'], ['Purple', '#573b85'], ['Pink', '#ec8fb0']];
+  // the Siser EasyWeed rolls on hand, matched to Siser's own swatches
+  var INKS = [['White', '#f1f3f6'], ['Black', '#17191b'], ['Red', '#94252a'], ['Orange', '#d9502a'], ['Green', '#2b6636'], ['Royal Blue', '#1b4888'], ['Purple', '#35245f'], ['Pink', '#e98fbb']];
   var BGS = [['Studio', '#f4f4f4'], ['Cream', '#ece6d4'], ['Stone', '#cfcac0'], ['Clay', '#c98f6f'], ['Rose', '#e3bfc1'], ['Sage', '#a9b8a0'], ['Sky', '#b5c9da'], ['Gold', '#d9ac4e'], ['Slate', '#5e6a75'], ['Night', '#26262a']];
   var STEPS = [['base', 'Hoodie'], ['logo', 'Smiley'], ['word', 'Wordmark'], ['tag', 'Tag'], ['bg', 'Background']];
   var SIZES = ['L', 'XL', '2XL', '3XL'];
   // null = the color that comes with the hoodie; tag 'same' follows the wordmark
   var S = { base: 0, logo: null, word: null, tag: 'same', bg: 0, size: '', step: 0, back: false, done: false };
-  var el, cam = {}, opt = {}, isOpen = false, pushed = false, hlT = 0, imgs = {};
+  var el, cam = {}, opt = {}, isOpen = false, pushed = false, imgs = {};
 
   function ink(name) { for (var i = 0; i < INKS.length; i++) if (INKS[i][0] === name) return INKS[i]; return null; }
   function std() { return BASES[S.base].std; }
@@ -55,7 +55,7 @@
     var parts = AT[f], names = Object.keys(parts);
     return Promise.all([img(f)].concat(names.map(function (n) { return img(f + '-' + n); }))).then(function (r) {
       if (box.dataset.want !== f || box.dataset.f === f) return;
-      box.dataset.f = f; box.innerHTML = '<img class="cz-plate" alt="" src="' + r[0].src + '"/><i class="cz-veil" style="-webkit-mask-image:url(' + r[0].src + ');mask-image:url(' + r[0].src + ')"></i>';
+      box.dataset.f = f; box.innerHTML = '<img class="cz-plate" alt="" src="' + r[0].src + '"/>';
       names.forEach(function (n, k) {
         var c = document.createElement('canvas'), p = parts[n]; c.className = 'cz-ink'; c.dataset.p = n; c._map = r[k + 1];
         c.style.cssText = 'left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%;height:' + p[3] + '%'; box.appendChild(c);
@@ -103,14 +103,6 @@
     ['front', 'back', 'tag'].forEach(function (f) { cam[f].classList.toggle('on', f === v); });
     st.classList.toggle('quick', !!quick);
   }
-  // everything else fades back for a moment so you see what you're changing
-  function light() {
-    var st = el.querySelector('.cz-stage'), p = part(); clearTimeout(hlT); st.classList.remove('lit', 'whole');
-    el.querySelectorAll('.cz-ink').forEach(function (c) { c.classList.toggle('pick', c.dataset.p === p); });
-    if (S.done || p === 'bg') return;
-    void st.offsetWidth; st.classList.add(p === 'base' ? 'whole' : 'lit');
-    hlT = setTimeout(function () { st.classList.remove('lit', 'whole'); }, 1250);
-  }
 
   /* ── the panel ── */
   function $(q) { return el.querySelector(q); }
@@ -119,7 +111,7 @@
     if (p === 'base') { L = BASES.map(function (b, i) { return [b.name, b.c, i]; }); cur = S.base; }
     else if (p === 'bg') { L = BGS.map(function (b, i) { return [b[0], b[1], i]; }); cur = S.bg; }
     else { L = INKS.map(function (k) { return [k[0], k[1], k[0]]; }); cur = nameOf(p); L.sort(function (a, b) { return (b[0] === std()) - (a[0] === std()); }); }
-    $('.cz-sw').innerHTML = L.map(function (x, i) { return '<button role="radio" aria-checked="' + (x[2] === cur) + '" class="' + (x[2] === cur ? 'on' : '') + '" data-i="' + i + '" aria-label="' + x[0] + '"><i style="background:' + x[1] + '"></i></button>'; }).join('');
+    $('.cz-sw').dataset.n = L.length; $('.cz-sw').innerHTML = L.map(function (x, i) { return '<button role="radio" aria-checked="' + (x[2] === cur) + '" class="' + (x[2] === cur ? 'on' : '') + '" data-i="' + i + '" aria-label="' + x[0] + '"><i style="background:' + x[1] + '"></i></button>'; }).join('');
     var on = L.filter(function (x) { return x[2] === cur; })[0], extra = (p === 'logo' || p === 'word') && S[p] ? '+$' + P.addon : '';
     $('.cz-name').innerHTML = on[0] + (extra ? ' <span>' + extra + '</span>' : '');
     $('.cz-sw').querySelectorAll('button').forEach(function (b) { b.onclick = function () { pick(p, L[+b.dataset.i][2]); }; });
@@ -142,8 +134,8 @@
     $('.cz-sizes').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.textContent === S.size); });
     $('.cz-order').textContent = S.size ? 'Order · ' + S.size + ' · $' + P.total : 'Select a size';
   }
-  function go(i, quick) { S.step = (i + STEPS.length) % STEPS.length; S.done = false; S.back = false; menu(false); paint(); aim(quick); ready(); light(); }
-  function finish(on) { S.done = on; S.back = false; menu(false); paint(); aim(); if (!on) light(); }
+  function go(i, quick) { S.step = (i + STEPS.length) % STEPS.length; S.done = false; S.back = false; menu(false); paint(); aim(quick); ready(); }
+  function finish(on) { S.done = on; S.back = false; menu(false); paint(); aim(); }
   function menu(on) { var m = $('.cz-main'); m.hidden = !on; $('.cz-menu').setAttribute('aria-expanded', on); if (on) m.innerHTML = STEPS.map(function (s, i) { return '<button class="' + (i === S.step ? 'on' : '') + '" data-i="' + i + '">' + s[1] + '</button>'; }).join(''); }
   function ready() { var v = view(); buildFace(v).then(function () { aim(); ['front', 'back', 'tag'].forEach(buildFace); }); }
   function order() {
@@ -231,8 +223,7 @@
     '.cz-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 46%,rgba(255,255,255,.34),rgba(255,255,255,0) 72%)}' +
     '.cz-face{position:absolute;left:50%;top:50%;opacity:0;transition:transform .85s cubic-bezier(.3,.1,.1,1),opacity .4s;will-change:transform;pointer-events:none}.cz-face.cz-tag{top:0;transform-origin:50% 0}.quick .cz-face{transition:none}' +
     '.cz-face.on.ready{opacity:1}.cz-plate{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 14px 16px rgba(0,0,0,.2)) drop-shadow(0 2px 3px rgba(0,0,0,.14))}' +
-    '.cz-ink{position:absolute;z-index:1}.cz-ink.pick{z-index:3}.cz-veil{position:absolute;inset:0;z-index:2;background:var(--cz-bg);-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:0;transition:opacity .45s}' +
-    '.lit .cz-veil{opacity:.74;transition-duration:.25s}.whole .cz-plate,.whole .cz-ink{animation:czw 1s ease}@keyframes czw{35%{opacity:.45}}.lit .cz-ink.pick{animation:czp 1.2s ease}@keyframes czp{30%{opacity:1}52%{opacity:.35}76%{opacity:1}}' +
+    '.cz-ink{position:absolute;z-index:1}' +
     '.cz-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}.cz-top button{pointer-events:auto}' +
     '.cz-ttl{flex:1;line-height:1.3;transition:color .3s}.cz-price{display:block;font-weight:400}.cz.dark .cz-ttl{color:#fff}' +
     '.cz .cz-r{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);display:grid;place-items:center;flex:none}.cz .cz-pill{height:44px;padding:0 22px;border-radius:22px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12);display:flex;align-items:center;gap:8px}.cz .cz-pill:hover,.cz .cz-r:hover{box-shadow:0 0 0 1px rgba(0,0,0,.45)}' +
@@ -246,7 +237,7 @@
     '.cz-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cz-sizes button{height:44px;border:1px solid #ccc;border-radius:6px}.cz-sizes button.on{border-color:#111;box-shadow:inset 0 0 0 1px #111}.cz-sizes.need{animation:czn .4s}.cz-sizes.need button{border-color:#111}@keyframes czn{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}' +
     '.cz .cz-order{width:100%;height:52px;border-radius:26px;background:#111;color:#fff;margin-top:10px}.cz-get p{text-align:center;font-size:12px;font-weight:400;color:#767676;margin-top:8px}' +
     '@media(min-width:760px){.cz-top{padding:28px 40px 0}.cz-top .cz-ttl{margin-left:8px}.cz-panel{padding:20px 40px 26px}.cz-flip{right:40px;bottom:28px}.cz-step{width:260px;font-size:19px}.cz-sw{gap:6px 18px}.cz-list{right:40px;bottom:190px}.cz-list.cz-sh{top:82px}}' +
-    '@media(max-width:759px){.cz .cz-menu{width:44px;padding:0;justify-content:center}.cz-menu span{display:none}.cz-step{width:130px;font-size:16px}.cz-sw{max-width:340px;min-height:98px}.cz-buy{grid-template-columns:1fr;gap:10px}.cz-sum{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.cz-sum div{padding:3px 0}.cz-nav{gap:0}}' +
+    '@media(max-width:759px){.cz .cz-menu{width:44px;padding:0;justify-content:center}.cz-menu span{display:none}.cz-step{width:130px;font-size:16px}.cz-sw{max-width:280px;min-height:98px}.cz-sw[data-n="8"]{max-width:220px}.cz-buy{grid-template-columns:1fr;gap:10px}.cz-sum{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.cz-sum div{padding:3px 0}.cz-nav{gap:0}}' +
     '@media(max-height:560px){.cz-panel{padding-top:6px;padding-bottom:8px}.cz-sw{margin-top:2px;min-height:48px}.cz-name{margin-top:2px}}' +
     '@media(prefers-reduced-motion:reduce){.cz-face{transition:opacity .2s}}';
   window.IPSCreator = {
