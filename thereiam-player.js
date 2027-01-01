@@ -635,15 +635,22 @@ var trCurrentFilter = 'all';
     document.body.classList.remove('tr-page');
     st.hidden = true; persist();
   }
+  /* the phone's top strip matches the full player while it's open */
+  var stripWas = null;
+  function strip(on) {
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    if (on && stripWas === null && innerWidth < 900) { stripWas = m.content; m.content = '#f3efe6'; }
+    else if (!on && stripWas !== null) { m.content = stripWas; stripWas = null; }
+  }
   function openSheet() {
-    if (!built) return;
+    if (!built) return; strip(true);
     $('tr-player').classList.add('sheet-open');
     $('tr-sheet').setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('tr-lock');
     setTimeout(function () { var b = $('tr-pp'); if (b) b.focus({ preventScroll: true }); }, 50);
   }
   function closeSheet() {
-    if (!built) return;
+    if (!built) return; strip(false);
     $('tr-player').classList.remove('sheet-open');
     $('tr-sheet').classList.remove('show-q');
     $('tr-sheet').setAttribute('aria-hidden', 'true');
