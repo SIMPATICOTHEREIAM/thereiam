@@ -3,7 +3,7 @@
    Used by page-shop.html: IPSCreator.init({ price, order }), IPSCreator.open('grey') */
 (function () {
   'use strict';
-  var V = '2', DIR = 'creator/', RATIO = 2000 / 1900;
+  var V = '3', DIR = 'creator/', RATIO = 2000 / 1900;
   // where each print sits on its photo: left, top, width, height in %
   var AT = {
     'grey-front': { word: [32.9, 14.211, 18.25, 6.474], logo: [57.7, 53.474, 16.6, 25.842], tag: [41.3, 41.263, 4.4, 13.947] },
