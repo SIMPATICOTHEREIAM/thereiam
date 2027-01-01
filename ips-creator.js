@@ -13,8 +13,8 @@
     'tag': { tag: [30.208, 20.556, 32.604, 61.389] }
   };
   var BASES = [{ id: 'grey', name: 'Grey', c: '#a9abac', std: 'Black' }, { id: 'black', name: 'Black', c: '#1b1b1d', std: 'White' }];
-  // Siser EasyWeed colors, matched to Siser's own swatches (yellow and navy are by eye)
-  var INKS = [['White', '#f1f3f6'], ['Black', '#17191b'], ['Red', '#94252a'], ['Orange', '#d9502a'], ['Yellow', '#f2c12e'], ['Green', '#2b6636'], ['Royal Blue', '#1b4888'], ['Navy Blue', '#1e2745'], ['Purple', '#35245f'], ['Pink', '#e98fbb']];
+  // Siser EasyWeed colors, matched to Siser's own swatches (navy is by eye)
+  var INKS = [['White', '#f1f3f6'], ['Black', '#17191b'], ['Red', '#94252a'], ['Orange', '#d9502a'], ['Green', '#2b6636'], ['Royal Blue', '#1b4888'], ['Navy Blue', '#1e2745'], ['Purple', '#35245f'], ['Pink', '#e98fbb']];
   var BGS = [['Studio', '#f4f4f4'], ['Cream', '#ece6d4'], ['Stone', '#cfcac0'], ['Clay', '#c98f6f'], ['Rose', '#e3bfc1'], ['Sage', '#a9b8a0'], ['Sky', '#b5c9da'], ['Gold', '#d9ac4e'], ['Slate', '#5e6a75'], ['Night', '#26262a']];
   var STEPS = [['base', 'Hoodie'], ['logo', 'Smiley'], ['word', 'Wordmark'], ['tag', 'Tag'], ['bg', 'Background']];
   var SIZES = ['L', 'XL', '2XL', '3XL'];
