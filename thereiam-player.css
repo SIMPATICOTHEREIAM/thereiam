@@ -268,8 +268,9 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 /* ── phones ─────────────────────────────────────── */
 @media (max-width: 640px) {
   .tr4 .tr-hide-sm { display: none !important; }
-  /* docked: edge to edge on the bottom of the screen, filling the space around the home bar */
-  .tr4 .tr-mini { left: 0; right: 0; bottom: 0; width: auto; transform: none; box-sizing: border-box; height: calc(54px + env(safe-area-inset-bottom) * .62); padding: 0 12px calc(env(safe-area-inset-bottom) * .42); border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 24px rgba(26,22,18,.07); }
+  /* docked: edge to edge on the bottom of the screen, filling the space around the home bar.
+     The side padding keeps the cover art and buttons clear of the phone's rounded corners */
+  .tr4 .tr-mini { left: 0; right: 0; bottom: 0; width: auto; transform: none; box-sizing: border-box; height: calc(54px + env(safe-area-inset-bottom) * .62); padding: 0 max(12px, env(safe-area-inset-bottom) * .68) calc(env(safe-area-inset-bottom) * .62); border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 24px rgba(26,22,18,.07); }
   .tr4.tr-hidden .tr-mini { transform: translateY(110%); }
   .tr4 .tr-mini-scrub { top: 0; bottom: auto; }
   .tr4 .tr-mini-scrub .tr-scrub-track { top: 0; bottom: auto; }
