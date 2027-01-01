@@ -5,7 +5,17 @@
   'use strict';
   var K = null, box = null, list = [], ready = false, route = '', focusCid = '', loadedAt = 0, ADMIN = 'martrell@thereiam.info';
   var IC = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  var TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.500l1.6-4.500A8.4 8.4 0 1 1 20.5 11.600z"/>'), SHARE = IC('<path d="M12 15V3.500M8 7.200l4-4 4 4M5 12v7.500h14V12"/>'), BACK = IC('<path d="M14.5 5.5 8 12l6.5 6.5"/>'), REPLY = IC('<path d="M9.5 6 4 11.5l5.5 5.5M4.5 11.5H14a6 6 0 0 1 6 6v1"/>'), MORE = IC('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>');
+  var TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.500l1.6-4.500A8.4 8.4 0 1 1 20.5 11.600z"/>'), SHARE = IC('<path d="M12 15V3.500M8 7.200l4-4 4 4M5 12v7.500h14V12"/>'), BACK = IC('<path d="M14.5 5.5 8 12l6.5 6.5"/>'), REPLY = IC('<path d="M9.5 6 4 11.5l5.5 5.5M4.5 11.5H14a6 6 0 0 1 6 6v1"/>'), MORE = IC('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>'),
+    LEFT = IC('<path d="M20 12H4M10.5 5.5 4 12l6.5 6.5"/>'), PLUS = IC('<path d="M12 4.500v15M4.5 12h15"/>'), FIND = IC('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'), SORT = IC('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/>'), DOWN = IC('<path d="M5.5 9 12 15.5 18.5 9"/>'), PIC = IC('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 3 3-2.5 4.5 4"/>'), X = IC('<path d="M6 6l12 12M18 6 6 18"/>');
+  var sortBy = 'new', find = '', finding = false, sortRe = 'top', CNT = {}, fromList = false, READ = {};
+  try { READ = JSON.parse(localStorage.getItem('ips_forum_read') || '{}') || {}; } catch (e) {}
+  // photos ride along at the end of a post's text
+  var PICS = /\s*!\[\]\((https:\/\/res\.cloudinary\.com\/dldobufsx\/image\/upload\/[^\s)"'<>]+)\)/g;
+  function words(t) { return String(t.text || '').replace(PICS, '').trim(); }
+  function pics(t) { var out = []; String(t.text || '').replace(PICS, function (m, u) { out.push(u); return ''; }); return out.slice(0, 6); }
+  function packed(text, urls) { var p = (urls || []).map(function (u) { return '\n\n![](' + u + ')'; }).join(''); return (text.slice(0, 20000 - p.length) + p).trim(); }
+  function strip(t) { var p = pics(t); return p.length ? '<div class="fm-pics' + (p.length > 1 ? ' many' : '') + '">' + p.map(function (u) { return '<img loading="lazy" alt="" src="' + esc(u.replace('/upload/', '/upload/c_limit,w_1100,h_1400,f_auto,q_auto/')) + '"/>'; }).join('') + '</div>' : ''; }
+  function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function esc(s) { return K.esc(s); }
   function smile(id) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
   function name(c) { var P = K.prof(c.uid), h = K.shown(K.handle(c), !!P.badge); return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h); }
@@ -32,16 +42,42 @@
   function go(hash) { if (!route) listY = scrollY; history.pushState(null, '', location.pathname + hash); IPS.show(hash.slice(1)); }
 
   /* ── the list ── */
+  function leave() { var p = window.IPSPrevTab || 'all'; history.pushState(null, '', location.pathname + '#' + p); IPS.show(p); scrollTo(0, 0); }
+  function back() { if (fromList) { fromList = false; history.back(); } else go('#forum'); }
+  function start() { trOpenSubmit({ cat: 'Forum' }); }
+  function shownList() {
+    var a = K.auth(), q = find.trim().toLowerCase(), L = list.slice();
+    if (sortBy === 'mine' && a) L = L.filter(function (t) { return t.uid === a.uid; });
+    if (q) L = L.filter(function (t) { return (t.title + ' ' + words(t) + ' ' + K.handle(t)).toLowerCase().indexOf(q) > -1; });
+    if (sortBy === 'top') { var s = function (t) { return smiles('t_' + t._k) + (CNT[t._k] || 0); }; L.sort(function (x, y) { return s(y) - s(x) || String(y.at).localeCompare(String(x.at)); }); }
+    return L;
+  }
   function paintList() {
-    if (!list.length) { box.innerHTML = '<div class="ips-empty">Nothing here yet. <button class="fm-start">Start something</button></div>'; box.querySelector('.fm-start').onclick = function () { trOpenSubmit({ cat: 'Forum' }); }; return; }
-    box.innerHTML = list.map(function (t, i) {
-      return '<article class="fm-i" data-i="' + i + '">' + who(t) + '<a class="fm-l" href="#forum/' + esc(t._k) + '"><h2>' + esc(t.title) + '</h2>' + (t.text ? '<p>' + esc(t.text.replace(/\s+/g, ' ').slice(0, 320)) + '</p>' : '') + '</a>' + bar(t) + '</article>';
+    var a = K.auth();
+    box.innerHTML = '<div class="fm-nav' + (finding ? ' finding' : '') + '"><button class="fm-rd fm-out" aria-label="Back to In Plain Sight">' + LEFT + '</button><b>Community forum</b><input type="search" placeholder="Search" aria-label="Search the forum" autocomplete="off"/><span class="fm-pill"><button class="fm-find" aria-label="Search">' + (finding ? X : FIND) + '</button><button class="fm-new" aria-label="New post">' + PLUS + '</button></span></div>' +
+      '<button class="fm-start">' + (a ? av({ uid: a.uid, name: '' }) : '') + '<span>Start a post</span>' + PIC + '</button>' +
+      '<div class="fm-sort" role="tablist">' + [['new', 'New'], ['top', 'Top']].concat(a ? [['mine', 'Yours']] : []).map(function (s) { return '<button role="tab" data-s="' + s[0] + '" aria-selected="' + (sortBy === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div><div class="fm-list"></div>';
+    var inp = box.querySelector('input');
+    box.querySelector('.fm-out').onclick = leave; box.querySelector('.fm-new').onclick = box.querySelector('.fm-start').onclick = start;
+    box.querySelector('.fm-find').onclick = function () { finding = !finding; box.querySelector('.fm-nav').classList.toggle('finding', finding); this.innerHTML = finding ? X : FIND; if (finding) inp.focus(); else { inp.value = find = ''; paintItems(); } };
+    inp.value = find; inp.oninput = function () { find = inp.value; paintItems(); };
+    box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { sortBy = b.dataset.s; box.querySelectorAll('[data-s]').forEach(function (x) { x.setAttribute('aria-selected', x === b); }); paintItems(); }; });
+    paintItems();
+    if (a) K.ensureMe().then(function () { return K.profiles([a.uid]); }).then(function () { var s = box.querySelector('.fm-start .ipc-av'); if (s) s.outerHTML = av({ uid: a.uid, name: '' }); }).catch(function () {});
+  }
+  function paintItems() {
+    var L = shownList(), host = box.querySelector('.fm-list');
+    if (!L.length) { host.innerHTML = '<div class="ips-empty">' + (find ? 'Nothing matches that.' : sortBy === 'mine' ? 'You haven’t posted yet.' : 'Nothing here yet.') + '</div>'; return; }
+    host.innerHTML = L.map(function (t, i) {
+      var w = words(t);
+      return '<article class="fm-i' + (READ[t._k] ? ' read' : '') + '" data-i="' + i + '"><div class="fm-ih">' + who(t) + '<button class="fm-more" aria-label="Options">' + MORE + '</button></div><a class="fm-l" href="#forum/' + esc(t._k) + '"><h2>' + esc(t.title) + '</h2>' + (w ? '<p>' + esc(w.replace(/\s+/g, ' ').slice(0, 320)) + '</p>' : '') + '</a>' + strip(t) + bar(t) + '</article>';
     }).join('');
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); var t = list[+e.target.dataset.i]; IPSMembers.count('t_' + t._k).then(function (n) { e.target.querySelector('.fm-c span').textContent = n || ''; }).catch(function () {}); }); }, { rootMargin: '300px' });
-    box.querySelectorAll('.fm-i').forEach(function (el) {
-      var t = list[+el.dataset.i]; io.observe(el); wireBar(el, t);
-      el.querySelector('.fm-l').onclick = function (e) { e.preventDefault(); go('#forum/' + t._k); };
-      el.querySelector('.fm-c').onclick = function () { go('#forum/' + t._k); };
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); var t = L[+e.target.dataset.i]; IPSMembers.count('t_' + t._k).then(function (n) { CNT[t._k] = n; e.target.querySelector('.fm-c span').textContent = n || ''; }).catch(function () {}); }); }, { rootMargin: '300px' });
+    host.querySelectorAll('.fm-i').forEach(function (el) {
+      var t = L[+el.dataset.i], open = function () { go('#forum/' + t._k); fromList = true; }; io.observe(el); wireBar(el, t);
+      el.querySelector('.fm-l').onclick = function (e) { e.preventDefault(); open(); };
+      el.querySelector('.fm-c').onclick = open; var pc = el.querySelector('.fm-pics'); if (pc) pc.onclick = open;
+      el.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect(), true); };
     });
     restore();
   }
@@ -52,28 +88,35 @@
     var p = t ? Promise.resolve(t) : K.api('GET', '/forum/' + K.keyOf(id), undefined, true).then(function (x) { if (!x) return null; x._k = id; return K.profiles([x.uid]).then(function () { return x; }); });
     p.then(function (t) {
       if (route !== id) return;
-      if (!t) { box.innerHTML = '<button class="fm-back">' + BACK + 'Community</button><div class="ips-empty">This post was taken down.</div>'; box.querySelector('.fm-back').onclick = function () { go('#forum'); }; return; }
-      box.innerHTML = '<div class="fm-op"><div class="fm-top"><button class="fm-back">' + BACK + 'Community</button><button class="fm-more" aria-label="Options">' + MORE + '</button></div>' +
-        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (t.text ? '<div class="fm-text">' + K.mentions(t.text) + '</div>' : '') + bar(t) + '</article></div><div class="fm-band"></div><div class="fm-form"></div><div class="fm-re"></div>';
-      box.querySelector('.fm-back').onclick = function () { go('#forum'); };
+      if (!t) { box.innerHTML = '<div class="fm-nav"><button class="fm-rd fm-back" aria-label="Back">' + LEFT + '</button></div><div class="ips-empty">This post was taken down.</div>'; box.querySelector('.fm-back').onclick = back; return; }
+      READ[t._k] = 1; try { var ks = Object.keys(READ); if (ks.length > 400) delete READ[ks[0]]; localStorage.setItem('ips_forum_read', JSON.stringify(READ)); } catch (e) {}
+      var a = K.auth(), w = words(t);
+      box.innerHTML = '<div class="fm-nav post"><button class="fm-rd fm-back" aria-label="Back to the forum">' + LEFT + '</button><span class="fm-pill"><button class="fm-so" aria-label="Sort replies">' + SORT + '</button><button class="fm-more" aria-label="Options">' + MORE + '</button>' + (a ? '<button class="fm-me" aria-label="Your account">' + av({ uid: a.uid, name: '' }) + '</button>' : '') + '</span></div><div class="fm-op">' +
+        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (w ? '<div class="fm-text">' + K.mentions(w) + '</div>' : '') + strip(t) + bar(t) + '</article></div><div class="fm-band"></div><div class="fm-form"></div><div class="fm-re"></div><button class="fm-jump" aria-label="Next reply" hidden>' + DOWN + '</button>';
+      box.querySelector('.fm-back').onclick = back;
+      var mb = box.querySelector('.fm-me'); if (mb) { mb.onclick = function () { IPSMembers.go(); }; K.ensureMe().then(function () { return K.profiles([a.uid]); }).then(function () { if (mb.isConnected) mb.innerHTML = av({ uid: a.uid, name: '' }); }).catch(function () {}); }
+      box.querySelector('.fm-jump').onclick = function () {
+        var top = box.querySelector('.fm-nav').getBoundingClientRect().bottom + 4, n = Array.prototype.filter.call(box.querySelectorAll('.fm-re > .fm-r'), function (r) { return r.getBoundingClientRect().top > top + 12; })[0];
+        scrollTo({ top: n ? n.getBoundingClientRect().top + scrollY - top : document.documentElement.scrollHeight, behavior: 'smooth' });
+      };
       box.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect()); };
       wireBar(box.querySelector('.fm-post'), t); replies(t); restore();
     }).catch(function () { box.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
   }
-  function postMenu(t, r) {
+  function postMenu(t, r, inList) {
     var a = K.auth(), mine = a && a.uid === t.uid, touch = matchMedia('(hover: none)').matches, items = [];
-    if (mine) items.push(['Edit', function () { editPost(t); }]);
-    items.push(['Copy text', function () { try { navigator.clipboard.writeText(t.title + (t.text ? '\n\n' + t.text : '')); } catch (e) {} }]);
-    if (!mine) items.push(['Report', function () { K.report({ kind: 'comment', post: 't_' + t._k, author: t.uid, text: t.title + (t.text ? ': ' + t.text : '') }, touch); }, 'bad']);
+    if (mine) items.push(['Edit', function () { if (inList) { go('#forum/' + t._k); fromList = true; setTimeout(function () { editPost(t); }, 60); } else editPost(t); }]);
+    items.push(['Copy text', function () { try { navigator.clipboard.writeText(t.title + (words(t) ? '\n\n' + words(t) : '')); } catch (e) {} }]);
+    if (!mine) items.push(['Report', function () { K.report({ kind: 'comment', post: 't_' + t._k, author: t.uid, text: t.title + (t.text ? ': ' + words(t) : '') }, touch); }, 'bad']);
     if (mine || a && a.email === ADMIN) items.push(['Delete', function () {
       if (!confirm('Delete this post?')) return;
-      K.api('DELETE', '/forum/' + t._k).then(function () { list = list.filter(function (x) { return x._k !== t._k; }); go('#forum'); }).catch(function () { K.flash('Couldn’t delete it. Try again.'); });
+      K.api('DELETE', '/forum/' + t._k).then(function () { list = list.filter(function (x) { return x._k !== t._k; }); if (inList) paintItems(); else back(); }).catch(function () { K.flash('Couldn’t delete it. Try again.'); });
     }, 'bad']);
     K.menu(items, r.right - 170, r.bottom + 6, touch);
   }
   function editPost(t) {
-    var el = box.querySelector('.fm-text') || box.querySelector('.fm-post h1'), f = editor(t.text || '', 20000, 'Save', function (v) {
-      var patch = { text: v || null, edited: new Date().toISOString() };
+    var el = box.querySelector('.fm-text') || box.querySelector('.fm-post h1'), f = editor(words(t), 19000, 'Save', function (v) {
+      v = packed(v, pics(t)); var patch = { text: v || null, edited: new Date().toISOString() };
       return K.api('PATCH', '/forum/' + t._k, patch).then(function () { t.text = v; t.edited = patch.edited; paintPost(t._k); });
     }, function () { paintPost(t._k); }, '', true);
     if (el.classList.contains('fm-text')) el.replaceWith(f); else el.after(f); f.querySelector('textarea').focus();
@@ -92,6 +135,7 @@
   }
   function replies(t) {
     var key = 't_' + t._k, data = {}, shut = {}, host = box.querySelector('.fm-re'), form = box.querySelector('.fm-form'), me = null;
+    box.querySelector('.fm-so').onclick = function (e) { var r = e.currentTarget.getBoundingClientRect(); K.menu([['top', 'Top'], ['new', 'Newest'], ['old', 'Oldest']].map(function (s) { return [s[1] + (sortRe === s[0] ? '  ✓' : ''), function () { sortRe = s[0]; paint(); }]; }), r.left, r.bottom + 8, matchMedia('(hover: none)').matches); };
     function send(text, parent) {
       var c = { uid: K.auth().uid, name: me.username, text: text.slice(0, 10000), at: new Date().toISOString() }, p = parent && data[parent]; if (p) c.parent = parent;
       return K.api('POST', '/comments/' + key, c).then(function (r) {
@@ -113,14 +157,15 @@
     function paint() {
       var all = Object.keys(data).map(function (k) { var c = data[k]; c._k = k; return c; }).filter(function (c) { return c.text; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }), kids = {};
       all.forEach(function (c) { var p = c.parent && data[c.parent] ? c.parent : ''; (kids[p] = kids[p] || []).push(c); });
+      if (sortRe !== 'old') Object.keys(kids).forEach(function (k) { if (sortRe === 'new') { if (!k) kids[k].reverse(); return; } kids[k].sort(function (x, y) { return smiles('r_' + y._k) - smiles('r_' + x._k) || String(x.at).localeCompare(String(y.at)); }); });
       var count = function (k) { return (kids[k] || []).reduce(function (n, c) { return n + 1 + count(c._k); }, 0); };
       var node = function (c, d) {
         var n = count(c._k), s = shut[c._k];
         return '<div class="fm-r' + (d > 5 ? ' deep' : '') + (s ? ' shut' : '') + '" data-c="' + esc(c._k) + '"><div class="fm-rh"><button class="fm-p" data-u="' + esc(c.uid) + '">' + av(c) + '<b>' + name(c) + '</b></button><button class="fm-t" aria-expanded="' + !s + '">' + esc(K.ago(c.at)) + (c.edited ? ' · edited' : '') + (s && n ? ' · ' + n + ' more' : '') + '</button></div>' +
-          (s ? '' : '<div class="fm-rt">' + K.mentions(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button></div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
+          (s ? '' : '<div class="fm-rt">' + K.mentions(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button>' + smile('r_' + c._k) + '</div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
       };
       host.innerHTML = (kids[''] || []).map(function (c) { return node(c, 0); }).join('');
-      box.querySelector('.fm-post .fm-c span').textContent = all.length || '';
+      box.querySelector('.fm-post .fm-c span').textContent = all.length || ''; CNT[t._k] = all.length; box.querySelector('.fm-jump').hidden = (kids[''] || []).length < 3; restore();
       host.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { K.card(b.dataset.u); }; });
       host.querySelectorAll('.fm-r').forEach(function (el) {
         var k = el.dataset.c, c = data[k], q = function (s) { return el.querySelector(':scope > ' + s); };
@@ -146,19 +191,21 @@
   }
 
   window.IPSForum = {
+    left: function () { document.body.classList.remove('fm-in'); fromList = false; },
     on: function () { return ready; },
     render: function (el, id, cid) {
-      box = el; if (!K) return; var was = route, same = route === (id || '') && el.firstChild; route = id || ''; if (cid) focusCid = cid;
+      box = el; if (!K) return; if (!document.body.classList.contains('fm-in')) { document.body.classList.add('fm-in'); el.innerHTML = ''; route = ''; listY = 0; if (!cid) scrollTo(0, 0); } var was = route, same = route === (id || '') && el.firstChild; route = id || ''; if (cid) focusCid = cid;
       if (!el.firstChild) el.innerHTML = '<div class="ipc-wait"></div>';
       if (route) { if (!same) scrollTo(0, 0); if (!same || cid) paintPost(route); return; }
       if (ready) paintList(); if (was) scrollTo(0, listY);
       load().then(function () { if (!route && document.body.contains(el)) paintList(); }).catch(function () { if (!ready) el.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
     },
-    post: function (title, text) {
+    post: function (title, text, urls) {
+      text = packed(text || '', urls);
       return K.ensureMe().then(function (m) {
         if (!m || !m.username) throw new Error('auth');
         var t = { uid: K.auth().uid, name: m.username, title: title.slice(0, 200), at: new Date().toISOString() }; if (text) t.text = text.slice(0, 20000);
-        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); return K.profiles([t.uid]); }).then(function () { go('#forum/' + t._k); scrollTo(0, 0); });
+        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); return K.profiles([t.uid]); }).then(function () { fromList = false; go('#forum/' + t._k); scrollTo(0, 0); });
       });
     }
   };

@@ -330,6 +330,7 @@
     if (window.IPSMusic) IPSMusic.setRoute(state.sub);
     if (TABS.indexOf(tab) < 0) tab = 'all';
     if (tab !== state.tab && tab === 'words') state.wordType = 'All';
+    if (tab === 'forum') { if (state.tab && state.tab !== 'forum') window.IPSPrevTab = state.tab; } else if (window.IPSForum) IPSForum.left();
     state.tab = tab;
     document.querySelectorAll('.pub-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     slideTabs();
@@ -352,7 +353,7 @@
       state.memberOn = true; restore(); return;
     }
     state.memberOn = false;
-    addBtn(); document.body.classList.toggle('has-add', /^(photography|words|forum)$/.test(tab) && !thread);
+    addBtn(); document.body.classList.toggle('has-add', /^(photography|words)$/.test(tab));
     if (tab === 'forum') { state.thread = thread; if (window.IPSForum) { var fc = state.focusC; state.focusC = ''; IPSForum.render($('forum-view'), thread, fc); } return; }
     renderPhotos(all ? LIMIT.photography : 0);
     renderWords(all ? LIMIT.words : 0);

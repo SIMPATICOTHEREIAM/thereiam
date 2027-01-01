@@ -159,7 +159,7 @@ function trPaint() {
   if (k.talk && TR.acct && !TR.acct.username) return trMid('Pick a username first', 'It’s the name people see in Community.', 'Go to my profile', home);
   body.innerHTML = k.photo ?
     '<div class="sx-ph" id="sx-ph"></div><input class="sx-in" id="sx-title" maxlength="120" placeholder="Caption" autocomplete="off"/><input class="sx-in" id="sx-city" maxlength="80" placeholder="City" autocomplete="off"/>' :
-    '<input class="sx-in t" id="sx-title" maxlength="' + (k.talk ? 200 : 120) + '" placeholder="Title" autocomplete="off"/><textarea class="sx-ta" id="sx-text" maxlength="' + (k.talk ? 20000 : 40000) + '" placeholder="' + (k.talk ? 'Ask, tell a story, start something' : 'Write or paste it here') + '"></textarea>' +
+    '<input class="sx-in t" id="sx-title" maxlength="' + (k.talk ? 200 : 120) + '" placeholder="Title" autocomplete="off"/><textarea class="sx-ta' + (k.talk ? ' talk' : '') + '" id="sx-text" maxlength="' + (k.talk ? 20000 : 40000) + '" placeholder="' + (k.talk ? 'Ask, tell a story, start something' : 'Write or paste it here') + '"></textarea>' + (k.talk && trCanUpload() ? '<div class="sx-ph" id="sx-ph"></div>' : '') +
     (k.words && trCanUpload() ? '<label class="sx-row"><span>Add a recording or file</span><span id="sx-fn"></span><input type="file" accept="audio/*,.pdf,.txt,.doc,.docx" hidden id="sx-file"/></label>' : '');
   if (!k.talk) body.innerHTML += '<div class="sx-row sx-cr" id="sx-cr"></div><input class="sx-in sx-real" id="sx-real" maxlength="80" placeholder="Your name" autocomplete="name" hidden/><p class="sx-note">We look at everything before it goes up. Only send work that’s yours.</p>';
   body.insertAdjacentHTML('beforeend', '<div class="sx-err" id="sx-err" role="alert"></div>');
@@ -169,7 +169,7 @@ function trPaint() {
   if (c) c.oninput = function () { TR.city = c.value; };
   if (x) { var grow = function () { var y = body.scrollTop; x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; body.scrollTop = y; }; x.value = TR.text; x.oninput = function () { TR.text = x.value; grow(); draft(); trCheck(); }; setTimeout(grow, 30); t.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); x.focus(); } }; }
   if (f) f.onchange = function () { if (!f.files[0]) return; TR.files = [f.files[0]]; $('sx-fn').textContent = f.files[0].name; };
-  if (k.photo) trPaintPics();
+  if (k.photo || k.talk) trPaintPics();
   trPaintCredit(); trCheck();
 }
 function trPaintPics() {
@@ -217,7 +217,9 @@ async function trSubmit() {
   err.textContent = ''; TR.busy = true; btn.disabled = true; btn.textContent = k.talk ? 'Posting' : 'Sending'; fill.style.width = '6%';
   try {
     if (k.talk) {
-      await IPSForum.post(TR.title.trim(), TR.text.trim()); fill.style.width = '100%';
+      var up = [];
+      for (var j = 0; j < files.length; j++) { var d = null; try { d = await trShrink(files[j], 1800, 0.84); } catch (x) { d = null; } up.push(await trUpload(d || files[j], function (p) { fill.style.width = Math.round(((j + p) / files.length) * 80 + 8) + '%'; })); }
+      await IPSForum.post(TR.title.trim(), TR.text.trim(), up); fill.style.width = '100%';
       try { localStorage.removeItem(trDraftKey()); } catch (e) {}
       trCloseSubmit(); return;
     }
