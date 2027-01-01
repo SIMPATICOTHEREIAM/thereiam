@@ -13,8 +13,8 @@
     'tag': { tag: [30.208, 20.556, 32.604, 61.389] }
   };
   var BASES = [{ id: 'grey', name: 'Grey', c: '#a9abac', std: 'Black' }, { id: 'black', name: 'Black', c: '#1b1b1d', std: 'White' }];
-  // the Siser EasyWeed rolls on hand, matched to Siser's own swatches
-  var INKS = [['White', '#f1f3f6'], ['Black', '#17191b'], ['Red', '#94252a'], ['Orange', '#d9502a'], ['Green', '#2b6636'], ['Royal Blue', '#1b4888'], ['Purple', '#35245f'], ['Pink', '#e98fbb']];
+  // Siser EasyWeed colors, matched to Siser's own swatches (yellow and navy are by eye)
+  var INKS = [['White', '#f1f3f6'], ['Black', '#17191b'], ['Red', '#94252a'], ['Orange', '#d9502a'], ['Yellow', '#f2c12e'], ['Green', '#2b6636'], ['Royal Blue', '#1b4888'], ['Navy Blue', '#1e2745'], ['Purple', '#35245f'], ['Pink', '#e98fbb']];
   var BGS = [['Studio', '#f4f4f4'], ['Cream', '#ece6d4'], ['Stone', '#cfcac0'], ['Clay', '#c98f6f'], ['Rose', '#e3bfc1'], ['Sage', '#a9b8a0'], ['Sky', '#b5c9da'], ['Gold', '#d9ac4e'], ['Slate', '#5e6a75'], ['Night', '#26262a']];
   var STEPS = [['base', 'Hoodie'], ['logo', 'Smiley'], ['word', 'Wordmark'], ['tag', 'Tag'], ['bg', 'Background']];
   var SIZES = ['L', 'XL', '2XL', '3XL'];
@@ -237,7 +237,7 @@
     '.cz-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cz-sizes button{height:44px;border:1px solid #ccc;border-radius:6px}.cz-sizes button.on{border-color:#111;box-shadow:inset 0 0 0 1px #111}.cz-sizes.need{animation:czn .4s}.cz-sizes.need button{border-color:#111}@keyframes czn{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}' +
     '.cz .cz-order{width:100%;height:52px;border-radius:26px;background:#111;color:#fff;margin-top:10px}.cz-get p{text-align:center;font-size:12px;font-weight:400;color:#767676;margin-top:8px}' +
     '@media(min-width:760px){.cz-top{padding:28px 40px 0}.cz-top .cz-ttl{margin-left:8px}.cz-panel{padding:20px 40px 26px}.cz-flip{right:40px;bottom:28px}.cz-step{width:260px;font-size:19px}.cz-sw{gap:6px 18px}.cz-list{right:40px;bottom:190px}.cz-list.cz-sh{top:82px}}' +
-    '@media(max-width:759px){.cz .cz-menu{width:44px;padding:0;justify-content:center}.cz-menu span{display:none}.cz-step{width:130px;font-size:16px}.cz-sw{max-width:280px;min-height:98px}.cz-sw[data-n="8"]{max-width:220px}.cz-buy{grid-template-columns:1fr;gap:10px}.cz-sum{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.cz-sum div{padding:3px 0}.cz-nav{gap:0}}' +
+    '@media(max-width:759px){.cz .cz-menu{width:44px;padding:0;justify-content:center}.cz-menu span{display:none}.cz-step{width:130px;font-size:16px}.cz-sw{max-width:280px;min-height:98px}.cz-buy{grid-template-columns:1fr;gap:10px}.cz-sum{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.cz-sum div{padding:3px 0}.cz-nav{gap:0}}' +
     '@media(max-height:560px){.cz-panel{padding-top:6px;padding-bottom:8px}.cz-sw{margin-top:2px;min-height:48px}.cz-name{margin-top:2px}}' +
     '@media(prefers-reduced-motion:reduce){.cz-face{transition:opacity .2s}}';
   window.IPSCreator = {
