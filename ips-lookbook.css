@@ -267,6 +267,6 @@ article.ph { margin: 0 0 64px; }
 }
 @media (min-width: 900px) { .fm-out { display: none !important; } .fm-nav { padding-top: 16px; } .fm-start { margin-bottom: 2px; } .fm-list .fm-i:hover { background: #fbf8f0; } }
 @media (max-width: 379px) { .fm-nav b { font-size: 15.5px; left: 62px; right: 112px; } }
-.sx-ta.talk { min-height: 130px !important; } .sx-ta.talk + .sx-ph { margin-top: 14px; }
+.sx-ta.talk { flex: none !important; min-height: 110px !important; } .sx-ta.talk + .sx-ph { margin-top: 14px; }
 @keyframes fmin { from { opacity: 0; transform: translateX(28px); } }
 @media (prefers-reduced-motion: reduce) { .fm-op, .fm-re { animation: none !important; } }
