@@ -134,62 +134,12 @@
     .pd-size::after{content:'';position:absolute;right:16px;top:50%;margin-top:-3px;border:5px solid transparent;border-top:6px solid var(--ink);pointer-events:none;}
     .pd-size.need select{border-color:var(--ember);box-shadow:0 0 0 2px rgba(184,132,31,.25);}
     .pd-buy .btn{height:52px;justify-content:center;margin:0;padding:0 16px;}
+    .pd-cz{position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:20px;background:#fff;color:#111;font:500 14px Inter,sans-serif;cursor:pointer;box-shadow:0 1px 6px rgba(28,22,16,.12);}
+    .pd-cz svg{width:17px;height:17px;}
+    .pd-cz2{grid-column:1/-1;height:52px;border:1px solid var(--ink);background:none;color:var(--ink);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.28em;text-transform:uppercase;cursor:pointer;}
+    .pd-cz2:hover{background:var(--ink);color:var(--paper);}
     .pd-fine{font-size:7.5px;color:var(--ink-dim);margin-top:14px;line-height:1.9;}
     .pd-spec{font-size:8px;color:var(--ink-mid);line-height:1.9;margin-top:6px;}
-
-    /* CREATOR */
-    .creator{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;align-items:start;}
-    .stage{position:sticky;top:84px;background:radial-gradient(120% 90% at 50% 35%,#f6f3ea 0%,#e6e0cf 70%,#ddd5bf 100%);border:1px solid var(--rule);aspect-ratio:1/1.02;display:flex;flex-direction:column;}
-    .stage-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;}
-    .view-toggle{display:flex;border:1px solid var(--rule);}
-    .view-toggle button{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.22em;text-transform:uppercase;background:none;border:none;padding:7px 12px;cursor:pointer;color:var(--ink-dim);}
-    .view-toggle button.on{background:var(--ink);color:var(--paper);}
-    .tier-badge{font-size:8px;color:var(--ink);border:1px solid var(--ink);padding:6px 10px;transition:all .3s;}
-    .stage svg{flex:1;width:100%;height:auto;display:block;}
-    .stage-foot{padding:10px 16px 14px;font-size:7.5px;color:var(--ink-dim);display:flex;justify-content:space-between;}
-    .controls{display:flex;flex-direction:column;gap:0;}
-    .step{border-top:1px solid var(--rule);padding:22px 0;}
-    .step:first-child{border-top:2px solid var(--ink);}
-    .step-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;}
-    .step-title{font-family:'Playfair Display',serif;font-weight:700;font-size:19px;}
-    .step-title small{font-family:'Space Mono',monospace;font-weight:400;font-size:8px;letter-spacing:.3em;color:var(--ink-dim);margin-right:10px;vertical-align:middle;}
-    .step-cost{font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-mid);}
-    .swatches{display:flex;gap:8px;flex-wrap:wrap;}
-    .sw{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(28,22,16,.25);cursor:pointer;position:relative;transition:transform .2s;padding:0;}
-    .sw:hover{transform:scale(1.08);}
-    .sw.on::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--ink);}
-    .sw-name{font-size:8px;color:var(--ink-mid);margin-top:10px;min-height:12px;}
-    .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
-    .opt{border:1px solid var(--rule);background:transparent;cursor:pointer;padding:13px 12px;text-align:left;transition:all .2s;color:var(--ink);}
-    .opt:hover{border-color:var(--ink-mid);}
-    .opt.on{border-color:var(--ink);background:var(--paper);box-shadow:inset 0 -3px 0 var(--ember);}
-    .opt b{display:block;font-family:'Playfair Display',serif;font-size:15px;margin-bottom:4px;}
-    .opt span{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.15em;color:var(--ink-mid);text-transform:uppercase;}
-    .opt.two{grid-column:span 1;}
-    .opts.two-col{grid-template-columns:repeat(2,1fr);}
-    .sub{margin-top:16px;display:none;}
-    .sub.show{display:block;animation:fadeUp .3s ease both;}
-    .note{font-family:'Playfair Display',serif;font-style:italic;font-size:13px;color:var(--ink-mid);line-height:1.55;margin-top:12px;}
-    .receipt{border:1px solid var(--ink);background:var(--paper);padding:20px 22px;margin-top:6px;}
-    .r-line{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:10px;padding:5px 0;color:var(--ink-mid);}
-    .r-line.total{border-top:1px solid var(--rule);margin-top:8px;padding-top:12px;color:var(--ink);font-size:15px;}
-    .r-line .zero{color:var(--ink-dim);}
-
-    /* CREATOR (photo-based) */
-    .cstage{position:sticky;top:84px;background:var(--paper);border:1px solid var(--rule);}
-    .cstage .gallery .ph{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;}
-    .cstage .gallery .ph.on{opacity:1;}
-    .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:1;transform:none;}
-    .ink{position:absolute;opacity:0;transition:opacity .35s ease,background-color .35s ease;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;}
-    .ink.show{opacity:1;}
-    .ink img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;}
-    .thumbs button .ph{position:relative;width:100%;height:100%;}
-    .sw{display:flex;align-items:center;justify-content:center;}
-    .chip{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;background:none;border:1px solid var(--rule);color:var(--ink-mid);padding:8px 12px;cursor:pointer;margin-bottom:12px;transition:all .2s;}
-    .chip:hover{border-color:var(--ink);}
-    .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
-    .sub-l{font-family:'Space Mono',monospace;font-weight:400;font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:var(--ink-dim);margin-left:8px;vertical-align:middle;}
-    .sw-l{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.05em;color:#fff;mix-blend-mode:difference;}
 
     /* ONE OF ONES */
     .ooo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;}
@@ -245,13 +195,13 @@
       .wrap{padding:0 16px;}
       footer{padding:20px 16px;flex-direction:column;gap:6px;}
       .hero{padding:34px 0 18px;}
-      .ess-grid,.creator{grid-template-columns:1fr;gap:28px;}
+      .ess-grid{grid-template-columns:1fr;gap:28px;}
       .pd{grid-template-columns:1fr;gap:0;}
       .pd-info{position:static;display:contents;}
       .pd-title{order:-2;font-size:26px;margin-bottom:14px;}
       .pd-media{order:-1;margin:0 -16px;}
       .pd-bars{padding:0 16px;}
-      .pd-arrow{display:none;}
+      .pd-arrow,.pd-cz{display:none;}
       .pd-buy{order:1;margin-top:18px;}
       .pd-head{order:2;display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;}
       .pd-head .pd-price{margin:0;font-size:18px;}
@@ -276,7 +226,6 @@
       .tab:first-child{padding-left:0;}
       .pd-title{font-size:22px;margin-bottom:12px;}
 
-      .stage,.cstage{position:relative;top:0;}
       .ooo-grid{grid-template-columns:1fr 1fr;gap:14px;}
       .tab{min-width:150px;padding:14px 12px 12px;}
       .tab .t-name{font-size:17px;}
@@ -289,9 +238,6 @@
     }
     @media(max-width:520px){
       .ooo-grid{grid-template-columns:1fr;}
-      .opts{grid-template-columns:1fr 1fr 1fr;}
-      .opt{padding:11px 8px;}
-      .opt b{font-size:13px;}
     }
   .pd-mem{display:flex;gap:8px;align-items:baseline;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.06em;line-height:1.6;color:var(--ink-mid);margin-top:10px}.pd-mem span{color:#b8841f;font-size:8px}
 </style>
@@ -315,14 +261,13 @@
     <div>
       <h1 class="hero-title">THE SHOP</h1>
     </div>
-    <p class="hero-sub">Every piece printed by hand in Baltimore. Prices include shipping and sales tax. Start with the essentials, catch a one-of-one before it's gone, or make it yours in the creator.</p>
+    <p class="hero-sub">Every piece printed by hand in Baltimore. Prices include shipping and sales tax. Start with the essentials, catch a one-of-one before it's gone, or pick your own colors.</p>
   </section>
 
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="essentials" role="tab"><span class="t-num">01</span><span class="t-name">Essentials</span></button>
     <button class="tab" data-tab="ones" role="tab"><span class="t-num">02</span><span class="t-name">One-of-Ones</span></button>
-    <button class="tab" data-tab="creator" role="tab"><span class="t-num">03</span><span class="t-name">Creator</span></button>
-    <button class="tab" data-tab="lookbook" role="tab"><span class="t-num">04</span><span class="t-name">Lookbook</span></button>
+    <button class="tab" data-tab="lookbook" role="tab"><span class="t-num">03</span><span class="t-name">Lookbook</span></button>
   </div>
 
   <!-- 01 ESSENTIALS -->
@@ -343,59 +288,6 @@
     <div id="ooo-wrap"></div>
   </section>
 
-  <!-- 03 CREATOR -->
-  <section class="panel" id="p-creator">
-    <div class="creator">
-      <div class="cstage">
-        <div class="gallery" id="cr-gallery"></div>
-        <div class="thumbs" id="cr-thumbs"></div>
-        <div class="stage-foot mono"><span>Real photo mockup</span><span id="stage-name">Grey / Standard</span></div>
-      </div>
-
-      <div class="controls">
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>01</small>Hoodie</div><div class="step-cost">Included</div></div>
-          <div class="swatches" id="sw-base"></div>
-          <div class="sw-name mono" id="base-name"></div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>02</small>Logo Color <span class="sub-l">Smiley</span></div><div class="step-cost" id="c-logo">Included</div></div>
-          <div class="swatches" id="sw-logo"></div>
-          <div class="sw-name mono" id="logo-name"></div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>03</small>Wordmark Color <span class="sub-l">THEREIAM</span></div><div class="step-cost" id="c-word">Included</div></div>
-          <div class="swatches" id="sw-word"></div>
-          <div class="sw-name mono" id="word-name"></div>
-          <p class="note">Standard color is included. Each custom color is <span id="cr-addon-note">+$10</span>. Smiley on the front, wordmark on the hood, same placement on every piece.</p>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>04</small>Tag Color</div><div class="step-cost">Included</div></div>
-          <button class="chip on" id="tag-same">Same as wordmark</button>
-          <div class="swatches" id="sw-tag"></div>
-          <div class="sw-name mono" id="tag-name"></div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><div class="step-title"><small>05</small>Size</div><div class="step-cost">Oversized fit</div></div>
-          <div class="sizes" id="c-sizes"></div>
-        </div>
-
-        <div class="receipt">
-          <div class="r-line"><span id="r-base-l">Hoodie · Grey</span><span id="r-base">$60</span></div>
-          <div class="r-line"><span id="r-logo-l">Logo · Standard</span><span id="r-logo">$0</span></div>
-          <div class="r-line"><span id="r-word-l">Wordmark · Standard</span><span id="r-word">$0</span></div>
-          <div class="r-line"><span id="r-tag-l">Tag · Same as wordmark</span><span>$0</span></div>
-          <div class="r-line"><span>Shipping &amp; sales tax</span><span>Included</span></div>
-          <div class="r-line total"><span>Total</span><span id="r-total">$60</span></div>
-        </div>
-        <button class="btn" id="c-order" style="margin-top:14px" disabled><span>Select a size</span><span id="c-order-price">$60</span></button>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="mono"><span>© THEREIAM LLC · Baltimore, MD</span><span>Hand printed · Made to order</span><span class="f-tm">THEREIAM, In Plain Sight and the smiley logo are trademarks of THEREIAM LLC.</span></footer>
@@ -420,6 +312,7 @@
 <script src="ips-stage.js?v=20261230f"></script>
 <script src="thereiam-content.js?v=20261230a"></script>
 <script src="thereiam-firebase.js?v=20261230a"></script>
+<script src="ips-creator.js?v=20270101f"></script>
 <script src="ips-lookbook.js?v=20261230c"></script>
 <script src="ips-nav.js?v=20261230f"></script>
 <script>
@@ -461,19 +354,11 @@
     try{history.replaceState(null,'','#'+id);}catch(e){}
   }
   tabs.forEach(function(t){t.addEventListener('click',function(){showTab(t.dataset.tab);});});
-  if(['essentials','ones','creator','lookbook'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
-
-  function sizeRow(el, onPick){
-    el.innerHTML='';
-    SIZES.forEach(function(s){
-      var b=document.createElement('button'); b.textContent=s;
-      b.onclick=function(){el.querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); onPick(s);};
-      el.appendChild(b);
-    });
-  }
+  if(['essentials','ones','lookbook'].indexOf(location.hash.slice(1))>-1) showTab(location.hash.slice(1));
 
   /* ── 01 Essentials: one product, colors in a row, photos swipe straight into the next color ── */
   var grid=document.getElementById('ess-grid'), ESEL={c:0,size:''};
+  var CZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>';
   function colorOf(p){ var n=String(p.name||''); return n.indexOf('·')>-1 ? n.split('·').pop().trim() : n; }
   function titleOf(L){ var n=String(L[0].name||'Essential'); n=n.indexOf('·')>-1?n.split('·')[0].trim():n; return /hoodie/i.test(n)?n:n+' Hoodie'; }
   function renderEss(){
@@ -488,14 +373,14 @@
     el.innerHTML=
       '<h2 class="pd-title">'+esc(titleOf(ESS))+'</h2>'+
       '<div class="pd-media"><div class="pd-track">'+slides.map(function(x,i){ var p=ESS[x.c]; return '<div class="pd-slide'+(p.soldOut?' out':'')+'"><img src="'+esc(img(x.src,1400))+'" alt="'+esc(p.name)+' photo '+(x.k+1)+'" loading="'+(i<2?'eager':'lazy')+'" draggable="false"/></div>'; }).join('')+'</div>'+
-        '<button class="pd-arrow pd-prev" aria-label="Previous photo">&#8249;</button><button class="pd-arrow pd-next" aria-label="Next photo">&#8250;</button><div class="pd-bars"></div></div>'+
+        '<button class="pd-arrow pd-prev" aria-label="Previous photo">&#8249;</button><button class="pd-arrow pd-next" aria-label="Next photo">&#8250;</button><button class="pd-cz">'+CZ+'Customize</button><div class="pd-bars"></div></div>'+
       '<div class="pd-info">'+
         '<div class="pd-head"><div class="pd-color"></div><div class="pd-price"></div></div>'+
         '<p class="pd-desc">Printed by hand in Baltimore.</p>'+
         '<p class="pd-mem"><span>&#9679;</span> Every hoodie has a tag inside. Scan it and you&#8217;re a THEREIAM member.</p>'+
         '<div class="pd-spec mono"></div>'+
         '<div class="pd-sw">'+ESS.map(function(p,ci){ var P=pics(p); if(!P.length) P=['logo2.png']; return '<div class="row" data-c="'+ci+'">'+P.map(function(src,k){ return '<button class="'+(k?'':'first')+'" data-i="'+(starts[ci]+k)+'" aria-label="'+esc(colorOf(p))+' photo '+(k+1)+'"><img src="'+esc(img(src,200))+'" alt="" loading="lazy"/></button>'; }).join('')+'</div>'; }).join('')+'</div>'+
-        '<div class="pd-buy"><label class="pd-size"><select aria-label="Size"><option value="" disabled selected>Size</option>'+SIZES.map(function(z){return '<option>'+z+'</option>';}).join('')+'</select></label><button class="btn pd-order"></button></div>'+
+        '<div class="pd-buy"><label class="pd-size"><select aria-label="Size"><option value="" disabled selected>Size</option>'+SIZES.map(function(z){return '<option>'+z+'</option>';}).join('')+'</select></label><button class="btn pd-order"></button><button class="pd-cz2">Customize</button></div>'+
         '<div class="pd-fine mono">Price includes shipping and sales tax</div>'+
       '</div>';
     grid.appendChild(el);
@@ -531,6 +416,7 @@
     prev.onclick=function(){ go(cur-1); }; next.onclick=function(){ go(cur+1); };
     el.querySelectorAll('.pd-sw button').forEach(function(b){ b.onclick=function(){ go(+b.dataset.i); }; });
     el.tabIndex=-1; el.addEventListener('keydown',function(e){ if(e.target===sel) return; if(e.key==='ArrowRight'){ go(cur+1); e.preventDefault(); } if(e.key==='ArrowLeft'){ go(cur-1); e.preventDefault(); } });
+    el.querySelectorAll('.pd-cz,.pd-cz2').forEach(function(b){ b.onclick=function(){ IPSCreator.open(/black/i.test(colorOf(ESS[ESEL.c]))?'black':'grey'); }; });
     sel.onchange=function(){ ESEL.size=sel.value; sizeBox.classList.remove('need'); paintBuy(); };
     order.onclick=function(){
       var p=ESS[ESEL.c]; if(p.soldOut) return;
@@ -544,103 +430,12 @@
   matchMedia('(min-width:901px)').addEventListener('change',function(){ renderEss(); });
   renderEss();
 
-  /* ── 03 Creator: real photos, recolored ink ── */
-  var LAYERS={"creator-grey-front.jpg": [{"kind": "logo", "src": "mask-grey-front-logo.png", "l": 52.857, "t": 60.952, "w": 15.714, "h": 24.762}], "creator-grey-tag-detail.jpg": [{"kind": "tag", "src": "mask-grey-tag-detail-tag.png", "l": 30.0, "t": 20.952, "w": 20.714, "h": 69.048}], "creator-black-front.jpg": [{"kind": "logo", "src": "mask-black-front-logo.png", "l": 60.714, "t": 61.905, "w": 14.286, "h": 25.714}], "creator-black-tag-detail.jpg": [{"kind": "tag", "src": "mask-black-tag-detail-tag.png", "l": 40.714, "t": 27.619, "w": 17.857, "h": 65.714}], "creator-grey-back.jpg": [{"kind": "wordmark", "src": "mask-grey-back-logo.png", "l": 11.429, "t": 38.571, "w": 76.786, "h": 28.095}], "creator-black-back.jpg": [{"kind": "wordmark", "src": "mask-black-back-logo.png", "l": 17.5, "t": 28.571, "w": 71.786, "h": 26.19}]};
-  var BASES=[
-    {id:'grey',name:'Grey',c:'#bdbcb8',std:{n:'Black',c:'#141414'},photos:['creator-grey-front.jpg','creator-grey-back.jpg','creator-grey-tag-detail.jpg']},
-    {id:'black',name:'Black',c:'#1d1d1f',std:{n:'White',c:'#f4f1ea'},photos:['creator-black-front.jpg','creator-black-back.jpg','creator-black-tag-detail.jpg']}
-  ];
-  // Matte HTV colors (screen approximations)
-  var INKS=[{n:'White',c:'#eeeeec'},{n:'Black',c:'#1c1c1d'},{n:'Gray',c:'#8b8d90'},{n:'Red',c:'#be1e2d'},{n:'Orange',c:'#e8622a'},{n:'Yellow',c:'#f2c12e'},{n:'Green',c:'#1f7a45'},{n:'Royal Blue',c:'#2346a0'},{n:'Navy Blue',c:'#1e2745'},{n:'Purple',c:'#573b85'},{n:'Pink',c:'#ec8fb0'}];
-  var S={base:0,logo:-1,word:-1,tag:-2,size:null,photo:0};   // -1 = standard ink; tag -2 = same as wordmark
-  var gal=document.getElementById('cr-gallery'), thb=document.getElementById('cr-thumbs');
-  function logoInk(){ var b=BASES[S.base]; return S.logo<0 ? null : INKS[S.logo]; }
-  function wordInk(){ return S.word<0 ? null : INKS[S.word]; }
-  function tagInk(){ if(S.tag===-2) return wordInk(); return S.tag<0 ? null : INKS[S.tag]; }
-  function overlay(src,l){
-    return '<div class="ink" data-kind="'+l.kind+'" style="left:'+l.l+'%;top:'+l.t+'%;width:'+l.w+'%;height:'+l.h+'%;-webkit-mask-image:url('+l.src+');mask-image:url('+l.src+')"><img src="'+l.src+'" alt=""/></div>';
-  }
-  function buildGallery(){
-    var b=BASES[S.base]; S.photo=Math.min(S.photo,b.photos.length-1);
-    gal.innerHTML='<span class="g-tag mono">Your build</span>'+b.photos.map(function(src,i){
-      return '<div class="ph'+(i===S.photo?' on':'')+'"><img src="'+src+'" alt="'+b.name+' hoodie photo '+(i+1)+'"/>'+(LAYERS[src]||[]).map(function(l){return overlay(src,l);}).join('')+'</div>';
-    }).join('');
-    thb.innerHTML=b.photos.map(function(src,i){
-      return '<button class="'+(i===S.photo?'on':'')+'" aria-label="Photo '+(i+1)+'"><div class="ph on">'+'<img src="'+src+'" alt=""/>'+(LAYERS[src]||[]).map(function(l){return overlay(src,l);}).join('')+'</div></button>';
-    }).join('');
-    thb.querySelectorAll('button').forEach(function(btn,i){btn.onclick=function(){S.photo=i; gal.querySelectorAll('.ph').forEach(function(p,j){p.classList.toggle('on',i===j);}); thb.querySelectorAll('button').forEach(function(x,j){x.classList.toggle('on',i===j);});};});
-    paint();
-  }
-  // swipe the creator photos on phones
-  (function(){
-    var x0=null,y0=0;
-    gal.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
-    gal.addEventListener('touchend',function(e){
-      if(x0==null) return; var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
-      if(Math.abs(dx)<40||Math.abs(dy)>Math.abs(dx)) return;
-      var b=thb.querySelectorAll('button'), i=Math.max(0,Math.min(b.length-1,S.photo+(dx<0?1:-1)));
-      if(b[i]) b[i].click();
-    },{passive:true});
-  })();
-  function paint(){
-    var inks={logo:logoInk(),wordmark:wordInk(),tag:tagInk()};
-    document.querySelectorAll('#p-creator .ink').forEach(function(el){
-      var ink=inks[el.dataset.kind];
-      if(ink){el.style.backgroundColor=ink.c; el.classList.add('show');} else el.classList.remove('show');
-    });
-    update();
-  }
-  function update(){
-    var b=BASES[S.base], addL=S.logo<0?0:SET.addon, addW=S.word<0?0:SET.addon, total=SET.base+addL+addW;
-    var std='Standard ('+b.std.n+')';
-    var ln=S.logo<0?std:INKS[S.logo].n, wn=S.word<0?std:INKS[S.word].n;
-    var tn=S.tag===-2?'Same as wordmark':(S.tag<0?std:INKS[S.tag].n);
-    document.getElementById('base-name').textContent=b.name;
-    document.getElementById('logo-name').textContent=ln;
-    document.getElementById('tag-name').textContent=tn;
-    document.getElementById('word-name').textContent=wn;
-    document.getElementById('c-logo').textContent=addL?'+$'+addL:'Included';
-    document.getElementById('c-word').textContent=addW?'+$'+addW:'Included';
-    document.getElementById('r-base').textContent='$'+SET.base;
-    document.getElementById('cr-addon-note').textContent='+$'+SET.addon;
-    var tc=document.getElementById('tm-cr'); if(tc) tc.textContent='From $'+SET.base+' · Your colors';
-    document.getElementById('stage-name').textContent=b.name+' / '+ln.replace(/ \(.*\)/,'')+' + '+wn.replace(/ \(.*\)/,'');
-    document.getElementById('r-base-l').textContent='Hoodie · '+b.name;
-    document.getElementById('r-logo-l').textContent='Logo · '+ln;
-    document.getElementById('r-logo').textContent='$'+addL;
-    document.getElementById('r-word-l').textContent='Wordmark · '+wn;
-    document.getElementById('r-word').textContent='$'+addW;
-    document.getElementById('r-tag-l').textContent='Tag · '+tn;
-    document.getElementById('r-total').textContent='$'+total;
-    document.getElementById('c-order-price').textContent='$'+total;
-    var ob=document.getElementById('c-order'); ob.disabled=!S.size; ob.firstChild.textContent=S.size?'Order this build · '+S.size:'Select a size';
-    S.total=total;
-    S.ref=code(['CR',b.name,'L-'+(S.logo<0?'STD':INKS[S.logo].n),'W-'+(S.word<0?'STD':INKS[S.word].n),'T-'+(S.tag===-2?'SAME':S.tag<0?'STD':INKS[S.tag].n),S.size||'']);
-    S.summary=['Creator build','Hoodie: '+b.name,'Logo (smiley): '+ln,'Wordmark: '+wn,'Tag: '+tn,'Size: '+(S.size||'—'),'Price: $'+total].join('\n');
-  }
-  function swatchRow(id,items,key,after){
-    var w=document.getElementById(id); w.innerHTML='';
-    items.forEach(function(o){
-      var b=document.createElement('button'); b.className='sw'+(o.v===S[key]?' on':''); b.title=o.n; b.setAttribute('aria-label',o.n);
-      b.style.background=o.bg; if(o.label){b.innerHTML='<span class="sw-l">'+o.label+'</span>';}
-      b.onclick=function(){S[key]=o.v; w.querySelectorAll('.sw').forEach(function(x){x.classList.toggle('on',x===b);}); after();};
-      w.appendChild(b);
-    });
-  }
-  function dupe(){ return S.base===0?'Black':'White'; }   // the standard ink already covers this color
-  function inkItems(){ return INKS.map(function(k,i){return {v:i,n:k.n,bg:k.c};}).filter(function(o){return o.n!==dupe();}); }
-  function stdSwatch(){ var b=BASES[S.base]; return {v:-1,n:'Standard ('+b.std.n+')',bg:b.std.c,label:'STD'}; }
-  function renderSwatches(){
-    swatchRow('sw-base',BASES.map(function(b,i){return {v:i,n:b.name,bg:b.c};}),'base',function(){ if(S.logo>=0&&INKS[S.logo].n===dupe())S.logo=-1; if(S.word>=0&&INKS[S.word].n===dupe())S.word=-1; if(S.tag>=0&&INKS[S.tag].n===dupe())S.tag=-1; buildGallery(); renderSwatches();});
-    swatchRow('sw-logo',[stdSwatch()].concat(inkItems()),'logo',paint);
-    swatchRow('sw-word',[stdSwatch()].concat(inkItems()),'word',paint);
-    swatchRow('sw-tag',[stdSwatch()].concat(inkItems()),'tag',function(){document.getElementById('tag-same').classList.toggle('on',S.tag===-2); paint();});
-    document.getElementById('tag-same').classList.toggle('on',S.tag===-2);
-  }
-  document.getElementById('tag-same').onclick=function(){S.tag=-2; document.querySelectorAll('#sw-tag .sw').forEach(function(x){x.classList.remove('on');}); this.classList.add('on'); paint();};
-  renderSwatches(); buildGallery();
-  sizeRow(document.getElementById('c-sizes'),function(s){S.size=s; update();});
-  document.getElementById('c-order').onclick=function(){openOrder('Creator build',S.summary,payUrl((SET.links||{})[S.total],S.ref),S.total);};
+  /* ── Customize: full screen, in ips-creator.js ── */
+  IPSCreator.init({
+    price:function(){ return {base:SET.base,addon:SET.addon}; },
+    order:function(o){ openOrder('Creator build',o.summary,payUrl((SET.links||{})[o.total],code(o.ref)),o.total); },
+    toast:function(m){ toast(m); }
+  });
 
   /* ── 02 One-of-Ones ── */
   var ow=document.getElementById('ooo-wrap');
@@ -692,8 +487,10 @@
   document.addEventListener('thereiam:cloud-ready', function(){
     C = window.THEREIAM_CONTENT || C; SHOP = C.shop || SHOP;
     SET = settings(); PAY_ON = SET.live || TEST;
-    renderEss(); renderOOO(); renderLook(); update();
+    renderEss(); renderOOO(); renderLook(); IPSCreator.refresh();
   });
+
+  function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show');},2200); }
 
   /* ── Order modal ── */
   var modal=document.getElementById('modal'), cur='', curO=null;
@@ -735,8 +532,7 @@
   };
   window.closeOrder=function(){modal.classList.remove('show');};
   document.getElementById('m-dm').onclick=function(){
-    var t=document.getElementById('toast');
-    function go(){t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2200); window.open(IG,'_blank','noopener');}
+    function go(){toast('Order copied'); window.open(IG,'_blank','noopener');}
     logOrder('dm');
     if(navigator.clipboard){navigator.clipboard.writeText(cur).then(go,go);} else go();
   };
