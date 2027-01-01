@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
-  <title>THEREIAM — Archive</title>
+  <title>Archive · In Plain Sight</title>
   <meta name="description" content="The THEREIAM archive: photos, sightings and pieces from In Plain Sight." />
   <meta name="theme-color" content="#f3efe6" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -16,14 +16,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="In Plain Sight" />
-  <meta property="og:title" content="THEREIAM — Archive" />
+  <meta property="og:title" content="Archive · In Plain Sight" />
   <meta property="og:description" content="The THEREIAM archive: photos, sightings and pieces from In Plain Sight." />
   <meta property="og:url" content="https://inplainsight.us.com/page-archive" />
   <meta property="og:image" content="https://inplainsight.us.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="THEREIAM — Archive" />
+  <meta name="twitter:title" content="Archive · In Plain Sight" />
   <meta name="twitter:description" content="The THEREIAM archive: photos, sightings and pieces from In Plain Sight." />
   <meta name="twitter:image" content="https://inplainsight.us.com/og-image.jpg" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
@@ -48,8 +48,12 @@
     .pub-top-nav a.active{border-bottom:1px solid var(--ink);padding-bottom:1px;}
     .nav-gear{background:none;border:none;cursor:pointer;font-size:13px;color:var(--ink-dim);opacity:.4;padding:2px 4px;transition:opacity .2s;}
     .nav-gear:hover{opacity:1;}
-    .pub-nameplate{padding:18px 48px 14px;display:flex;align-items:center;justify-content:space-between;gap:24px;}
-    .pub-logo{height:30px;width:auto;opacity:.9;}
+    .pub-nameplate{padding:16px 48px 14px;display:flex;align-items:baseline;justify-content:space-between;gap:24px;}
+    .pub-title{font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,4vw,48px);font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--ink);}
+    .pub-title a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+    .pub-subtitle{font-family:'Playfair Display',Georgia,serif;font-size:13px;font-style:italic;color:var(--ink-mid);white-space:nowrap;}
+    .pub-date .ed-dot{color:inherit;text-decoration:none;cursor:default;padding:0 2px;}
+    @media(max-width:600px){.pub-nameplate{flex-direction:column;gap:4px;}.pub-title{font-size:clamp(28px,8vw,46px);}}
 .pub-spot{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 40px;text-decoration:none;color:var(--ink);flex-wrap:wrap;}
     .sp-eye{display:none;}
     @media(min-width:761px){
@@ -187,16 +191,17 @@
 
 <header class="pub-header">
   <div class="pub-topbar">
-    <span class="pub-date" id="pub-date-el">THEREIAM</span>
+    <span class="pub-date" id="pub-edition">Vol. 1 <a class="ed-dot" href="admin.html" aria-label="Admin" tabindex="-1">·</a> May 2026</span>
     <nav class="pub-top-nav">
       <a href="page-archive.html" class="active">Archive</a>
       <a href="page-shop.html">Shop</a>
-      <a href="index.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">In Plain Sight</a>
+      <a href="index.html" style="color:var(--ember);border:1px solid rgba(184,132,31,.3);padding:3px 10px;">Home</a>
       <a href="index.html#member" class="nav-acct"><span class="na-t">Log in</span></a>
     </nav>
   </div>
   <div class="pub-nameplate">
-    <img src="logo1.png" alt="THEREIAM" class="pub-logo"/>
+    <h1 class="pub-title"><a href="index.html">In Plain Sight</a></h1>
+    <span class="pub-subtitle">A community creative archive</span>
   </div>
   <div class="pub-tabs">
     <button class="pub-tab active" data-f="all">All</button>
@@ -257,8 +262,6 @@
 <script>
 /* THEREIAM Archive — built from thereiam-content.js + Firebase (via thereiam-firebase.js) */
 var filter = (location.hash.slice(1) || 'all').replace(/^podcasts$/, 'podcast');
-var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0 = new Date();
-document.getElementById('pub-date-el').textContent = 'THEREIAM · ' + mo[d0.getMonth()] + ' ' + d0.getDate() + ', ' + d0.getFullYear();
 
 function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function toArr(x) {
