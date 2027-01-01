@@ -5,7 +5,7 @@
   'use strict';
   var K = null, box = null, list = [], ready = false, route = '', focusCid = '', loadedAt = 0, ADMIN = 'martrell@thereiam.info';
   var IC = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  var TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.500l1.6-4.500A8.4 8.4 0 1 1 20.5 11.600z"/>'), SHARE = IC('<path d="M12 15V3.500M8 7.200l4-4 4 4M5 12v7.500h14V12"/>'), BACK = IC('<path d="M14.5 5.5 8 12l6.5 6.5"/>'), MORE = IC('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>');
+  var TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.500l1.6-4.500A8.4 8.4 0 1 1 20.5 11.600z"/>'), SHARE = IC('<path d="M12 15V3.500M8 7.200l4-4 4 4M5 12v7.500h14V12"/>'), BACK = IC('<path d="M14.5 5.5 8 12l6.5 6.5"/>'), REPLY = IC('<path d="M9.5 6 4 11.5l5.5 5.5M4.5 11.5H14a6 6 0 0 1 6 6v1"/>'), MORE = IC('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/>');
   function esc(s) { return K.esc(s); }
   function smile(id) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
   function name(c) { var P = K.prof(c.uid), h = K.shown(K.handle(c), !!P.badge); return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h); }
@@ -117,7 +117,7 @@
       var node = function (c, d) {
         var n = count(c._k), s = shut[c._k];
         return '<div class="fm-r' + (d > 5 ? ' deep' : '') + (s ? ' shut' : '') + '" data-c="' + esc(c._k) + '"><div class="fm-rh"><button class="fm-p" data-u="' + esc(c.uid) + '">' + av(c) + '<b>' + name(c) + '</b></button><button class="fm-t" aria-expanded="' + !s + '">' + esc(K.ago(c.at)) + (c.edited ? ' · edited' : '') + (s && n ? ' · ' + n + ' more' : '') + '</button></div>' +
-          (s ? '' : '<div class="fm-rt">' + K.mentions(c.text) + '</div><div class="fm-ra"><button data-a="re">Reply</button><button data-a="mo" aria-label="Options">' + MORE + '</button></div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
+          (s ? '' : '<div class="fm-rt">' + K.mentions(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button></div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
       };
       host.innerHTML = (kids[''] || []).map(function (c) { return node(c, 0); }).join('');
       box.querySelector('.fm-post .fm-c span').textContent = all.length || '';
