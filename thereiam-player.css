@@ -40,12 +40,12 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
   position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
   width: min(720px, calc(100vw - 24px));
   transform: translate(-50%, 0);
-  height: 64px; padding: 0 10px 0 8px;
+  height: 64px; padding: 0 16px 0 18px;
   display: flex; align-items: center; gap: 8px;
-  background: var(--tp-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
-  border: 1px solid var(--tp-rule); border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(26,22,18,0.14), 0 1px 0 rgba(255,255,255,0.6) inset;
+  background: rgba(252,250,246,.74);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgba(26,22,18,.11); border-radius: 32px;
+  box-shadow: 0 8px 30px rgba(26,22,18,.13), 0 1px 0 rgba(255,255,255,.75) inset, 0 -1px 0 rgba(255,255,255,.35) inset;
   z-index: 9500; overflow: hidden;
   transition: transform .5s var(--tp-ease), opacity .35s ease;
 }
@@ -79,7 +79,7 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 .tr4 .tr-scrub-fill { background: var(--tp-ink); }
 .tr4 .tr-scrub-knob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--tp-ink); box-shadow: 0 1px 4px rgba(0,0,0,.25); transform: scale(0); transition: transform .2s var(--tp-ease); }
 
-.tr4 .tr-mini-scrub { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; }
+.tr4 .tr-mini-scrub { position: absolute; left: 34px; right: 34px; bottom: 0; height: 12px; }
 .tr4 .tr-mini-scrub .tr-scrub-track { top: auto; bottom: 0; margin: 0; height: 3px; border-radius: 0; background: transparent; }
 .tr4 .tr-mini-scrub .tr-scrub-fill { background: var(--tp-accent); border-radius: 0; }
 .tr4 .tr-mini-scrub .tr-scrub-buf { border-radius: 0; }
@@ -268,14 +268,13 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
 /* ── phones ─────────────────────────────────────── */
 @media (max-width: 640px) {
   .tr4 .tr-hide-sm { display: none !important; }
-  /* docked: edge to edge on the bottom of the screen, filling the space around the home bar.
-     The side padding keeps the cover art and buttons clear of the phone's rounded corners */
-  .tr4 .tr-mini { left: 0; right: 0; bottom: 0; width: auto; transform: none; box-sizing: border-box; height: calc(54px + env(safe-area-inset-bottom) * .62); padding: 0 max(12px, env(safe-area-inset-bottom) * .68) calc(env(safe-area-inset-bottom) * .62); border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 24px rgba(26,22,18,.07); }
-  .tr4.tr-hidden .tr-mini { transform: translateY(110%); }
-  .tr4 .tr-mini-scrub { top: 0; bottom: auto; }
-  .tr4 .tr-mini-scrub .tr-scrub-track { top: 0; bottom: auto; }
-  .tr4 .tr-toast { bottom: calc(70px + env(safe-area-inset-bottom) * .62); }
-  .tr4 .tr-mini-art { width: 44px; height: 44px; }
+  /* a floating pill, clear of the screen's edges and rounded corners. Seeking lives in the full player */
+  .tr4 .tr-mini { left: 16px; right: 16px; bottom: calc(10px + env(safe-area-inset-bottom) * .5); width: auto; transform: none; box-sizing: border-box; height: 52px; padding: 0 10px 0 14px; border-radius: 26px; }
+  .tr4.tr-hidden .tr-mini { transform: translateY(190%); }
+  .tr4 .tr-mini-scrub { display: none; }
+  .tr4 .tr-toast { bottom: calc(76px + env(safe-area-inset-bottom) * .5); }
+  .tr4 .tr-mini-art { width: 34px; height: 34px; border-radius: 7px; }
+  .tr4 .tr-mini-title { font-size: 14.5px; line-height: 1.25; } .tr4 .tr-mini-sub { font-size: 13px; line-height: 1.2; margin-top: 0; }
   .tr4 .tr-sheet { top: 0; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; transform: translateY(100%); }
   .tr4.sheet-open .tr-sheet { transform: none; }
   .tr4 .tr-sheet-top { padding-top: max(10px, env(safe-area-inset-top)); }

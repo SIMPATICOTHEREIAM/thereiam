@@ -126,7 +126,7 @@ article.ph { margin: 0 0 64px; }
 .ph-add svg { width: 26px; height: 26px; }
 /* the + is on Photography, Words and Forum */
 .has-add .ph-add { display: grid; }
-.has-add.tr-page .ph-add { bottom: calc(72px + env(safe-area-inset-bottom) * .62); }
+.has-add.tr-page .ph-add { bottom: calc(76px + env(safe-area-inset-bottom) * .5); }
 .has-add .watermark, .on-forum .watermark { display: none !important; }
 .ph .smile-btn:not(.lit) img { filter: opacity(.88) !important; }
 .ph .smile-btn.lit img { filter: invert(47%) sepia(62%) saturate(900%) hue-rotate(4deg) !important; }
@@ -259,8 +259,8 @@ article.ph { margin: 0 0 64px; }
   .forum-section .fm-join { position: fixed; z-index: 70; left: 16px; right: 16px; width: auto; bottom: calc(14px + env(safe-area-inset-bottom) * .6); height: 52px; padding: 0 22px; border-radius: 26px; font-size: 16.5px; background: rgba(255,253,249,.8); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); box-shadow: 0 0 0 1px rgba(26,22,18,.12), 0 6px 22px rgba(26,22,18,.12); }
   .forum-section .fm-jump:not([hidden]) { display: grid; place-items: center; position: fixed; z-index: 70; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom) * .6); width: 44px; height: 44px; border-radius: 50%; background: #ebe6da; box-shadow: 0 3px 12px rgba(26,22,18,.14); }
   .fm-jump svg { width: 22px; height: 22px; }
-  .on-forum.tr-page .fm-join { bottom: calc(66px + env(safe-area-inset-bottom) * .62); }
-  .on-forum.tr-page .fm-jump:not([hidden]) { bottom: calc(128px + env(safe-area-inset-bottom) * .62); }
+  .on-forum.tr-page .fm-join { bottom: calc(72px + env(safe-area-inset-bottom) * .5); }
+  .on-forum.tr-page .fm-jump:not([hidden]) { bottom: calc(134px + env(safe-area-inset-bottom) * .5); }
   .on-forum.tr-page .forum-section { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   .forum-section:has(.fm-ed) .fm-join, .forum-section:has(.fm-ed) .fm-jump { display: none !important; }
   .fm-nav.post ~ .fm-op, .fm-nav.post ~ .fm-re { animation: fmin .26s cubic-bezier(.2,.7,.2,1); }
