@@ -1033,9 +1033,11 @@ $('dr-save').onclick = async function () {
     var prev = dr.id ? cloud[key][dr.id] || {} : {};
     data.createdAt = prev.createdAt || now(); data.updatedAt = now();
     if (dr.sub && dr.sub.id) data.fromSubmission = dr.sub.id;
-    if (dr.sub && dr.sub.id && subs[dr.sub.id] && subs[dr.sub.id].uid) data.by = subs[dr.sub.id].uid;
+    // work sent in as Anonymous never carries the person's account, because published work is public
+    var sb0 = dr.sub && dr.sub.id && subs[dr.sub.id]; if (sb0 && sb0.name === 'Anonymous') data.anon = true; else if (sb0 && sb0.uid) data.by = sb0.uid;
     var id = dr.id;
     var merged = Object.assign({}, prev, data);
+    if (merged.anon) delete merged.by;
     cleared.forEach(function (k) { delete merged[k]; });   // emptied fields really go away
     if (id) await api('PUT', '/content/' + key + '/' + id, merged);
     else { var r = await api('POST', '/content/' + key, data); id = r.name; merged = data; }
@@ -1868,7 +1870,7 @@ async function start() {
   $('main').innerHTML = '<div class="empty" style="padding:120px 0"><b>Loading…</b></div>';
   try { await load(); await loadCommunity(); } catch (e) { toast('Couldn’t reach the database'); }
   // published work remembers who made it, so their profile can show it
-  ['sightings', 'archive'].forEach(function (sec) { var C = cloud[sec] || {}; Object.keys(C).forEach(function (k) { var e = C[k], sb = e && e.fromSubmission && subs[e.fromSubmission]; if (sb && sb.uid && !e.by) { e.by = sb.uid; api('PATCH', '/content/' + sec + '/' + k, { by: sb.uid }).catch(function () {}); } }); });
+  ['sightings', 'archive'].forEach(function (sec) { var C = cloud[sec] || {}; Object.keys(C).forEach(function (k) { var e = C[k], sb = e && e.fromSubmission && subs[e.fromSubmission]; if (sb && sb.uid && !e.by && !e.anon && sb.name !== 'Anonymous') { e.by = sb.uid; api('PATCH', '/content/' + sec + '/' + k, { by: sb.uid }).catch(function () {}); } }); });
   route();
 }
 (function boot() {

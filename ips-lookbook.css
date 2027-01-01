@@ -270,3 +270,27 @@ article.ph { margin: 0 0 64px; }
 .sx-ta.talk { flex: none !important; min-height: 110px !important; } .sx-ta.talk + .sx-ph { margin-top: 14px; }
 @keyframes fmin { from { opacity: 0; transform: translateX(28px); } }
 @media (prefers-reduced-motion: reduce) { .fm-op, .fm-re { animation: none !important; } }
+
+/* ── a person's page ── */
+.prof-section { padding-top: 0 !important; position: relative; }
+.pf-nav { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; padding: calc(10px) 16px; }
+.pf-nav svg { width: 22px; height: 22px; display: block; }
+.pf-head { margin: 0 -32px; padding: 84px 32px 20px; color: #fbf8f1; background: linear-gradient(170deg, var(--tone), #1a1612 74%); }
+.pf-av .ipc-av { width: 92px; height: 92px; font-size: 36px; box-shadow: 0 0 0 2px rgba(255,255,255,.22); }
+.pf-n { display: flex; align-items: baseline; gap: 16px; margin-top: 14px; } .pf-n h1 { font: 700 27px/1.2 Inter, -apple-system, sans-serif; letter-spacing: -.02em; margin: 0; overflow-wrap: anywhere; } .pf-n .tia { filter: none; }
+.forum-section .pf-edit { font-size: 15px; font-weight: 500; opacity: .85; height: 36px; }
+.pf-t { font-size: 14px; opacity: .75; margin-top: 3px; }
+.pf-st { display: flex; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.14); } .pf-st div { flex: 1; } .pf-st div + div { border-left: 1px solid rgba(255,255,255,.14); padding-left: 16px; }
+.pf-st b { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; } .pf-st span { font-size: 12.5px; opacity: .7; }
+.pf-tabs { position: sticky; top: 0; z-index: 2; display: flex; margin: 0 -32px; padding: 0 20px; background: #fffdf9; border-bottom: 1px solid var(--rule, rgba(26,22,18,.1)); overflow-x: auto; scrollbar-width: none; }
+.forum-section .pf-tabs button { flex: 1 0 auto; height: 50px; padding: 0 12px; font-size: 15px; font-weight: 500; color: var(--ink-mid, #77706a); border-bottom: 2px solid transparent; }
+.forum-section .pf-tabs [aria-selected=true] { color: #1a1612; font-weight: 600; border-color: #1a1612; }
+.pf-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 2px -32px 0; } .pf-g a { display: block; aspect-ratio: 1; background: #ece7db; } .pf-g img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-i { display: block; padding: 15px 0; border-bottom: 1px solid var(--rule, rgba(26,22,18,.1)); color: inherit; text-decoration: none; } .pf-i b { display: block; font-size: 16.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.pf-i p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #4c463e; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .pf-i p:first-child { margin: 0; color: inherit; } .pf-i small { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-dim, #8d857b); }
+.fm-text a, .fm-rt a { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; } .fm-text b, .fm-rt b { font-weight: 600; }
+@media (max-width: 899px) {
+  .pf-nav { position: fixed; padding-top: calc(8px + env(safe-area-inset-top)); z-index: 60; pointer-events: none; } .pf-nav > * { pointer-events: auto; }
+  .pf-head { margin: 0 -16px; padding: calc(74px + env(safe-area-inset-top)) 16px 18px; } .pf-tabs { margin: 0 -16px; padding: 0 4px; position: static; } .pf-g { margin: 2px -16px 0; }
+  .on-user .forum-section.prof-section { min-height: 100dvh; }
+}

@@ -15,6 +15,9 @@
   function pics(t) { var out = []; String(t.text || '').replace(PICS, function (m, u) { out.push(u); return ''; }); return out.slice(0, 6); }
   function packed(text, urls) { var p = (urls || []).map(function (u) { return '\n\n![](' + u + ')'; }).join(''); return (text.slice(0, 20000 - p.length) + p).trim(); }
   function strip(t) { var p = pics(t); return p.length ? '<div class="fm-pics' + (p.length > 1 ? ' many' : '') + '">' + p.map(function (u) { return '<img loading="lazy" alt="" src="' + esc(u.replace('/upload/', '/upload/c_limit,w_1100,h_1400,f_auto,q_auto/')) + '"/>'; }).join('') + '</div>' : ''; }
+  // **bold**, *italic* and web links
+  function rich(t) { return K.mentions(t).replace(/(^|\s)(https?:\/\/[^\s<]+[^\s<.,!?)])/g, '$1<a href="$2" target="_blank" rel="noopener nofollow ugc">$2</a>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,!?)]|$)/gm, '$1<i>$2</i>'); }
+  function plain(t) { return String(t || '').replace(PICS, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,!?)]|$)/gm, '$1$2').trim(); }
   function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function esc(s) { return K.esc(s); }
   function smile(id) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
@@ -69,7 +72,7 @@
     var L = shownList(), host = box.querySelector('.fm-list');
     if (!L.length) { host.innerHTML = '<div class="ips-empty">' + (find ? 'Nothing matches that.' : sortBy === 'mine' ? 'You haven’t posted yet.' : 'Nothing here yet.') + '</div>'; return; }
     host.innerHTML = L.map(function (t, i) {
-      var w = words(t);
+      var w = plain(t.text);
       return '<article class="fm-i' + (READ[t._k] ? ' read' : '') + '" data-i="' + i + '"><div class="fm-ih">' + who(t) + '<button class="fm-more" aria-label="Options">' + MORE + '</button></div><a class="fm-l" href="#forum/' + esc(t._k) + '"><h2>' + esc(t.title) + '</h2>' + (w ? '<p>' + esc(w.replace(/\s+/g, ' ').slice(0, 320)) + '</p>' : '') + '</a>' + strip(t) + bar(t) + '</article>';
     }).join('');
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); var t = L[+e.target.dataset.i]; IPSMembers.count('t_' + t._k).then(function (n) { CNT[t._k] = n; e.target.querySelector('.fm-c span').textContent = n || ''; }).catch(function () {}); }); }, { rootMargin: '300px' });
@@ -92,9 +95,9 @@
       READ[t._k] = 1; try { var ks = Object.keys(READ); if (ks.length > 400) delete READ[ks[0]]; localStorage.setItem('ips_forum_read', JSON.stringify(READ)); } catch (e) {}
       var a = K.auth(), w = words(t);
       box.innerHTML = '<div class="fm-nav post"><button class="fm-rd fm-back" aria-label="Back to the forum">' + LEFT + '</button><span class="fm-pill"><button class="fm-so" aria-label="Sort replies">' + SORT + '</button><button class="fm-more" aria-label="Options">' + MORE + '</button>' + (a ? '<button class="fm-me" aria-label="Your account">' + av({ uid: a.uid, name: '' }) + '</button>' : '') + '</span></div><div class="fm-op">' +
-        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (w ? '<div class="fm-text">' + K.mentions(w) + '</div>' : '') + strip(t) + bar(t) + '</article></div><div class="fm-band"></div><div class="fm-form"></div><div class="fm-re"></div><button class="fm-jump" aria-label="Next reply" hidden>' + DOWN + '</button>';
+        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (w ? '<div class="fm-text">' + rich(w) + '</div>' : '') + strip(t) + bar(t) + '</article></div><div class="fm-band"></div><div class="fm-form"></div><div class="fm-re"></div><button class="fm-jump" aria-label="Next reply" hidden>' + DOWN + '</button>';
       box.querySelector('.fm-back').onclick = back;
-      var mb = box.querySelector('.fm-me'); if (mb) { mb.onclick = function () { IPSMembers.go(); }; K.ensureMe().then(function () { return K.profiles([a.uid]); }).then(function () { if (mb.isConnected) mb.innerHTML = av({ uid: a.uid, name: '' }); }).catch(function () {}); }
+      var mb = box.querySelector('.fm-me'); if (mb) { mb.onclick = function () { K.card(a.uid); }; K.ensureMe().then(function () { return K.profiles([a.uid]); }).then(function () { if (mb.isConnected) mb.innerHTML = av({ uid: a.uid, name: '' }); }).catch(function () {}); }
       box.querySelector('.fm-jump').onclick = function () {
         var top = box.querySelector('.fm-nav').getBoundingClientRect().bottom + 4, n = Array.prototype.filter.call(box.querySelectorAll('.fm-re > .fm-r'), function (r) { return r.getBoundingClientRect().top > top + 12; })[0];
         scrollTo({ top: n ? n.getBoundingClientRect().top + scrollY - top : document.documentElement.scrollHeight, behavior: 'smooth' });
@@ -149,7 +152,7 @@
         if (!K.auth() || !m || !m.username) { form.innerHTML = '<button class="fm-join">' + (m ? 'Pick a username to join in' : 'Log in to join in') + '</button>'; form.firstChild.onclick = function () { IPSMembers.go(); }; return; }
         form.innerHTML = '<button class="fm-join">Join the conversation</button>';
         form.firstChild.onclick = function () {
-          var f = editor('', 10000, 'Reply', function (v) { return send(v).then(paintForm); }, paintForm, 'Say what you think');
+          var f = editor('', 10000, 'Reply', function (v) { return send(v).then(paintForm); }, paintForm, '');
           form.innerHTML = ''; form.appendChild(f); f.querySelector('textarea').focus();
         };
       });
@@ -162,7 +165,7 @@
       var node = function (c, d) {
         var n = count(c._k), s = shut[c._k];
         return '<div class="fm-r' + (d > 5 ? ' deep' : '') + (s ? ' shut' : '') + '" data-c="' + esc(c._k) + '"><div class="fm-rh"><button class="fm-p" data-u="' + esc(c.uid) + '">' + av(c) + '<b>' + name(c) + '</b></button><button class="fm-t" aria-expanded="' + !s + '">' + esc(K.ago(c.at)) + (c.edited ? ' · edited' : '') + (s && n ? ' · ' + n + ' more' : '') + '</button></div>' +
-          (s ? '' : '<div class="fm-rt">' + K.mentions(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button>' + smile('r_' + c._k) + '</div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
+          (s ? '' : '<div class="fm-rt">' + rich(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button>' + smile('r_' + c._k) + '</div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
       };
       host.innerHTML = (kids[''] || []).map(function (c) { return node(c, 0); }).join('');
       box.querySelector('.fm-post .fm-c span').textContent = all.length || ''; CNT[t._k] = all.length; box.querySelector('.fm-jump').hidden = (kids[''] || []).length < 3; restore();
@@ -193,6 +196,7 @@
   window.IPSForum = {
     left: function () { document.body.classList.remove('fm-in'); fromList = false; },
     on: function () { return ready; },
+    plain: plain,
     render: function (el, id, cid) {
       box = el; if (!K) return; if (!document.body.classList.contains('fm-in')) { document.body.classList.add('fm-in'); el.innerHTML = ''; route = ''; listY = 0; if (!cid) scrollTo(0, 0); } var was = route, same = route === (id || '') && el.firstChild; route = id || ''; if (cid) focusCid = cid;
       if (!el.firstChild) el.innerHTML = '<div class="ipc-wait"></div>';

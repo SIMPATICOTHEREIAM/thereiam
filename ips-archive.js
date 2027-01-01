@@ -9,7 +9,7 @@
 
   var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
   var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
-  var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'forum', 'member'];
+  var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'forum', 'member', 'user'];
   var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast', community: 'forum' };
   var state = { tab: 'all', sub: '', wordType: 'All' };
   function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab === 'forum' && state.thread ? 'forum/' + state.thread + (state.focusC ? '/c/' + state.focusC : '') : state.tab; }
@@ -32,7 +32,7 @@
   function gather() {
     // only real photos of THEREIAM out in the world (entries with no photo, or the old logo placeholders, are skipped)
     data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); }).map(function (s, i) {
-      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', set: s.fromSubmission || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '', at: Date.parse(s.createdAt) || 0 };
+      return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', set: s.fromSubmission || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '', anon: !!s.anon, at: Date.parse(s.createdAt) || 0 };
     }).sort(function (a, b) { return byNewest(a, b) || b.at - a.at; });   // same month: latest post first
     // photos sent in together are one post: one caption, one set of smiles and comments, swipe through
     data.posts = []; var bySet = {};
@@ -102,7 +102,7 @@
             return '<div class="ph-s"' + (wide ? ' role="button" tabindex="0"' : '') + '><img data-id="' + esc(q.id) + '" src="' + esc(img(q.url, 1290)) + '" alt="' + esc((q.caption || 'Photo' + (q.city ? ' in ' + q.city : '')) + (n > 1 ? ', ' + (k + 1) + ' of ' + n : '')) + '" decoding="async" draggable="false" loading="' + (i < 2 && !k ? 'eager' : 'lazy') + '"/></div>';
           }).join('') + '</div>' + (n > 1 ? '<span class="ph-n">1/' + n + '</span><button class="ph-ar l" aria-label="Previous photo" hidden>' + I_L + '</button><button class="ph-ar r" aria-label="Next photo">' + I_R + '</button>' : '') + '</div>' +
           (n > 1 ? '<div class="ph-dots" aria-hidden="true">' + po.photos.map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') +
-          '<div class="ph-bar"><button class="ph-who"><span class="ph-av"><img src="' + SMILEY + '" alt=""/></span><span class="ph-name">' + (p.by ? '' : 'thereiam') + '</span></button>' +
+          '<div class="ph-bar"><button class="ph-who"><span class="ph-av"><img src="' + SMILEY + '" alt=""/></span><span class="ph-name">' + (p.anon ? 'Anonymous' : p.by ? '' : 'thereiam') + '</span></button>' +
             smile(p.id, false, po) +
             (window.IPSMembers ? '<button class="ph-b ph-talk" aria-label="Comments">' + I_TALK + '<span></span></button>' : '') +
             '<button class="ph-b lk-share" aria-label="Share">' + I_SHARE + '<span></span></button></div>' +
@@ -325,12 +325,13 @@
     if (readId) state.readPending = readId;
     if (/^photo\//.test(tab || '')) { state.photoPending = tab.slice(6); tab = 'photography'; }
     var thread = ''; if (/^forum\//.test(tab || '')) { thread = tab.slice(6); tab = 'forum'; }
+    var person = ''; if (/^u\//.test(tab || '')) { person = tab.slice(2); tab = 'user'; }
     tab = ALIAS[tab] || tab;
     state.sub = tab === 'music' ? sub : '';
     if (window.IPSMusic) IPSMusic.setRoute(state.sub);
     if (TABS.indexOf(tab) < 0) tab = 'all';
     if (tab !== state.tab && tab === 'words') state.wordType = 'All';
-    if (tab === 'forum') { if (state.tab && state.tab !== 'forum') window.IPSPrevTab = state.tab; } else if (window.IPSForum) IPSForum.left();
+    if (tab === 'forum') { if (state.tab && state.tab !== 'forum' && state.tab !== 'user') window.IPSPrevTab = state.tab; } else if (tab !== 'user' && window.IPSForum) IPSForum.left();
     state.tab = tab;
     document.querySelectorAll('.pub-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     slideTabs();
@@ -341,11 +342,12 @@
       if (all && sec === 'music' && !m) on = false;
       if (all && sec === 'podcast' && !p) on = false;
       if (all && sec === 'photography' && !data.photos.length) on = false;
-      if (sec === 'member' || sec === 'forum') on = tab === sec;
+      if (sec === 'member' || sec === 'forum' || sec === 'user') on = tab === sec;
       el.hidden = !on;
     });
     document.body.classList.toggle('on-acct', tab === 'member');
-    document.body.classList.toggle('on-forum', tab === 'forum');
+    document.body.classList.toggle('on-forum', tab === 'forum' || tab === 'user');
+    document.body.classList.toggle('on-user', tab === 'user');
     if (tab !== 'photography') document.body.classList.remove('on-photos');
     if (tab === 'member') document.body.classList.remove('has-add');
     if (tab === 'member') {
@@ -354,6 +356,7 @@
     }
     state.memberOn = false;
     addBtn(); document.body.classList.toggle('has-add', /^(photography|words)$/.test(tab));
+    if (tab === 'user') { if (window.IPSProfile) IPSProfile.render($('user-view'), person); return; }
     if (tab === 'forum') { state.thread = thread; if (window.IPSForum) { var fc = state.focusC; state.focusC = ''; IPSForum.render($('forum-view'), thread, fc); } return; }
     renderPhotos(all ? LIMIT.photography : 0);
     renderWords(all ? LIMIT.words : 0);
@@ -421,6 +424,7 @@
   }
   function wireWho(post, p) {
     var b = post.querySelector('.ph-who'); if (!b || !window.IPSMembers || !IPSMembers.poster) return;
+    if (p.anon) { b.style.cursor = 'default'; return; }
     IPSMembers.poster(p.by).then(function (P) {
       if (!P) return; b._uid = P.uid;
       if (P.username || P.name) b.querySelector('.ph-name').textContent = P.username || P.name;
