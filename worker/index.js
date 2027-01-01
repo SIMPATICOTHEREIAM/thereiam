@@ -33,7 +33,7 @@ async function caller(req) {
 
 function postLink(pid, cid) { const c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '/#photo/' + pid + c : /^p_/.test(pid) ? '/#words/' + pid + c : '/#all'; }
 const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-const who = (n) => (n === 'thereiam' ? 'THEREIAM' : '@' + n);
+const who = (n) => (n === 'thereiam' ? 'THEREIAM' : n);
 
 /* who a post belongs to: the person whose submission it came from, otherwise THEREIAM */
 async function ownerOf(d, pid) {
@@ -102,8 +102,8 @@ async function handle(req, env) {
     await d.patch('/likepush/' + pid, { at: Date.now(), n: total });
     const fresh = total - (last.n || 0), name = postName(pid, o.e);
     await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: pid, at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh) }) });
-    const body = (name ? name + ': ' : '') + (fresh > 1 && last.n ? fresh + ' new smiles' : 'someone smiled') + ' · ' + total + ' total';
-    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: 'Likes', body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
+    const title = last.n && fresh > 1 ? fresh + ' new smiles' : 'New smile', body = short((/^s_/.test(pid) ? o.e && o.e.caption : '') || name || 'On your post', 80);
+    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title, body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
   }
 
   const me = await caller(req); if (!me) return json({ error: 'sign in' }, 401);
@@ -125,8 +125,8 @@ async function handle(req, env) {
     await d.patch('/notifs/' + to + '/' + nid, { pushed: true });
     const isReply = n.type === 'reply';
     const sent = await deliver(env, d, [to], {
-      title: isReply ? 'Replies' : 'Mentions',
-      body: who(n.fromName || 'someone') + ': ' + short(strip(n.text), 130), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
+      title: who(n.fromName || 'someone'),
+      body: (isReply ? 'Replied: ' : 'Mentioned you: ') + short(strip(n.text), 110), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
     }, true, null, isReply ? 'replies' : 'mentions');
     return json({ ok: true, sent });
   }
@@ -140,7 +140,7 @@ async function handle(req, env) {
     await d.patch('/roommsg/' + rid + '/' + mid, { pushed: true });
     const to = Object.keys(room.members).filter((u) => u !== me.uid);
     const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
-    const sent = await deliver(env, d, to, { title: 'Rooms', body: who(fromName || 'someone') + ': ' + short(m.text, 130), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
+    const sent = await deliver(env, d, to, { title: who(fromName || 'someone'), body: short(m.text, 120), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
     return json({ ok: true, sent });
   }
 
@@ -150,7 +150,7 @@ async function handle(req, env) {
     const room = await d.get('/rooms/' + rid);
     if (!room || room.a !== me.uid || !room.members || !room.members[uid] || uid === me.uid) return json({ ok: false });
     const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
-    return json({ ok: true, sent: await deliver(env, d, [uid], { title: 'Rooms', body: who(fromName || 'someone') + ' added you to a private room', url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms') });
+    return json({ ok: true, sent: await deliver(env, d, [uid], { title: who(fromName || 'someone'), body: 'Added you to a private room', url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms') });
   }
 
   // a report: let THEREIAM know there's something to look at
@@ -177,7 +177,7 @@ async function handle(req, env) {
     const title = short(b.title || postName(pid, o.e), 120); if (title) n.title = title;
     if (b.thumb && /^https:\/\//.test(b.thumb)) n.thumb = String(b.thumb).slice(0, 300);
     const made = await (await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify(n) })).json().catch(() => ({}));
-    const sent = await deliver(env, d, [o.uid], { title: 'Comments', body: who(fromName || 'someone') + ': ' + short(strip(c.text), 130), url: withQ(postLink(pid, cid), made && made.name ? 'rn=' + made.name : ''), tag: 'c-' + cid }, true, null, 'comments');
+    const sent = await deliver(env, d, [o.uid], { title: who(fromName || 'someone'), body: 'Commented: ' + short(strip(c.text), 110), url: withQ(postLink(pid, cid), made && made.name ? 'rn=' + made.name : ''), tag: 'c-' + cid }, true, null, 'comments');
     return json({ ok: true, sent });
   }
 
@@ -187,11 +187,11 @@ async function handle(req, env) {
     const o = await d.get('/orders/' + keyOf(b.id)); if (!o || !o.uid) return json({ ok: false });
     const item = short(o.item || 'your order', 60);
     const M = {
-      confirmed: ['Orders', item + ': confirmed'],
-      printing: ['Orders', item + (o.kind === 'gold' ? ': packing now' : ': printing now')],
-      shipped: ['Orders', item + ': shipped' + (o.carrier ? ' with ' + o.carrier : '')],
-      delivered: ['Orders', item + ': delivered'],
-      cancelled: ['Orders', item + ': cancelled']
+      confirmed: ['Order confirmed', item],
+      printing: [o.kind === 'gold' ? 'Packing your order' : 'Printing your order', item],
+      shipped: ['Shipped' + (o.carrier ? ' with ' + o.carrier : ''), item],
+      delivered: ['Delivered', item],
+      cancelled: ['Order cancelled', item]
     }[o.status];
     if (!M) return json({ ok: false });
     return json({ ok: true, sent: await deliver(env, d, [o.uid], { title: M[0], body: M[1], url: '/?tab=orders#member', tag: 'o-' + b.id }, true, null, 'orders') });
@@ -200,14 +200,14 @@ async function handle(req, env) {
   if (b.kind === 'sub') {
     const s = await d.get('/submissions/' + keyOf(b.id)); if (!s || !s.uid) return json({ ok: false });
     const t = s.title ? '“' + short(s.title, 50) + '”' : 'Your submission';
-    const M = s.status === 'published' ? ['Submissions', t + ': in the archive'] : s.status === 'archived' ? ['Submissions', t + ': not this time'] : null;
+    const M = s.status === 'published' ? ['You’re in the archive', t] : s.status === 'archived' ? ['Not this time', t] : null;
     if (!M) return json({ ok: false });
     return json({ ok: true, sent: await deliver(env, d, [s.uid], { title: M[0], body: M[1], url: '/?tab=submissions#member', tag: 's-' + b.id }, true, null, 'submissions') });
   }
 
   if (b.kind === 'won') {
     const g = await d.get('/giveaways/' + keyOf(b.id)); if (!g || !g.winner || !g.winner.uid) return json({ ok: false });
-    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'Community', body: 'You won: ' + short(g.title || 'the giveaway', 80), url: '/?tab=community#member', tag: 'w-' + b.id }, true, null, 'community') });
+    return json({ ok: true, sent: await deliver(env, d, [g.winner.uid], { title: 'You won', body: short(g.title || 'The giveaway', 80), url: '/?tab=community#member', tag: 'w-' + b.id }, true, null, 'community') });
   }
 
   // a new vote or giveaway: every member with notifications on
@@ -216,8 +216,8 @@ async function handle(req, env) {
     const [mem, subs] = await Promise.all([d.get('/members', 'shallow=false'), d.get('/push', 'shallow=true')]);
     const uids = Object.keys(subs || {}).filter((u) => mem && mem[u] && (mem[u].monthly || (mem[u].hoodies && Object.keys(mem[u].hoodies).length)));
     const msg = b.kind === 'poll'
-      ? { title: 'Community', body: 'New vote: ' + short(x.question, 110), url: '/?tab=community#member', tag: 'p-' + b.id }
-      : { title: 'Community', body: 'New giveaway: ' + short(x.title || 'for members', 110), url: '/?tab=community#member', tag: 'g-' + b.id };
+      ? { title: 'New vote', body: short(x.question, 110), url: '/?tab=community#member', tag: 'p-' + b.id }
+      : { title: 'New giveaway', body: short(x.title || 'For members', 110), url: '/?tab=community#member', tag: 'g-' + b.id };
     return json({ ok: true, sent: await deliver(env, d, uids, msg, false, null, 'community') });
   }
 

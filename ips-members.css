@@ -680,28 +680,29 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipr-acts button { display: block; width: 100%; background: none; border: 0; padding: 14px 16px; font: 500 14.5px Inter, sans-serif; color: #1a1612; text-align: left; cursor: pointer; }
 .ipr-acts button.bad { color: #a33a2b; }
 /* activity list: flat, grouped by day, faces left, post right */
-.ipmb .act2 { margin: 0 -22px; padding-bottom: 90px; }
-.ipmb .ad-h { font: 600 15px/1 Inter, -apple-system, sans-serif; color: var(--ink, #1a1612); padding: 22px 22px 8px; }
-.ipmb .act2 .ad-h:first-child { padding-top: 4px; }
-.ipmb .act2 .arow { padding: 10px 22px; gap: 12px; align-items: center; }
-.ipmb .act2 .arow.new { background: none; }
-.ipmb .act2 .arow.new .atx::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #b8841f; margin-right: 7px; vertical-align: 2px; }
-.ipmb .act2 .arow .ipc-av { width: 46px; height: 46px; font-size: 18px; }
+.ipmb .act2 { margin: 0 -16px; padding-bottom: 90px; }
+.ipmb .ad-h { font: 600 13px/1 Inter, -apple-system, sans-serif; color: var(--dim); padding: 30px 16px 8px; }
+.ipmb .act2 .ad-h:first-child { padding-top: 2px; }
+.ipmb .act2 .arow { position: relative; padding: 11px 16px; gap: 13px; align-items: center; background: none; }
+.ipmb .act2 .arow:active { background: rgba(26,22,18,.04); }
+.ipmb .act2 .arow.new::before { content: ''; position: absolute; left: 5px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #b8841f; }
+.ipmb .act2 .arow .ipc-av, .ipmb .ad-sm { width: 42px; height: 42px; font-size: 16px; }
 .ipmb .ad-face { background: none; border: 0; padding: 0; cursor: pointer; flex: none; }
-.ipmb .ad-gav { position: relative; width: 48px; height: 48px; flex: none; }
-.ipmb .ad-gav .ipc-av { position: absolute; width: 34px !important; height: 34px !important; font-size: 13px !important; }
+.ipmb .ad-gav { position: relative; width: 42px; height: 42px; flex: none; }
+.ipmb .ad-gav .ipc-av { position: absolute; width: 30px !important; height: 30px !important; font-size: 12px !important; }
 .ipmb .ad-gav .ipc-av:first-child { top: 0; left: 0; }
-.ipmb .ad-gav .ipc-av + .ipc-av { right: 0; bottom: 0; box-shadow: 0 0 0 2.5px #f5f2eb; }
-.ipmb .ad-sm { background: #f1ece2 !important; }
-.ipmb .ad-sm img { width: 64% !important; height: 64% !important; object-fit: contain !important; }
-.ipmb .act2 .atx { font-size: 14.5px; line-height: 1.38; color: var(--ink, #1a1612); }
-.ipmb .act2 .atx .an { font-weight: 700; cursor: pointer; }
+.ipmb .ad-gav .ipc-av + .ipc-av { right: 0; bottom: 0; box-shadow: 0 0 0 2px #f5f2eb; }
+.ipmb .ad-sm { flex: none; display: grid; place-items: center; }
+.ipmb .ad-sm img { width: 30px; height: 30px; object-fit: contain; }
+.ipmb .act2 .atx { font-size: 14.5px; line-height: 1.35; color: var(--ink, #1a1612); font-weight: 400; }
+.ipmb .act2 .a1, .ipmb .act2 .a2 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ipmb .act2 .a2 { color: var(--mid); font-size: 14px; margin-top: 1px; }
+.ipmb .act2 .a2 * { color: inherit; font-weight: 400; font-style: normal; }
+.ipmb .act2 .atx b { font-weight: 600; }
+.ipmb .act2 .atx .an { cursor: pointer; }
 .ipmb .act2 .atx .an .tia { font-size: 1.05em; }
-.ipmb .act2 .ad-q { color: var(--ink, #1a1612); }
-.ipmb .act2 .ad-q .ipc-at { font-style: normal; }
-.ipmb .act2 .atx time { color: var(--dim); font-size: 13px; margin-left: 2px; }
-.ipmb .act2 .ath { width: 46px; height: 46px; border-radius: 8px; }
-.ipmb .act2 .ath.tx { display: grid; place-items: center; background: #e9e3d7; font: 18px 'Playfair Display', serif; color: #7d6a4a; }
+.ipmb .act2 .atx time { color: var(--dim); font-size: 13px; margin-left: 3px; }
+.ipmb .act2 .ath { width: 44px; height: 44px; border-radius: 4px; }
 /* ── Gold: quiet, editorial, one clear button ── */
 .ipmb .gold-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--rule2); background: var(--paper); }
 .ipmb .gr-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }

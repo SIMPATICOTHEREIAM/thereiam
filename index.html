@@ -30,8 +30,8 @@
   <link rel="stylesheet" href="thereiam-player.css?v=20261230e" />
   <link rel="stylesheet" href="thereiam-ui.css?v=20261230a" />
   <link rel="stylesheet" href="ips-music.css?v=20261230a" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20270101a" />
-  <link rel="stylesheet" href="ips-members.css?v=20261230d" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20270101b" />
+  <link rel="stylesheet" href="ips-members.css?v=20270101b" />
   <style>
     @font-face {
       font-family: 'Northpoint';
@@ -1289,9 +1289,9 @@
   <script src="ips-lookbook.js?v=20261230c"></script>
   <script src="ips-share.js?v=20261230a"></script>
   <script src="ips-nav.js?v=20261230f"></script>
-  <script src="ips-members.js?v=20261230d"></script>
+  <script src="ips-members.js?v=20270101b"></script>
   <script src="ips-music.js?v=20261230a"></script>
-  <script src="ips-archive.js?v=20270101a"></script>
+  <script src="ips-archive.js?v=20270101b"></script>
   <script src="ips-join.js?v=20261230f"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
@@ -1349,9 +1349,9 @@
 
     function fmtCount(piece, n) { return piece.startsWith('p') ? n + (n === 1 ? ' smile' : ' smiles') : String(n); }
     function paintSmile(btn) {
-      const piece = btn.dataset.piece, n = (counts[piece] || 0) + (pending[piece] || 0);
+      const piece = btn.dataset.piece, also = (btn.dataset.also || '').split(' ').filter(Boolean), n = also.reduce((s, k) => s + (counts[k] || 0), (counts[piece] || 0) + (pending[piece] || 0));
       document.querySelectorAll('[data-count="' + piece + '"]').forEach(el => { el.textContent = fmtCount(piece, n); el.classList.toggle('active', n > 0); });
-      const mine = !!liked[piece];
+      const mine = !!liked[piece] || also.some(k => liked[k]);
       btn.classList.toggle('lit', mine);
       btn.classList.toggle('used', mine);
       btn.setAttribute('aria-pressed', mine ? 'true' : 'false');
@@ -1378,7 +1378,7 @@
 
     function smileIt(btn) {
       const piece = btn.dataset.piece;
-      if (!piece || liked[piece]) return;            // one smile per piece per device
+      if (!piece || liked[piece] || (btn.dataset.also || '').split(' ').some(k => k && liked[k])) return;            // one smile per piece per device
       liked[piece] = 1; saveLiked(liked);
       pending[piece] = (pending[piece] || 0) + 1;
       paintSmile(btn);

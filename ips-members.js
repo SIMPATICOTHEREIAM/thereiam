@@ -228,7 +228,7 @@
   var STEPS = [['requested', 'Requested'], ['confirmed', 'Confirmed'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   function vHome(fresh) {
     if (fresh) { welcome = fresh; tab = 'profile'; }
-    var tabs = [['profile', 'Profile'], ['activity', 'Mentions'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
+    var tabs = [['profile', 'Profile'], ['activity', 'Activity'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
     app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); var a = app.querySelector('.acct'), y = a ? a.getBoundingClientRect().top + scrollY : 0; if (scrollY > y) scrollTo(0, y); }; });
     ({ profile: vProfile, activity: vActivity, orders: vOrders, submissions: vSubs, community: vCommunity })[tab]();
@@ -469,48 +469,47 @@
   }
   function dayBucket(iso) {
     var d = new Date(iso), n = new Date(), a = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), t = d.getTime();
-    if (t >= a) return 'Today'; if (t >= a - 864e5) return 'Yesterday'; if (t >= a - 6 * 864e5) return 'This week'; if (t >= a - 29 * 864e5) return 'This month'; return 'Earlier';
+    if (t >= a) return 'Today'; if (t >= a - 6 * 864e5) return 'This week'; return 'Earlier';
   }
   function stripMe(t) { var u = me && me.username ? me.username.replace(/\./g, '\\.') : 'thereiam'; return String(t || '').replace(new RegExp('^(\\s*@(' + u + '|thereiam)\\b[\\s,]*)+', 'i'), '').trim() || String(t || ''); }
   function vActivity() {
     var M = $('acct-main');
-    M.innerHTML = secH('Mentions') + '<div id="alist"><div class="spin" style="margin:30px auto"></div></div>';
+    M.innerHTML = '<div id="alist"><div class="spin" style="margin:30px auto"></div></div>';
     Promise.all([api('GET', '/notifs/' + auth.uid + '?orderBy=%22at%22&limitToLast=120'), contentAll().catch(function () { return {}; })]).then(function (res) {
       var d = res[0], C = res[1] || {};
       var L = Object.keys(d || {}).map(function (k) { var n = d[k]; n._k = k; return n; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       var box = $('alist'); if (!box) return;
       if (!L.length) { box.innerHTML = '<div class="empty-act"><img src="logo2.png" alt=""/><b>Nothing yet</b><span>Mentions, replies, comments and smiles on your posts show up here.</span></div>'; return; }
       return profiles(L.map(function (n) { return n.from; }).filter(Boolean)).then(function () {
-        // fold: same day bucket + same kind + same post
-        var groups = [], idx = {};
+        // one line per thing that happened to a post: who, what, when. New ones sit on top
+        var groups = [], idx = {}, RANK = { 'New': 0, 'Today': 1, 'This week': 2, 'Earlier': 3 };
         L.forEach(function (n) {
-          var g = n.read ? dayBucket(n.at) + '|' + n.type + '|' + n.post : 'new|' + n._k, x = idx[g];
-          if (!x) { x = idx[g] = { day: dayBucket(n.at), type: n.type, post: n.post, items: [], people: [], unread: false }; groups.push(x); }
-          x.items.push(n); if (!n.read) x.unread = true;
-          if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
+          var day = n.read ? dayBucket(n.at) : 'New', k = day + '|' + n.type + '|' + n.post, x = idx[k];
+          if (!x) { x = idx[k] = { day: day, type: n.type, post: n.post, items: [], people: [] }; groups.push(x); }
+          x.items.push(n); if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
         });
+        groups.sort(function (a, b) { return RANK[a.day] - RANK[b.day]; });
         var nm = function (u) { var P = PROF[u] || {}, h = shown(P.username || 'member', !!P.badge); return '<b class="an" data-pu="' + esc(u) + '">' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h)) + '</b>'; };
-        var VERB = { mention: 'mentioned you', reply: 'replied to your comment', comment: 'commented on your post' };
+        var VERB = { mention: 'mentioned you', reply: 'replied', comment: 'commented' };
         var html = '', day = '';
         groups.forEach(function (g, gi) {
           if (g.day !== day) { day = g.day; html += '<div class="ad-h">' + esc(day) + '</div>'; }
-          var n = g.items[0], e = C[g.post] || {}, isP = /^s_/.test(g.post);
+          var n = g.items[0], e = C[g.post] || {}, isP = /^s_/.test(g.post), many = g.items.length;
           var th = isP && (e.url || n.thumb) ? (e.url ? e.url.replace('/upload/', '/upload/c_fill,w_120,h_120,f_webp,q_auto/') : n.thumb) : '';
-          var right = th ? '<span class="ath" style="background-image:url(\'' + esc(th).replace(/'/g, '%27') + '\')"></span>' : g.post && !isP ? '<span class="ath tx">' + esc(((e.type || 'Words') + '').charAt(0)) + '</span>' : '';
-          var face, line;
+          var right = th ? '<span class="ath" style="background-image:url(\'' + esc(th).replace(/'/g, '%27') + '\')"></span>' : '';
+          var face, line, sub;
           if (g.type === 'like') {
-            var tot = Math.max.apply(null, g.items.map(function (x) { return x.total || 0; })), fresh = g.items.reduce(function (s0, x) { return s0 + (x.fresh || 1); }, 0);
-            face = '<span class="ipc-av ad-sm">' + SMILEY + '</span>';
-            line = '<b>' + (fresh > 1 ? fresh + ' smiles' : 'Someone smiled') + '</b> ' + (fresh > 1 ? 'on your post' : 'at your post') + (tot ? '<span class="ad-q"> · ' + tot + ' total</span>' : '');
+            var fresh = g.items.reduce(function (s0, x) { return s0 + (x.fresh || 1); }, 0);
+            face = '<span class="ad-sm">' + SMILEY + '</span>';
+            line = '<b>' + fresh + (fresh === 1 ? ' smile' : ' smiles') + '</b>'; sub = esc((isP ? e.caption || e.city : e.title) || 'Your post');
           } else {
             var ppl = g.people, P0 = PROF[ppl[0]] || {}, h0 = shown(P0.username || n.fromName || 'member', !!P0.badge);
             face = ppl.length > 1 ? '<span class="ad-gav">' + ppl.slice(0, 2).map(function (u) { var P = PROF[u] || {}; return cav(shown(P.username || 'm', !!P.badge), P.photo); }).join('') + '</span>' : '<button class="ad-face" data-pu="' + esc(ppl[0] || '') + '">' + cav(h0, P0.photo) + '</button>';
-            var who = ppl.length === 1 ? nm(ppl[0]) : ppl.length === 2 ? nm(ppl[0]) + ' and ' + nm(ppl[1]) : nm(ppl[0]) + ', ' + nm(ppl[1]) + ' and ' + (ppl.length - 2) + (ppl.length - 2 === 1 ? ' other' : ' others');
-            var times = ppl.length === 1 && g.items.length > 1 ? ' ' + g.items.length + ' times' : '';
-            line = who + ' ' + (VERB[g.type] || 'mentioned you') + times + ': <span class="ad-q">' + mentions(stripMe(n.text)) + '</span>';
+            line = (ppl.length < 2 ? nm(ppl[0]) : ppl.length === 2 ? nm(ppl[0]) + ' and ' + nm(ppl[1]) : nm(ppl[0]) + ' and ' + (ppl.length - 1) + ' others') + ' ' + (VERB[g.type] || 'mentioned you') + (ppl.length < 2 && many > 1 ? ' ' + many + ' times' : '');
+            sub = mentions(stripMe(n.text));
           }
-          html += '<a class="arow' + (g.unread ? ' new' : '') + '" href="' + postLink(g.post, g.type === 'like' ? '' : n.cid) + '" data-g="' + gi + '">' + face +
-            '<span class="atx">' + line + ' <time>' + esc(ago(n.at)) + '</time></span>' + right + '</a>';
+          html += '<a class="arow' + (g.day === 'New' ? ' new' : '') + '" href="' + postLink(g.post, g.type === 'like' ? '' : n.cid) + '" data-g="' + gi + '">' + face +
+            '<span class="atx"><span class="a1">' + line + ' <time>' + esc(ago(n.at)) + '</time></span><span class="a2">' + sub + '</span></span>' + right + '</a>';
         });
         box.innerHTML = '<div class="act2">' + html + '</div>';
         box.querySelectorAll('[data-pu]').forEach(function (el) { el.addEventListener('click', function (ev) { if (!el.dataset.pu) return; ev.preventDefault(); ev.stopPropagation(); profileCard(el.dataset.pu); }); });
@@ -519,7 +518,7 @@
         var patch = {}; unread.forEach(function (n) { patch[n._k + '/read'] = true; });
         return api('PATCH', '/notifs/' + auth.uid, patch).then(refreshCounts);
       });
-    }).catch(function () { var box = $('alist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">Mentions couldn’t load</span></div></div>'; });
+    }).catch(function () { var box = $('alist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">Activity couldn’t load</span></div></div>'; });
   }
   /* Gold: what it is, what you get, and the way in */
   var SHOPSET = null;

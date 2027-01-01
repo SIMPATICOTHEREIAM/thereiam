@@ -13,7 +13,7 @@
   var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
   var state = { tab: 'all', sub: '', wordType: 'All' };
   function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab; }
-  var data = { photos: [], words: [] };
+  var data = { photos: [], posts: [], words: [] };
 
   function $(id) { return document.getElementById(id); }
   function img(u, w) { return window.THEREIAM_IMG ? THEREIAM_IMG(u, w) : u; }
@@ -34,6 +34,14 @@
     data.photos = toArr(C().sightings).filter(function (s) { return s.published !== false && !isLogo(s.url || s.photo); }).map(function (s, i) {
       return { id: 's_' + (s.id || s._id || i), city: s.city || s.location || '', set: s.fromSubmission || '', date: s.date || '', caption: s.caption || s.label || '', url: s.url || s.photo || '', by: s.by || '', at: Date.parse(s.createdAt) || 0 };
     }).sort(function (a, b) { return byNewest(a, b) || b.at - a.at; });   // same month: latest post first
+    // photos sent in together are one post: one caption, one set of smiles and comments, swipe through
+    data.posts = []; var bySet = {};
+    data.photos.forEach(function (p) {
+      var po = p.set && bySet[p.set];
+      if (!po) { po = { id: p.id, photos: [] }; data.posts.push(po); if (p.set) bySet[p.set] = po; }
+      po.photos.push(p); p.post = po;
+    });
+    data.photos = [].concat.apply([], data.posts.map(function (po) { return po.photos; }));
     data.words = toArr(C().archive).filter(function (a) { return a.published !== false; }).map(function (a, i) {
       return { id: 'p_' + (a.id || a._id || slug(a.title) || i), type: a.type || 'Poetry', title: a.title || 'Untitled', author: a.author || '', date: a.date || '', text: a.body || a.text || a.excerpt || '', audio: a.audio || '' };
     }).sort(byNewest);
@@ -54,7 +62,7 @@
     return '<div class="sighting-photo ' + w + (big ? ' lb-wall' : '') + '"><div class="graffiti-tag' + (i % 2 && !/logo1/i.test(p.url) ? ' stacked' : '') + '">' + inner + '</div></div>';
   }
   function renderPhotos(limit) {
-    var g = $('sightings-grid'), list = limit ? data.photos.slice(0, limit) : data.photos;
+    var g = $('sightings-grid'), list = limit ? data.posts.slice(0, limit) : data.posts;
     $('photo-title').textContent = state.tab === 'photography' ? 'Photography' : 'Recent Sightings';
     $('photo-count').textContent = data.photos.length + ' documented';
     var on = !limit && state.tab === 'photography' && !!list.length;
@@ -62,14 +70,15 @@
     if (on) { stuck(); renderStream(g, list); return; }
     g._sig = ''; g.classList.remove('ph-host');
     if (!list.length) { g.innerHTML = '<div class="ips-empty">No photos yet. Spot THEREIAM out in the world? <a href="#" onclick="trOpenSubmit();return false;" style="color:inherit">Send it in.</a></div>'; return; }
-    g.innerHTML = list.map(function (p, i) {
+    g.innerHTML = list.map(function (po, i) {
+      var p = po.photos[0];
       return '<div class="sighting-card" style="animation-delay:' + (0.06 * i + 0.05).toFixed(2) + 's">' +
-        '<div class="lb-open" data-i="' + i + '" role="button" tabindex="0" aria-label="View ' + esc(p.city) + ' photo">' + wall(p, i) + '</div>' +
+        '<div class="lb-open" data-i="' + i + '" role="button" tabindex="0" aria-label="View ' + esc(p.city) + ' photo">' + wall(p, i) + (po.photos.length > 1 ? I_STACK : '') + '</div>' +
         '<div class="card-footer"><div class="card-meta"><span class="card-location">' + esc(p.city) + '</span><span class="card-date">' + esc(p.date) + '</span></div>' +
-        smile(p.id, false) + '</div></div>';
+        smile(p.id, false, po) + '</div></div>';
     }).join('');
     g.querySelectorAll('.lb-open').forEach(function (el) {
-      var go = function () { openLightbox(+el.dataset.i); };
+      var go = function () { openLightbox(list[+el.dataset.i].id); };
       el.onclick = go;
       el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
@@ -78,59 +87,80 @@
   /* photography tab: every photo at full width in its own shape, who took it and a few quiet icons under it.
      double tap to smile, hold to save */
   var IC = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  var I_TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/>'), I_SHARE = IC('<path d="M12 15V3.5M8 7.2l4-4 4 4M5 12v7.5h14V12"/>'), I_PLUS = IC('<path d="M12 5v14M5 12h14"/>');
+  var I_TALK = IC('<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/>'), I_SHARE = IC('<path d="M12 15V3.5M8 7.2l4-4 4 4M5 12v7.5h14V12"/>'), I_L = IC('<path d="M14.5 6 8.5 12l6 6"/>'), I_R = IC('<path d="m9.5 6 6 6-6 6"/>'), I_STACK = '<svg class="ph-stack" viewBox="0 0 24 24" aria-label="More than one photo"><rect x="8" y="3" width="13" height="13" rx="2.5" fill="currentColor"/><path d="M5 8v9.5A1.5 1.5 0 0 0 6.5 19H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', I_PLUS = IC('<path d="M12 5v14M5 12h14"/>');
   var RK = 'ips_ratios', ratios = {}; try { ratios = JSON.parse(localStorage.getItem(RK) || '{}') || {}; } catch (e) {}
   var phIO = null;
   function isWide() { return matchMedia('(min-width: 900px)').matches; }
   function renderStream(g, list) {
-    var wide = isWide(), sig = (wide ? 'w' : 'n') + JSON.stringify(list);
+    var wide = isWide(), sig = (wide ? 'w' : 'n') + list.map(function (po) { return po.photos.map(function (p) { return [p.id, p.url, p.caption, p.city, p.date, p.by].join('|'); }).join('+'); }).join('~');
     if (g._sig !== sig) {   // the cloud and the player both ask for a redraw; only do it when something changed
       g._sig = sig; g.classList.add('ph-host'); g.classList.toggle('two', wide && list.length > 1);
-      var html = list.map(function (p, i) {
-        var r = ratios[p.id], place = [p.city, p.date].filter(Boolean).join(' · ');
-        var same = i && p.set && list[i - 1].set === p.set && list[i - 1].caption === p.caption;   // a set says its caption once
+      var html = list.map(function (po, i) {
+        var p = po.photos[0], n = po.photos.length, r = ratios[p.id], place = [p.city, p.date].filter(Boolean).join(' · ');
         return '<article class="ph" data-i="' + i + '">' +
-          '<div class="ph-img' + (r ? '' : ' new') + '" style="aspect-ratio:' + (r || '4/5') + '"' + (wide ? ' role="button" tabindex="0"' : '') + '><img src="' + esc(img(p.url, 1290)) + '" alt="' + esc(p.caption || 'Photo' + (p.city ? ' in ' + p.city : '')) + '" decoding="async" draggable="false" loading="' + (i < 2 ? 'eager' : 'lazy') + '"/></div>' +
+          '<div class="ph-img" style="aspect-ratio:' + (r || '4/5') + '"><div class="ph-track">' + po.photos.map(function (q, k) {
+            return '<div class="ph-s"' + (wide ? ' role="button" tabindex="0"' : '') + '><img data-id="' + esc(q.id) + '" src="' + esc(img(q.url, 1290)) + '" alt="' + esc((q.caption || 'Photo' + (q.city ? ' in ' + q.city : '')) + (n > 1 ? ', ' + (k + 1) + ' of ' + n : '')) + '" decoding="async" draggable="false" loading="' + (i < 2 && !k ? 'eager' : 'lazy') + '"/></div>';
+          }).join('') + '</div>' + (n > 1 ? '<span class="ph-n">1/' + n + '</span><button class="ph-ar l" aria-label="Previous photo" hidden>' + I_L + '</button><button class="ph-ar r" aria-label="Next photo">' + I_R + '</button>' : '') + '</div>' +
+          (n > 1 ? '<div class="ph-dots" aria-hidden="true">' + po.photos.map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') +
           '<div class="ph-bar"><button class="ph-who"><span class="ph-av"><img src="' + SMILEY + '" alt=""/></span><span class="ph-name">' + (p.by ? '' : 'thereiam') + '</span></button>' +
-            smile(p.id, false) +
+            smile(p.id, false, po) +
             (window.IPSMembers ? '<button class="ph-b ph-talk" aria-label="Comments">' + I_TALK + '<span></span></button>' : '') +
             '<button class="ph-b lk-share" aria-label="Share">' + I_SHARE + '<span></span></button></div>' +
-          (p.caption && !same ? '<p class="ph-t">' + esc(p.caption) + '</p>' : '') + (place && !same ? '<p class="ph-p">' + esc(place) + '</p>' : '') + '</article>';
+          (p.caption ? '<p class="ph-t">' + esc(p.caption) + '</p>' : '') + (place ? '<p class="ph-p">' + esc(place) + '</p>' : '') + '</article>';
       });
       g.innerHTML = g.classList.contains('two') ? [0, 1].map(function (c) { return '<div class="ph-col">' + html.filter(function (_, i) { return i % 2 === c; }).join('') + '</div>'; }).join('') : html.join('');
-      g.querySelectorAll('.ph-img > img').forEach(function (im) {
-        var box = im.parentNode, p = list[+im.closest('.ph').dataset.i], f = function () {
-          if (!im.naturalWidth) return; box.classList.add('in');
+      g.querySelectorAll('.ph-s > img').forEach(function (im) {
+        var s = im.parentNode, box = im.closest('.ph-img'), id = im.dataset.id, first = !s.previousElementSibling, f = function () {
+          if (!im.naturalWidth) return; s.classList.add('in');
           var v = +(im.naturalWidth / im.naturalHeight).toFixed(4);
-          if (ratios[p.id] !== v) { ratios[p.id] = v; box.style.aspectRatio = v; try { localStorage.setItem(RK, JSON.stringify(ratios)); } catch (e) {} }   // remembered, so next time nothing shifts
+          if (first && ratios[id] !== v) { ratios[id] = v; box.style.aspectRatio = v; try { localStorage.setItem(RK, JSON.stringify(ratios)); } catch (e) {} }   // remembered, so next time nothing shifts
+          // the first photo sets the shape of a set; one that's a very different shape is shown whole instead of cropped
+          if (!first) { var r0 = box.clientWidth / Math.max(1, box.clientHeight); s.classList.toggle('whole', v / r0 > 1.15 || r0 / v > 1.15); }
         };
         if (im.complete) f(); else im.addEventListener('load', f);
       });
       if (phIO) phIO.disconnect();
-      phIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { phIO.unobserve(e.target); wirePhoto(e.target, list, +e.target.dataset.i, wide); } }); }, { rootMargin: '150% 0px' });
+      phIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { phIO.unobserve(e.target); wirePost(e.target, list[+e.target.dataset.i], wide); } }); }, { rootMargin: '150% 0px' });
       g.querySelectorAll('.ph').forEach(function (el) { phIO.observe(el); });
       quiet(g); addBtn();
     }
     if (state.photoPending) {
-      var k = list.map(function (p) { return String(p.id); }).indexOf(state.photoPending); if (k < 0) return;
-      state.photoPending = ''; var q = list[k];
-      if (state.focusC) setTimeout(function () { openComments(q.id, postCtx(q), function () { wide ? openLightbox(k) : goPhoto(g, k); }); }, 120); else goPhoto(g, k);
+      var q = photoById(state.photoPending); if (!q) return;
+      state.photoPending = ''; var k = list.indexOf(q.post), at = q.post.photos.indexOf(q);
+      if (state.focusC) setTimeout(function () { openComments(q.id, postCtx(q), function () { wide ? openLightbox(q.id) : goPhoto(g, k, at); }); }, 120); else goPhoto(g, k, at);
     }
   }
-  function wirePhoto(el, list, i, wide) {
-    var p = list[i], box = el.querySelector('.ph-img'), b = el.querySelector('.ph-talk'), im = box.querySelector('img');
-    im.loading = 'eager'; wireShare(el, p); wireWho(el, p);
+  function photoById(id) { return data.photos.filter(function (p) { return String(p.id) === String(id); })[0]; }
+  function wirePost(el, po, wide) {
+    var p = po.photos[0], box = el.querySelector('.ph-img'), b = el.querySelector('.ph-talk'), tr = el.querySelector('.ph-track'), n = po.photos.length, cur = 0;
+    var ims = tr.querySelectorAll('img'); ims[0].loading = 'eager'; if (ims[1]) ims[1].loading = 'eager';
+    wireShare(el, p); wireWho(el, p);
     if (b) {
-      var put = function (n) { b.querySelector('span').textContent = n > 0 ? String(n) : ''; };
+      var put = function (c) { b.querySelector('span').textContent = c > 0 ? String(c) : ''; };
       if (IPSMembers.count) IPSMembers.count(p.id).then(put).catch(function () {});
-      b.onclick = function () { wide ? openLightbox(i) : IPSMembers.sheet(p.id, postCtx(p), put); };
+      b.onclick = function () { wide ? openLightbox(po.photos[cur].id) : IPSMembers.sheet(p.id, postCtx(p), put); };
     }
-    if (wide) {
-      box.onclick = function () { openLightbox(i); };
-      box.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(i); } };
-    } else if (window.IPSLook) IPSLook.gestures(box, {
+    if (n > 1) {
+      var dots = el.querySelectorAll('.ph-dots i'), num = el.querySelector('.ph-n'), L = el.querySelector('.ph-ar.l'), R = el.querySelector('.ph-ar.r'), raf = 0, fade = 0;
+      var at = function () {
+        var k = Math.max(0, Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)))); if (k === cur) return;
+        cur = k; dots.forEach(function (d, x) { d.classList.toggle('on', x === k); }); num.textContent = (k + 1) + '/' + n; L.hidden = !k; R.hidden = k === n - 1;
+        if (ims[k + 1]) ims[k + 1].loading = 'eager';
+        num.classList.add('on'); clearTimeout(fade); fade = setTimeout(function () { num.classList.remove('on'); }, 1600);
+      };
+      tr.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(at); }, { passive: true });
+      var go = function (d) { tr.scrollTo({ left: (cur + d) * tr.clientWidth, behavior: 'smooth' }); };
+      L.onclick = function (e) { e.stopPropagation(); go(-1); }; R.onclick = function (e) { e.stopPropagation(); go(1); };
+      num.classList.add('on'); fade = setTimeout(function () { num.classList.remove('on'); }, 2600);
+      at();
+    }
+    if (wide) tr.querySelectorAll('.ph-s').forEach(function (s, k) {
+      s.onclick = function () { openLightbox(po.photos[k].id); };
+      s.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(po.photos[k].id); } };
+    });
+    else if (window.IPSLook) IPSLook.gestures(tr, {
       dbl: function (x, y) { IPSLook.burst(box, x, y, SMILEY); smileId(p.id); },
-      hold: function () { if (window.IPSSave) IPSSave.open(img(p.url, 2000)); }
+      hold: function () { if (window.IPSSave) IPSSave.open(img(po.photos[cur].url, 2000)); }
     });
   }
   /* no zeros: a count only shows once there is one */
@@ -141,11 +171,12 @@
     });
   }
   /* bring one photo to the top, and hold it there while the ones above it finish loading */
-  function goPhoto(g, k) {
+  function goPhoto(g, k, at) {
     var el = g.querySelector('.ph[data-i="' + k + '"]'); if (!el) return;
+    if (at) { var tr = el.querySelector('.ph-track'); tr.style.scrollBehavior = 'auto'; tr.scrollLeft = at * tr.clientWidth; }
     var stop = false, off = function () { stop = true; }, to = function () { if (!stop) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - stuck())); };
     ['touchstart', 'wheel', 'keydown'].forEach(function (n) { addEventListener(n, off, { passive: true, once: true }); });
-    g.querySelectorAll('.ph-img > img').forEach(function (im, i) { if (i <= k) { im.loading = 'eager'; if (!im.complete) im.addEventListener('load', function () { requestAnimationFrame(to); }); } });
+    g.querySelectorAll('.ph-s:first-child > img').forEach(function (im) { if (+im.closest('.ph').dataset.i <= k) { im.loading = 'eager'; if (!im.complete) im.addEventListener('load', function () { requestAnimationFrame(to); }); } });
     requestAnimationFrame(to); setTimeout(to, 80); setTimeout(off, 4000);
   }
   /* on phones only the tabs stay pinned over the photos; the rest of the header scrolls away */
@@ -155,6 +186,11 @@
     document.body.style.setProperty('--hdr', (t.offsetHeight - h.offsetHeight) + 'px'); return t.offsetHeight;
   }
   addEventListener('resize', function () { if (document.body.classList.contains('on-photos')) stuck(); });
+  var lastY = 0;
+  addEventListener('scroll', function () {
+    var y = Math.max(0, scrollY), d = y - lastY; if (Math.abs(d) < 6) return; lastY = y;
+    if (document.body.classList.contains('on-photos')) document.body.classList.toggle('hdr-up', d < 0 && y > 200);
+  }, { passive: true });
   function addBtn() {
     if (document.querySelector('.ph-add') || typeof window.trOpenSubmit !== 'function') return;
     var b = document.createElement('button'); b.className = 'ph-add'; b.setAttribute('aria-label', 'Share a photo'); b.innerHTML = I_PLUS;
@@ -224,8 +260,9 @@
     TRP.playItem({ title: w.title, artist: w.author || 'In Plain Sight', url: w.audio, project: w.type, kind: 'music' });
   }
 
-  function smile(id, words) {
-    return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="' + SMILEY + '" alt=""/></button>' +
+  function smile(id, words, po) {
+    var also = po ? po.photos.map(function (p) { return p.id; }).filter(function (x) { return x !== id; }).join(' ') : '';   // smiles the other photos in a set already had
+    return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '"' + (also ? ' data-also="' + esc(also) + '"' : '') + ' onclick="smileIt(this)" aria-label="Smile"><img src="' + SMILEY + '" alt=""/></button>' +
       '<span class="smile-count" id="count-' + esc(id) + '" data-count="' + esc(id) + '">' + (words ? '0 smiles' : '0') + '</span></div>';
   }
   function restore() { if (typeof window.restoreSmiles === 'function') window.restoreSmiles(); }
@@ -307,7 +344,7 @@
     renderWords(all ? LIMIT.words : 0);
     renderAudio(all);
     document.querySelectorAll('.see-all').forEach(function (b) {
-      var g = b.dataset.go, n = g === 'photography' ? data.photos.length : g === 'words' ? data.words.length : g === 'music' ? (window.IPSMusic && m ? 99 : m) : p;
+      var g = b.dataset.go, n = g === 'photography' ? data.posts.length : g === 'words' ? data.words.length : g === 'music' ? (window.IPSMusic && m ? 99 : m) : p;
       b.hidden = !all || n <= LIMIT[g];
       if (!b._wired) { goLink(b); b._wired = 1; }
     });
@@ -341,13 +378,14 @@
     openOv($('reader'));
   }
   var lbI = 0, lbList = [];
-  function openLightbox(i) {
-    lbList = state.tab === 'all' ? data.photos.slice(0, LIMIT.photography) : data.photos; lbI = i;
+  function openLightbox(id) {
+    var p = photoById(id); if (!p) return;
     if (!isWide()) {   // phones: go to that photo in the Photography tab
-      var p = lbList[i]; if (!p) return; state.photoPending = String(p.id);
+      state.photoPending = String(p.id);
       if (state.tab !== 'photography') history.pushState(null, '', '#photography');
       show('photography'); return;
     }
+    lbList = data.photos; lbI = lbList.indexOf(p); $('lb-comments')._for = '';
     paintLb(); openOv($('lightbox'));
   }
   function smileId(id) {
@@ -385,7 +423,8 @@
     var wide = matchMedia('(min-width: 900px)').matches, fig = $('lightbox').querySelector('.lb-fig');
     fig.classList.toggle('has-c', !!window.IPSMembers && wide); $('lightbox').classList.toggle('has-c', !!window.IPSMembers && wide);
     if (window.IPSMembers) {
-      if (wide) IPSMembers.comments(p.id, $('lb-comments'), { panel: true });
+      var box = $('lb-comments'), pid = p.post ? p.post.id : p.id;
+      if (wide) { if (box._for !== pid) { box._for = pid; IPSMembers.comments(pid, box, { panel: true }); } }   // a set keeps its one conversation while you flip through
       else { $('lb-comments').innerHTML = ''; IPSMembers.opener($('lb-talk'), p.id, { title: [p.city, p.date].filter(Boolean).join(' · '), thumb: isLogo(p.url) ? '' : img(p.url, 160) }); }
     }
   }
@@ -396,7 +435,7 @@
       var el = $(id);
       el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-close]')) closeOv(el); });
     });
-    $('lb-img').addEventListener('dblclick', function (e) { var p = lbList[lbI]; if (!p) return; e.preventDefault(); if (window.getSelection) getSelection().removeAllRanges(); IPSLook && IPSLook.burst($('lb-img'), e.clientX, e.clientY, SMILEY); smileId(p.id); });
+    $('lb-img').addEventListener('dblclick', function (e) { var p = lbList[lbI]; if (!p) return; e.preventDefault(); if (window.getSelection) getSelection().removeAllRanges(); IPSLook && IPSLook.burst($('lb-img'), e.clientX, e.clientY, SMILEY); smileId(p.post ? p.post.id : p.id); });
     $('lb-prev').onclick = function (e) { e.stopPropagation(); lbStep(-1); };
     $('lb-next').onclick = function (e) { e.stopPropagation(); lbStep(1); };
     var x0 = null;
