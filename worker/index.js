@@ -160,7 +160,7 @@ async function handle(req, env) {
     if (!rp || rp.by !== me.uid || rp.pushed) return json({ ok: false });
     await d.patch('/reports/' + keyOf(b.id), { pushed: true });
     const admin = await d.get('/usernames/thereiam'); if (!admin) return json({ ok: false });
-    const what = rp.kind === 'room' ? 'a room message' : /^t_/.test(rp.post) && !rp.cid ? 'a forum post' : 'a comment';
+    const what = rp.kind === 'room' ? 'a room message' : /^t_/.test(rp.post) && !rp.cid ? 'a community post' : 'a comment';
     return json({ ok: true, sent: await deliver(env, d, [admin], { title: 'Reports', body: rp.reason + ': ' + what + (rp.authorName ? ' by ' + who(rp.authorName) : '') + ' · “' + short(rp.text, 70) + '”', url: '/admin.html#reports', tag: 'rep-' + b.id }, false) });
   }
 

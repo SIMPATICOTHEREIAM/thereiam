@@ -127,7 +127,7 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 /* the + is on Photography, Words and Forum */
 .has-add .ph-add { display: grid; }
 .has-add.tr-page .ph-add { bottom: calc(72px + env(safe-area-inset-bottom) * .62); }
-.has-add .watermark { display: none !important; }
+.has-add .watermark, .on-forum .watermark { display: none !important; }
 .ph .smile-btn:not(.lit) img { filter: opacity(.88) !important; }
 .ph .smile-btn.lit img { filter: invert(47%) sepia(62%) saturate(900%) hue-rotate(4deg) !important; }
 @media (max-width: 899px) {
@@ -180,8 +180,11 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .forum-section .fm-back { display: flex; align-items: center; gap: 4px; height: 44px; margin-left: -6px; font-size: 15px; font-weight: 500; }
 .fm-back svg, .fm-more svg { width: 22px; height: 22px; }
 .forum-section .fm-more { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
-.fm-post { padding: 6px 0 12px; }
-.fm-form { border-top: 1px solid var(--rule, rgba(26,22,18,.1)); border-bottom: 1px solid var(--rule, rgba(26,22,18,.1)); padding: 12px 0; }
+/* the original post is its own section: lighter, edge to edge, with a solid break before the replies */
+.fm-op { margin: -8px -48px 0; padding: 8px 48px 0; background: #fffdf9; }
+.fm-post { padding: 6px 0 14px; }
+.fm-band { height: 10px; margin: 0 -48px; background: rgba(26,22,18,.075); }
+.fm-form { border-bottom: 1px solid var(--rule, rgba(26,22,18,.1)); padding: 12px 0; }
 .forum-section .fm-join { width: 100%; height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(26,22,18,.055); text-align: left; font-size: 15px; color: var(--ink-mid, #5c554c); }
 .fm-ed { position: relative; }
 .fm-ed textarea { display: block; box-sizing: border-box; width: 100%; min-height: 84px; border: 0; border-radius: 12px; outline: 0; resize: none; overflow: hidden; padding: 12px 14px; background: rgba(26,22,18,.055); color: inherit; font: 400 16px/1.5 Inter, -apple-system, sans-serif; }
@@ -200,4 +203,4 @@ html.ips-nosel, html.ips-nosel body, html.ips-nosel *:not(textarea):not(input) {
 .fm-r.deep > .fm-k { margin-left: 0; padding-left: 0; border-left: 0; }
 .fm-k > .fm-r { padding-top: 12px; }
 .fm-start { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 899px) { .forum-section { padding: 0 16px 120px; } }
+@media (max-width: 899px) { .forum-section { padding: 0 16px 120px; } .fm-op { margin: 0 -16px; padding: 0 16px; } .fm-band { margin: 0 -16px; } }

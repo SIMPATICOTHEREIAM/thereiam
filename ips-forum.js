@@ -52,13 +52,13 @@
     var p = t ? Promise.resolve(t) : K.api('GET', '/forum/' + K.keyOf(id), undefined, true).then(function (x) { if (!x) return null; x._k = id; return K.profiles([x.uid]).then(function () { return x; }); });
     p.then(function (t) {
       if (route !== id) return;
-      if (!t) { box.innerHTML = '<button class="fm-back">' + BACK + 'Forum</button><div class="ips-empty">This post was taken down.</div>'; box.querySelector('.fm-back').onclick = function () { go('#forum'); }; return; }
-      box.innerHTML = '<div class="fm-top"><button class="fm-back">' + BACK + 'Forum</button><button class="fm-more" aria-label="Options">' + MORE + '</button></div>' +
-        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (t.text ? '<div class="fm-text">' + K.mentions(t.text) + '</div>' : '') + bar(t) + '</article><div class="fm-form"></div><div class="fm-re"></div>';
+      if (!t) { box.innerHTML = '<button class="fm-back">' + BACK + 'Community</button><div class="ips-empty">This post was taken down.</div>'; box.querySelector('.fm-back').onclick = function () { go('#forum'); }; return; }
+      box.innerHTML = '<div class="fm-op"><div class="fm-top"><button class="fm-back">' + BACK + 'Community</button><button class="fm-more" aria-label="Options">' + MORE + '</button></div>' +
+        '<article class="fm-post">' + who(t) + '<h1>' + esc(t.title) + '</h1>' + (t.text ? '<div class="fm-text">' + K.mentions(t.text) + '</div>' : '') + bar(t) + '</article></div><div class="fm-band"></div><div class="fm-form"></div><div class="fm-re"></div>';
       box.querySelector('.fm-back').onclick = function () { go('#forum'); };
       box.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect()); };
       wireBar(box.querySelector('.fm-post'), t); replies(t); restore();
-    }).catch(function () { box.innerHTML = '<div class="ips-empty">The forum couldn’t load. Check your connection.</div>'; });
+    }).catch(function () { box.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
   }
   function postMenu(t, r) {
     var a = K.auth(), mine = a && a.uid === t.uid, touch = matchMedia('(hover: none)').matches, items = [];
@@ -152,7 +152,7 @@
       if (!el.firstChild) el.innerHTML = '<div class="ipc-wait"></div>';
       if (route) { if (!same) scrollTo(0, 0); if (!same || cid) paintPost(route); return; }
       if (ready) paintList(); if (was) scrollTo(0, listY);
-      load().then(function () { if (!route && document.body.contains(el)) paintList(); }).catch(function () { if (!ready) el.innerHTML = '<div class="ips-empty">The forum couldn’t load. Check your connection.</div>'; });
+      load().then(function () { if (!route && document.body.contains(el)) paintList(); }).catch(function () { if (!ready) el.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
     },
     post: function (title, text) {
       return K.ensureMe().then(function (m) {

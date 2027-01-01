@@ -10,7 +10,7 @@
   var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
   var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
   var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'forum', 'member'];
-  var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
+  var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast', community: 'forum' };
   var state = { tab: 'all', sub: '', wordType: 'All' };
   function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab === 'forum' && state.thread ? 'forum/' + state.thread + (state.focusC ? '/c/' + state.focusC : '') : state.tab; }
   var data = { photos: [], posts: [], words: [] };
@@ -335,6 +335,7 @@
       el.hidden = !on;
     });
     document.body.classList.toggle('on-acct', tab === 'member');
+    document.body.classList.toggle('on-forum', tab === 'forum');
     if (tab !== 'photography') document.body.classList.remove('on-photos');
     if (tab === 'member') document.body.classList.remove('has-add');
     if (tab === 'member') {

@@ -1644,7 +1644,7 @@ function commentList() {
   return out.sort(function (a, b) { return String(b.d.at).localeCompare(String(a.d.at)); });
 }
 function postInfo(pid) {
-  if (/^t_/.test(pid)) return { title: 'Forum', kind: 'Forum', thumb: '', link: SITE_URL + '/#forum/' + pid.slice(2) };
+  if (/^t_/.test(pid)) return { title: 'Community', kind: 'Community', thumb: '', link: SITE_URL + '/#forum/' + pid.slice(2) };
   var m = /^([sp])_(.+)$/.exec(pid); if (!m) return { title: pid, link: SITE_URL + '/' };
   var isP = m[1] === 's', d = (isP ? (cloud.sightings || {}) : (cloud.archive || {}))[m[2]];
   return { title: postTitle(pid), gone: !d, kind: isP ? 'Photo' : (d && d.type) || 'Piece',
@@ -1817,7 +1817,7 @@ function wireCommunity(m) {
   }; });
   m.querySelectorAll('[data-repdel]').forEach(function (b) { b.onclick = async function () {
     var id = b.dataset.repdel, r = reports[id], room = r.kind === 'room', fpost = !room && !r.cid && /^t_/.test(r.post || '');
-    if (!(await confirmBox(room ? 'Delete this room message?' : fpost ? 'Delete this forum post?' : 'Delete this comment?', room ? 'It disappears from the room for everyone in it.' : 'It disappears from the site for everyone.', 'Delete'))) return;
+    if (!(await confirmBox(room ? 'Delete this room message?' : fpost ? 'Delete this community post?' : 'Delete this comment?', room ? 'It disappears from the room for everyone in it.' : 'It disappears from the site for everyone.', 'Delete'))) return;
     try {
       if (room) await api('DELETE', '/roommsg/' + r.rid + '/' + r.mid); else if (fpost) await api('DELETE', '/forum/' + r.post.slice(2)); else { await api('DELETE', '/comments/' + r.post + '/' + r.cid); if (comments[r.post]) delete comments[r.post][r.cid]; }
       await api('PATCH', '/reports/' + id, room || fpost ? { status: 'done', removed: true } : { status: 'done' }); reports[id].status = 'done'; if (room || fpost) reports[id].removed = true;

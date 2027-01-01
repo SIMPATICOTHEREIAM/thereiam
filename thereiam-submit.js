@@ -98,7 +98,7 @@ function trMenu(from, scope) {
   var pick = function (ic, label, attrs, cat) { return mem ? '<label class="sxm-i">' + TR_I[ic] + label + '<input type="file" accept="image/*,.heic,.heif" ' + attrs + ' data-cat="' + cat + '"/></label>' : '<button class="sxm-i" data-c="' + cat + '">' + TR_I[ic] + label + '</button>'; };
   var photo = pick('cam', 'Take a photo', 'capture="environment"', 'Sighting') + pick('pics', 'Choose photos', 'multiple', 'Photography');
   var words = TR_WORDS.map(function (w) { return '<button class="sxm-i" data-c="' + w + '">' + TR_I[w] + (w === 'Poetry' ? 'Poem' : w === 'Spoken Word' ? 'Spoken word' : w) + '</button>'; }).join('');
-  var talk = window.IPSForum && IPSForum.on() ? '<button class="sxm-i" data-c="Forum">' + TR_I.talk + 'Forum post</button>' : '';
+  var talk = window.IPSForum && IPSForum.on() ? '<button class="sxm-i" data-c="Forum">' + TR_I.talk + 'Community post</button>' : '';
   var groups = scope === 'photo' ? [photo] : scope === 'words' ? [words] : [photo, words, talk];
   var v = document.createElement('div'); v.className = 'sxm-veil'; v.onclick = trCloseMenu; document.body.appendChild(v);
   var q = document.createElement('div'); q.className = 'sxm'; q.setAttribute('role', 'menu');
@@ -152,11 +152,11 @@ function trMid(t, s, b, fn) {
 }
 function trPaint() {
   var k = trKind(), body = document.getElementById('sx-body'), send = document.getElementById('sx-send');
-  document.getElementById('sx-name').textContent = k.photo ? 'Photo' : k.talk ? 'Forum' : TR.cat === 'Poetry' ? 'Poem' : TR.cat === 'Spoken Word' ? 'Spoken word' : TR.cat;
+  document.getElementById('sx-name').textContent = k.photo ? 'Photo' : k.talk ? 'Community' : TR.cat === 'Poetry' ? 'Poem' : TR.cat === 'Spoken Word' ? 'Spoken word' : TR.cat;
   document.getElementById('sx-prog').style.width = '0'; send.style.visibility = ''; send.textContent = k.talk ? 'Post' : 'Send'; send.onclick = trSubmit;
   var home = function () { trCloseSubmit(); if (window.IPSMembers && IPSMembers.go) IPSMembers.go(); else location.href = 'index.html#member'; };
   if (!TR.mem) return trMid('Log in to share', '', 'Log in or sign up', function () { try { localStorage.setItem('ips_submit_resume', '1'); } catch (e) {} home(); });
-  if (k.talk && TR.acct && !TR.acct.username) return trMid('Pick a username first', 'It’s the name people see in the forum.', 'Go to my profile', home);
+  if (k.talk && TR.acct && !TR.acct.username) return trMid('Pick a username first', 'It’s the name people see in Community.', 'Go to my profile', home);
   body.innerHTML = k.photo ?
     '<div class="sx-ph" id="sx-ph"></div><input class="sx-in" id="sx-title" maxlength="120" placeholder="Caption" autocomplete="off"/><input class="sx-in" id="sx-city" maxlength="80" placeholder="City" autocomplete="off"/>' :
     '<input class="sx-in t" id="sx-title" maxlength="' + (k.talk ? 200 : 120) + '" placeholder="Title" autocomplete="off"/><textarea class="sx-ta" id="sx-text" maxlength="' + (k.talk ? 20000 : 40000) + '" placeholder="' + (k.talk ? 'Ask, tell a story, start something' : 'Write or paste it here') + '"></textarea>' +
