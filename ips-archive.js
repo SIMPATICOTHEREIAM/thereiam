@@ -309,6 +309,14 @@
   function goLink(el) {
     el.onclick = function () { history.pushState(null, '', '#' + el.dataset.go); show(el.dataset.go); window.scrollTo({ top: document.querySelector('.pub-tabs').offsetTop - 10, behavior: 'smooth' }); };
   }
+  // phones: the row of tabs scrolls sideways, so keep the one you're on in view
+  function slideTabs() {
+    var row = document.querySelector('.pub-tabs'), on = row && row.querySelector('.pub-tab.active'); if (!on || row.scrollWidth <= row.clientWidth) return;
+    var r = row.getBoundingClientRect(), b = on.getBoundingClientRect(), x = row.scrollLeft + b.left - r.left - (r.width - b.width) / 2;
+    row.scrollTo({ left: Math.max(0, x), behavior: 'smooth' });
+  }
+  window.IPSSlideTabs = slideTabs;
+
   function show(tab) {
     var sub = '', readId = '';
     if (/^music\//.test(tab || '')) { sub = tab.slice(6); tab = 'music'; }
@@ -324,6 +332,7 @@
     if (tab !== state.tab && tab === 'words') state.wordType = 'All';
     state.tab = tab;
     document.querySelectorAll('.pub-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
+    slideTabs();
     var all = tab === 'all';
     var m = trackIdx('music').length, p = trackIdx('podcast').length;
     document.querySelectorAll('#main-content [data-sec]').forEach(function (el) {

@@ -166,7 +166,7 @@
   function boot() {
     K = window.IPSMembers && IPSMembers.kit; if (!K) return;
     load().then(function () {
-      var b = document.querySelector('.pub-tab[data-tab=forum]'); if (b) b.hidden = false;
+      var b = document.querySelector('.pub-tab[data-tab=forum]'); if (b) { b.hidden = false; if (window.IPSSlideTabs) IPSSlideTabs(); }
       if (/^#forum/.test(location.hash) && window.IPS) IPS.show(location.hash.slice(1));
     }).catch(function () { if (/^#forum/.test(location.hash) && window.IPS) IPS.show('all'); });
   }
