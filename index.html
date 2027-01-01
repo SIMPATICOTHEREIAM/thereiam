@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="thereiam-player.css?v=20270101k" />
   <link rel="stylesheet" href="thereiam-ui.css?v=20261230a" />
   <link rel="stylesheet" href="ips-music.css?v=20261230a" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20270101n" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20270101p" />
   <link rel="stylesheet" href="ips-members.css?v=20270101n" />
   <style>
     @font-face {
@@ -1296,11 +1296,11 @@
   <script src="ips-lookbook.js?v=20261230c"></script>
   <script src="ips-share.js?v=20261230a"></script>
   <script src="ips-nav.js?v=20270101g"></script>
-  <script src="ips-members.js?v=20270101n"></script>
+  <script src="ips-members.js?v=20270101p"></script>
   <script src="ips-music.js?v=20261230a"></script>
   <script src="ips-archive.js?v=20270101n"></script>
-  <script src="ips-forum.js?v=20270101n"></script>
-  <script src="ips-profile.js?v=20270101n"></script>
+  <script src="ips-forum.js?v=20270101p"></script>
+  <script src="ips-profile.js?v=20270101p"></script>
   <script src="ips-join.js?v=20261230f"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
@@ -1402,7 +1402,7 @@
         body: JSON.stringify({ '.sv': { increment: 1 } })
       }).then(r => r.ok ? r.json() : Promise.reject(r.status))
         .then(n => { pending[piece] = Math.max(0, (pending[piece] || 1) - 1); if (typeof n === 'number') counts[piece] = n; else counts[piece] = (counts[piece] || 0) + 1; restoreSmiles(); })
-        .then(() => { if (/^[spt]_/.test(piece)) fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'smile', post: piece }) }).catch(() => {}); })
+        .then(() => { if (/^[sptr]_/.test(piece)) fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'smile', post: piece, on: btn.dataset.on }) }).catch(() => {}); })
         .catch(() => { /* keep the optimistic count; it will sync on the next load */ });
 
       if (Object.keys(liked).length >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));

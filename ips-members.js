@@ -485,7 +485,7 @@
         // one line per thing that happened to a post: who, what, when. New ones sit on top
         var groups = [], idx = {}, RANK = { 'New': 0, 'Today': 1, 'This week': 2, 'Earlier': 3 };
         L.forEach(function (n) {
-          var day = n.read ? dayBucket(n.at) : 'New', k = day + '|' + n.type + '|' + n.post, x = idx[k];
+          var day = n.read ? dayBucket(n.at) : 'New', k = day + '|' + n.type + '|' + n.post + (n.type === 'like' && n.cid ? '|' + n.cid : ''), x = idx[k];
           if (!x) { x = idx[k] = { day: day, type: n.type, post: n.post, items: [], people: [] }; groups.push(x); }
           x.items.push(n); if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
         });
@@ -502,14 +502,14 @@
           if (g.type === 'like') {
             var fresh = g.items.reduce(function (s0, x) { return s0 + (x.fresh || 1); }, 0);
             face = '<span class="ad-sm">' + SMILEY + '</span>';
-            line = '<b>' + fresh + (fresh === 1 ? ' smile' : ' smiles') + '</b>'; sub = esc((isP ? e.caption || e.city : e.title) || n.title || 'Your post');
+            line = '<b>' + fresh + (fresh === 1 ? ' smile' : ' smiles') + '</b>'; sub = esc((isP ? e.caption || e.city : n.cid ? '' : e.title) || n.title || 'Your post');
           } else {
             var ppl = g.people, P0 = PROF[ppl[0]] || {}, h0 = shown(P0.username || n.fromName || 'member', !!P0.badge);
             face = ppl.length > 1 ? '<span class="ad-gav">' + ppl.slice(0, 2).map(function (u) { var P = PROF[u] || {}; return cav(shown(P.username || 'm', !!P.badge), P.photo); }).join('') + '</span>' : '<button class="ad-face" data-pu="' + esc(ppl[0] || '') + '">' + cav(h0, P0.photo) + '</button>';
             line = (ppl.length < 2 ? nm(ppl[0]) : ppl.length === 2 ? nm(ppl[0]) + ' and ' + nm(ppl[1]) : nm(ppl[0]) + ' and ' + (ppl.length - 1) + ' others') + ' ' + (VERB[g.type] || 'mentioned you') + (ppl.length < 2 && many > 1 ? ' ' + many + ' times' : '');
             sub = mentions(stripMe(n.text));
           }
-          html += '<a class="arow' + (g.day === 'New' ? ' new' : '') + '" href="' + postLink(g.post, g.type === 'like' ? '' : n.cid) + '" data-g="' + gi + '">' + face +
+          html += '<a class="arow' + (g.day === 'New' ? ' new' : '') + '" href="' + postLink(g.post, n.cid) + '" data-g="' + gi + '">' + face +
             '<span class="atx"><span class="a1">' + line + ' <time>' + esc(ago(n.at)) + '</time></span><span class="a2">' + sub + '</span></span>' + right + '</a>';
         });
         box.innerHTML = '<div class="act2">' + html + '</div>';

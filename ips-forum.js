@@ -20,7 +20,7 @@
   function plain(t) { return String(t || '').replace(PICS, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,!?)]|$)/gm, '$1$2').trim(); }
   function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function esc(s) { return K.esc(s); }
-  function smile(id) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '" onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
+  function smile(id, on) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '"' + (on ? ' data-on="' + esc(on) + '"' : '') + ' onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
   function name(c) { var P = K.prof(c.uid), h = K.shown(K.handle(c), !!P.badge); return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h); }
   function av(c) { var P = K.prof(c.uid); return K.cav(K.shown(K.handle(c), !!P.badge), P.photo); }
   function restore() { if (window.restoreSmiles) restoreSmiles(); box.querySelectorAll('.smile-count').forEach(function (c) { var f = function () { c.classList.toggle('zero', !parseInt(c.textContent, 10)); }; f(); if (!c._z) { c._z = 1; new MutationObserver(f).observe(c, { childList: true, characterData: true, subtree: true }); } }); }
@@ -165,7 +165,7 @@
       var node = function (c, d) {
         var n = count(c._k), s = shut[c._k];
         return '<div class="fm-r' + (d > 5 ? ' deep' : '') + (s ? ' shut' : '') + '" data-c="' + esc(c._k) + '"><div class="fm-rh"><button class="fm-p" data-u="' + esc(c.uid) + '">' + av(c) + '<b>' + name(c) + '</b></button><button class="fm-t" aria-expanded="' + !s + '">' + esc(K.ago(c.at)) + (c.edited ? ' · edited' : '') + (s && n ? ' · ' + n + ' more' : '') + '</button></div>' +
-          (s ? '' : '<div class="fm-rt">' + rich(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button>' + smile('r_' + c._k) + '</div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
+          (s ? '' : '<div class="fm-rt">' + rich(c.text) + '</div><div class="fm-ra"><button data-a="mo" aria-label="Options">' + MORE + '</button><button data-a="re">' + REPLY + 'Reply</button>' + smile('r_' + c._k, key) + '</div><div class="fm-rf"></div>' + (kids[c._k] ? '<div class="fm-k">' + kids[c._k].map(function (x) { return node(x, d + 1); }).join('') + '</div>' : '')) + '</div>';
       };
       host.innerHTML = (kids[''] || []).map(function (c) { return node(c, 0); }).join('');
       box.querySelector('.fm-post .fm-c span').textContent = all.length || ''; CNT[t._k] = all.length; box.querySelector('.fm-jump').hidden = (kids[''] || []).length < 3; restore();
@@ -209,7 +209,7 @@
       return K.ensureMe().then(function (m) {
         if (!m || !m.username) throw new Error('auth');
         var t = { uid: K.auth().uid, name: m.username, title: title.slice(0, 200), at: new Date().toISOString() }; if (text) t.text = text.slice(0, 20000);
-        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); return K.profiles([t.uid]); }).then(function () { fromList = false; go('#forum/' + t._k); scrollTo(0, 0); });
+        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); K.notifyAll({ text: t.title + (plain(t.text) ? '. ' + plain(t.text) : ''), at: t.at }, '', 't_' + t._k, '', '', { title: t.title }); return K.profiles([t.uid]); }).then(function () { fromList = false; go('#forum/' + t._k); scrollTo(0, 0); });
       });
     }
   };

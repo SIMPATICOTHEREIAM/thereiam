@@ -96,15 +96,18 @@ async function handle(req, env) {
   const d = db(env);
 
   if (b.kind === 'smile') {
-    const pid = keyOf(b.post); const o = await ownerOf(d, pid); if (!o || !o.uid) return json({ ok: false });
+    // a smile on a forum reply goes to whoever wrote the reply
+    const pid = keyOf(b.post), rp = /^r_(.+)$/.exec(pid), on = rp ? keyOf(b.on) : pid, cid = rp ? keyOf(rp[1]) : '';
+    let o; if (rp) { const c = /^t_/.test(on) && await d.get('/comments/' + on + '/' + cid); o = c ? { uid: c.uid, e: { title: strip(c.text) } } : null; } else o = await ownerOf(d, pid);
+    if (!o || !o.uid) return json({ ok: false });
     const last = (await d.get('/likepush/' + pid)) || {};
     const total = Number(await d.get('/smiles/' + pid)) || 0;
     if (total <= (last.n || 0) || Date.now() - (last.at || 0) < 10 * 60 * 1000) return json({ ok: true, held: true });
     await d.patch('/likepush/' + pid, { at: Date.now(), n: total });
     const fresh = total - (last.n || 0), name = postName(pid, o.e);
-    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: pid, at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh), ...(/^t_/.test(pid) && name ? { title: name } : {}) }) });
-    const title = fresh > 1 && last.n ? fresh + ' people smiled' : 'Someone smiled', body = short((/^s_/.test(pid) ? o.e && o.e.caption : '') || name || 'On your post', 80);
-    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title, body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
+    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: on, ...(rp ? { cid } : {}), at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh), ...(/^t_/.test(on) && name ? { title: name } : {}) }) });
+    const title = fresh > 1 && last.n ? fresh + ' people smiled' : 'Someone smiled', body = short((/^s_/.test(pid) ? o.e && o.e.caption : '') || name || 'On your ' + (rp ? 'reply' : 'post'), 80);
+    return json({ ok: true, sent: await deliver(env, d, [o.uid], { title, body, url: postLink(on, cid), tag: 'l-' + pid }, false, null, 'likes') });
   }
 
   const me = await caller(req); if (!me) return json({ error: 'sign in' }, 401);
