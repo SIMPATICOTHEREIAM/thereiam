@@ -9,10 +9,10 @@
 
   var SMILEY = 'logo2.png', WORDMARK = 'logo1.png';
   var LIMIT = { photography: 6, music: 6, podcast: 3, words: 3 };
-  var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'member'];
+  var TABS = ['all', 'photography', 'words', 'music', 'podcast', 'forum', 'member'];
   var ALIAS = { poetry: 'words', 'spoken-word': 'words', sound: 'music', sounds: 'music', podcasts: 'podcast', episodes: 'podcast' };
   var state = { tab: 'all', sub: '', wordType: 'All' };
-  function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab; }
+  function full() { return state.tab === 'music' && state.sub ? 'music/' + state.sub : state.tab === 'forum' && state.thread ? 'forum/' + state.thread + (state.focusC ? '/c/' + state.focusC : '') : state.tab; }
   var data = { photos: [], posts: [], words: [] };
 
   function $(id) { return document.getElementById(id); }
@@ -122,7 +122,7 @@
       if (phIO) phIO.disconnect();
       phIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { phIO.unobserve(e.target); wirePost(e.target, list[+e.target.dataset.i], wide); } }); }, { rootMargin: '150% 0px' });
       g.querySelectorAll('.ph').forEach(function (el) { phIO.observe(el); });
-      quiet(g); addBtn();
+      quiet(g);
     }
     if (state.photoPending) {
       var q = photoById(state.photoPending); if (!q) return;
@@ -193,8 +193,8 @@
   }, { passive: true });
   function addBtn() {
     if (document.querySelector('.ph-add') || typeof window.trOpenSubmit !== 'function') return;
-    var b = document.createElement('button'); b.className = 'ph-add'; b.setAttribute('aria-label', 'Share a photo'); b.innerHTML = I_PLUS;
-    b.onclick = function () { trOpenSubmit(); }; document.body.appendChild(b);
+    var b = document.createElement('button'); b.className = 'ph-add'; b.setAttribute('aria-label', 'Add'); b.innerHTML = I_PLUS;
+    b.onclick = function () { if (state.tab === 'forum') trOpenSubmit({ cat: 'Forum' }); else trOpenSubmit({ from: b, scope: state.tab === 'words' ? 'words' : 'photo' }); }; document.body.appendChild(b);
   }
 
   /* ── words ─────────────────────────────────────────── */
@@ -298,7 +298,7 @@
 
   /* ── tabs ──────────────────────────────────────────── */
   /* "#photo/<id>/c/<comment>" opens that post with its comments, at that comment */
-  function takeComment(t) { var m = /^((?:photo|words)\/[^/]+)\/c\/(.+)$/.exec(t); if (!m) return t; state.focusC = m[2]; return m[1]; }
+  function takeComment(t) { var m = /^((?:photo|words|forum)\/[^/]+)\/c\/(.+)$/.exec(t); if (!m) return t; state.focusC = m[2]; return m[1]; }
   function openComments(postId, ctx, wideOpen) {
     var cid = state.focusC; state.focusC = '';
     if (!cid || !window.IPSMembers) return wideOpen && wideOpen();
@@ -316,6 +316,7 @@
     if (/^words\//.test(tab || '')) { readId = tab.slice(6); tab = 'words'; }
     if (readId) state.readPending = readId;
     if (/^photo\//.test(tab || '')) { state.photoPending = tab.slice(6); tab = 'photography'; }
+    var thread = ''; if (/^forum\//.test(tab || '')) { thread = tab.slice(6); tab = 'forum'; }
     tab = ALIAS[tab] || tab;
     state.sub = tab === 'music' ? sub : '';
     if (window.IPSMusic) IPSMusic.setRoute(state.sub);
@@ -330,16 +331,19 @@
       if (all && sec === 'music' && !m) on = false;
       if (all && sec === 'podcast' && !p) on = false;
       if (all && sec === 'photography' && !data.photos.length) on = false;
-      if (sec === 'member') on = tab === 'member';
+      if (sec === 'member' || sec === 'forum') on = tab === sec;
       el.hidden = !on;
     });
     document.body.classList.toggle('on-acct', tab === 'member');
     if (tab !== 'photography') document.body.classList.remove('on-photos');
+    if (tab === 'member') document.body.classList.remove('has-add');
     if (tab === 'member') {
       if (window.IPSMembers && !state.memberOn) IPSMembers.render($('member-view'));
       state.memberOn = true; restore(); return;
     }
     state.memberOn = false;
+    addBtn(); document.body.classList.toggle('has-add', /^(photography|words|forum)$/.test(tab) && !thread);
+    if (tab === 'forum') { state.thread = thread; if (window.IPSForum) { var fc = state.focusC; state.focusC = ''; IPSForum.render($('forum-view'), thread, fc); } return; }
     renderPhotos(all ? LIMIT.photography : 0);
     renderWords(all ? LIMIT.words : 0);
     renderAudio(all);
@@ -460,6 +464,7 @@
     var h0 = location.hash.slice(1);
     if (/^music\//.test(h0)) { state.sub = h0.slice(6); h0 = 'music'; }
     h0 = takeComment(h0);
+    if (/^forum\//.test(h0)) { state.thread = h0.slice(6); h0 = 'forum'; }
     if (/^words\//.test(h0)) { state.readPending = h0.slice(6); h0 = 'words'; }
     if (/^photo\//.test(h0)) { state.photoPending = h0.slice(6); h0 = 'photography'; }
     if (/[?&](c|oobCode)=/.test(location.search)) h0 = 'member';   // a QR scan or a sign-in link

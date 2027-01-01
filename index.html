@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="thereiam-player.css?v=20261230e" />
   <link rel="stylesheet" href="thereiam-ui.css?v=20261230a" />
   <link rel="stylesheet" href="ips-music.css?v=20261230a" />
-  <link rel="stylesheet" href="ips-lookbook.css?v=20270101b" />
+  <link rel="stylesheet" href="ips-lookbook.css?v=20270101c" />
   <link rel="stylesheet" href="ips-members.css?v=20270101b" />
   <style>
     @font-face {
@@ -1099,7 +1099,7 @@
       <span class="pub-date" id="pub-edition">Vol. 1 &nbsp;<a class="ed-dot" href="admin.html" aria-label="Admin" tabindex="-1">·</a>&nbsp; April 2026</span>
       <nav class="pub-top-nav">
         <a href="page-archive.html">Archive</a>
-        <a href="#" class="submit" onclick="trOpenSubmit();return false;">Submit Your Work</a>
+        <a href="#" class="submit" onclick="trOpenSubmit({from:this});return false;">Submit</a>
         <div class="shop-drop-wrap">
           <button class="shop-btn-nav" onclick="toggleShopDrop()" id="shop-btn-top">Shop &#8595;&#xFE0E;</button>
           <div id="shop-dropdown">
@@ -1122,6 +1122,7 @@
       <button class="pub-tab active" data-tab="all">All</button>
       <button class="pub-tab" data-tab="photography">Photography</button>
       <button class="pub-tab" data-tab="words">Words</button>
+      <button class="pub-tab" data-tab="forum" hidden>Forum</button>
       <button class="pub-tab" data-tab="music">Music</button>
       <button class="pub-tab" data-tab="podcast">Podcast</button>
     </div>
@@ -1175,6 +1176,9 @@
     </aside>
   </div>
 
+
+  <!-- FORUM -->
+  <section class="forum-section" id="forum-view" data-sec="forum" hidden></section>
 
   <!-- MUSIC -->
   <section class="listen-section" data-sec="music">
@@ -1285,13 +1289,14 @@
   <script src="thereiam-firebase.js?v=20261230a"></script>
   <script src="thereiam-media-db.js?v=20261230a"></script>
   <script src="thereiam-player.js?v=20261230f"></script>
-  <script src="thereiam-submit.js?v=20261230a"></script>
+  <script src="thereiam-submit.js?v=20270101c"></script>
   <script src="ips-lookbook.js?v=20261230c"></script>
   <script src="ips-share.js?v=20261230a"></script>
   <script src="ips-nav.js?v=20261230f"></script>
-  <script src="ips-members.js?v=20270101b"></script>
+  <script src="ips-members.js?v=20270101c"></script>
   <script src="ips-music.js?v=20261230a"></script>
-  <script src="ips-archive.js?v=20270101b"></script>
+  <script src="ips-archive.js?v=20270101c"></script>
+  <script src="ips-forum.js?v=20270101c"></script>
   <script src="ips-join.js?v=20261230f"></script>
   <script>
     // Keep the Shop dropdown's Essentials price in sync with the admin
@@ -1393,7 +1398,7 @@
         body: JSON.stringify({ '.sv': { increment: 1 } })
       }).then(r => r.ok ? r.json() : Promise.reject(r.status))
         .then(n => { pending[piece] = Math.max(0, (pending[piece] || 1) - 1); if (typeof n === 'number') counts[piece] = n; else counts[piece] = (counts[piece] || 0) + 1; restoreSmiles(); })
-        .then(() => { if (/^[sp]_/.test(piece)) fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'smile', post: piece }) }).catch(() => {}); })
+        .then(() => { if (/^[spt]_/.test(piece)) fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'smile', post: piece }) }).catch(() => {}); })
         .catch(() => { /* keep the optimistic count; it will sync on the next load */ });
 
       if (Object.keys(liked).length >= 3) document.querySelectorAll('.smile-btn').forEach(b => b.classList.add('glow'));

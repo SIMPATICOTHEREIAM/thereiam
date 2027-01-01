@@ -1644,6 +1644,7 @@ function commentList() {
   return out.sort(function (a, b) { return String(b.d.at).localeCompare(String(a.d.at)); });
 }
 function postInfo(pid) {
+  if (/^t_/.test(pid)) return { title: 'Forum', kind: 'Forum', thumb: '', link: SITE_URL + '/#forum/' + pid.slice(2) };
   var m = /^([sp])_(.+)$/.exec(pid); if (!m) return { title: pid, link: SITE_URL + '/' };
   var isP = m[1] === 's', d = (isP ? (cloud.sightings || {}) : (cloud.archive || {}))[m[2]];
   return { title: postTitle(pid), gone: !d, kind: isP ? 'Photo' : (d && d.type) || 'Piece',
@@ -1688,14 +1689,15 @@ function vReports() {
   h += '<div class="seg" style="margin-bottom:14px">' + [['open', 'Open', open.length], ['done', 'Resolved', done.length], ['all', 'All', open.length + done.length]].map(function (f) { return '<button data-repf="' + f[0] + '" class="' + (repFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
   if (!L.length) return h + '<div class="card"><div class="empty"><b>' + (repFilter === 'open' ? 'All clear' : 'No reports') + '</b>When someone reports a comment or a room message, it shows up here.</div></div>';
   L.forEach(function (x) {
-    var r = x.d, I = postInfo(r.post || ''), room = r.kind === 'room', live = !room && r.cid && comments[r.post] && comments[r.post][r.cid];
+    var r = x.d, I = postInfo(r.post || ''), room = r.kind === 'room', fpost = !room && !r.cid && /^t_/.test(r.post || ''), live = !room && r.cid && comments[r.post] && comments[r.post][r.cid];
     var byU = (club[r.by] || {}).username || r.byName, auU = (club[r.author] || {}).username || r.authorName;
     var link = I.link + (!room && r.cid ? '/c/' + r.cid : '');
-    h += '<div class="card rep' + ((r.status || 'open') === 'done' ? ' done' : '') + '"><div class="rep-top"><span class="pill">' + esc(r.reason || 'Report') + '</span><span class="rep-k">' + (room ? 'Room message' : 'Comment') + ' · ' + esc(I.title) + '</span><span class="rep-t">' + esc(dshort(r.at)) + '</span></div>' +
+    h += '<div class="card rep' + ((r.status || 'open') === 'done' ? ' done' : '') + '"><div class="rep-top"><span class="pill">' + esc(r.reason || 'Report') + '</span><span class="rep-k">' + (room ? 'Room message' : fpost ? 'Post' : 'Comment') + ' · ' + esc(I.title) + '</span><span class="rep-t">' + esc(dshort(r.at)) + '</span></div>' +
       '<div class="rep-q"><b>' + (auU ? '@' + esc(auU) : 'Someone') + '</b><p>' + esc(r.text || '') + '</p></div>' +
-      '<div class="rep-by">Reported by ' + (byU ? '@' + esc(byU) : 'a member') + (room ? ' · from a private room, only this message is shared with you' : '') + (!room && !live ? ' · comment already removed' : '') + '</div>' +
+      '<div class="rep-by">Reported by ' + (byU ? '@' + esc(byU) : 'a member') + (room ? ' · from a private room, only this message is shared with you' : '') + (!room && !fpost && !live ? ' · comment already removed' : '') + '</div>' +
       '<div class="rep-a">' + (!room ? '<a class="btn sm ghost" href="' + esc(link) + '" target="_blank" rel="noopener">' + ic('link') + 'View</a>' : '') +
       (live ? '<button class="btn sm ghost bad" data-repdel="' + esc(x.id) + '">' + ic('trash') + 'Delete comment</button>' : '') +
+      (fpost && !r.removed ? '<button class="btn sm ghost bad" data-repdel="' + esc(x.id) + '">' + ic('trash') + 'Delete post</button>' : '') +
       (room && r.rid && r.mid && !r.removed ? '<button class="btn sm ghost bad" data-repdel="' + esc(x.id) + '">' + ic('trash') + 'Delete message</button>' : '') +
       '<button class="btn sm" data-repdone="' + esc(x.id) + '">' + ((r.status || 'open') === 'done' ? 'Reopen' : 'Resolve') + '</button></div></div>';
   });
@@ -1814,12 +1816,12 @@ function wireCommunity(m) {
     try { await api('PATCH', '/reports/' + id, { status: st }); reports[id].status = st; render(); toast(st === 'done' ? 'Resolved' : 'Reopened'); } catch (e) { toast('Couldn’t save: ' + e.message); }
   }; });
   m.querySelectorAll('[data-repdel]').forEach(function (b) { b.onclick = async function () {
-    var id = b.dataset.repdel, r = reports[id], room = r.kind === 'room';
-    if (!(await confirmBox(room ? 'Delete this room message?' : 'Delete this comment?', room ? 'It disappears from the room for everyone in it.' : 'It disappears from the site for everyone.', 'Delete'))) return;
+    var id = b.dataset.repdel, r = reports[id], room = r.kind === 'room', fpost = !room && !r.cid && /^t_/.test(r.post || '');
+    if (!(await confirmBox(room ? 'Delete this room message?' : fpost ? 'Delete this forum post?' : 'Delete this comment?', room ? 'It disappears from the room for everyone in it.' : 'It disappears from the site for everyone.', 'Delete'))) return;
     try {
-      if (room) await api('DELETE', '/roommsg/' + r.rid + '/' + r.mid); else { await api('DELETE', '/comments/' + r.post + '/' + r.cid); if (comments[r.post]) delete comments[r.post][r.cid]; }
-      await api('PATCH', '/reports/' + id, room ? { status: 'done', removed: true } : { status: 'done' }); reports[id].status = 'done'; if (room) reports[id].removed = true;
-      render(); toast(room ? 'Message deleted' : 'Comment deleted');
+      if (room) await api('DELETE', '/roommsg/' + r.rid + '/' + r.mid); else if (fpost) await api('DELETE', '/forum/' + r.post.slice(2)); else { await api('DELETE', '/comments/' + r.post + '/' + r.cid); if (comments[r.post]) delete comments[r.post][r.cid]; }
+      await api('PATCH', '/reports/' + id, room || fpost ? { status: 'done', removed: true } : { status: 'done' }); reports[id].status = 'done'; if (room || fpost) reports[id].removed = true;
+      render(); toast(room ? 'Message deleted' : fpost ? 'Post deleted' : 'Comment deleted');
     } catch (e) { toast('Couldn’t delete: ' + e.message); }
   }; });
   m.querySelectorAll('[data-delcom]').forEach(function (b) { b.onclick = async function () {

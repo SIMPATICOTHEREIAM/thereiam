@@ -457,7 +457,7 @@
       }).join('') + '<p class="fine">Updates show here as your order moves.</p>';
     }).catch(function () { var box = $('olist'); if (box) box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">' + I.bag + 'Orders couldn’t load</span></div></div>'; });
   }
-  function postLink(pid, cid) { var c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '#photo/' + pid + c : /^p_/.test(pid) ? '#words/' + pid + c : '#all'; }
+  function postLink(pid, cid) { var c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '#photo/' + pid + c : /^p_/.test(pid) ? '#words/' + pid + c : /^t_/.test(pid) ? '#forum/' + pid.slice(2) + c : '#all'; }
   /* activity, Instagram-ish: grouped by day, the same kind of thing on the same post folds into one row,
      faces on the left, the post on the right */
   var CONTENT = null;
@@ -501,7 +501,7 @@
           if (g.type === 'like') {
             var fresh = g.items.reduce(function (s0, x) { return s0 + (x.fresh || 1); }, 0);
             face = '<span class="ad-sm">' + SMILEY + '</span>';
-            line = '<b>' + fresh + (fresh === 1 ? ' smile' : ' smiles') + '</b>'; sub = esc((isP ? e.caption || e.city : e.title) || 'Your post');
+            line = '<b>' + fresh + (fresh === 1 ? ' smile' : ' smiles') + '</b>'; sub = esc((isP ? e.caption || e.city : e.title) || n.title || 'Your post');
           } else {
             var ppl = g.people, P0 = PROF[ppl[0]] || {}, h0 = shown(P0.username || n.fromName || 'member', !!P0.badge);
             face = ppl.length > 1 ? '<span class="ad-gav">' + ppl.slice(0, 2).map(function (u) { var P = PROF[u] || {}; return cav(shown(P.username || 'm', !!P.badge), P.photo); }).join('') + '</span>' : '<button class="ad-face" data-pu="' + esc(ppl[0] || '') + '">' + cav(h0, P0.photo) + '</button>';
@@ -1565,6 +1565,8 @@
       };
       route();
     },
+    // what the forum borrows, so accounts, reports and notifications work the same there
+    kit: { api: api, esc: esc, auth: function () { return auth || (auth = load(AUTH)); }, ensureMe: ensureMe, syncProfile: syncProfile, profiles: profiles, prof: function (u) { return PROF[u] || {}; }, handle: handle, shown: shown, cav: cav, ago: ago, mentions: mentions, card: profileCard, report: report, menu: openMenu, picker: mentionPicker, notifyAll: notifyAll, ping: ping, keyOf: keyOf, seen: seenPost, flash: flash },
     comments: comments,
     opener: opener,
     sheet: function (id, ctx, onCount) { openSheet(id, onCount || null, ctx); },

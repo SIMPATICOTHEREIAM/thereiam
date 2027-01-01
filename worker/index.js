@@ -31,12 +31,13 @@ async function caller(req) {
   return u ? { uid: u.localId, email: (u.email || '').toLowerCase(), admin: (u.email || '').toLowerCase() === ADMIN } : null;
 }
 
-function postLink(pid, cid) { const c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '/#photo/' + pid + c : /^p_/.test(pid) ? '/#words/' + pid + c : '/#all'; }
+function postLink(pid, cid) { const c = cid ? '/c/' + cid : ''; return /^s_/.test(pid) ? '/#photo/' + pid + c : /^p_/.test(pid) ? '/#words/' + pid + c : /^t_/.test(pid) ? '/#forum/' + String(pid).slice(2) + c : '/#all'; }
 const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const who = (n) => (n === 'thereiam' ? 'THEREIAM' : n);
 
 /* who a post belongs to: the person whose submission it came from, otherwise THEREIAM */
 async function ownerOf(d, pid) {
+  const f = /^t_(.+)$/.exec(String(pid || '')); if (f) { const e = await d.get('/forum/' + keyOf(f[1])); return e ? { uid: e.uid, e } : null; }
   const m = /^(s|p)_(.+)$/.exec(String(pid || '')); if (!m) return null;
   const e = await d.get('/content/' + (m[1] === 's' ? 'sightings' : 'archive') + '/' + keyOf(m[2]));
   if (e && e.fromSubmission) { const s = await d.get('/submissions/' + keyOf(e.fromSubmission)); if (s && s.uid) return { uid: s.uid, e }; }
@@ -101,8 +102,8 @@ async function handle(req, env) {
     if (total <= (last.n || 0) || Date.now() - (last.at || 0) < 10 * 60 * 1000) return json({ ok: true, held: true });
     await d.patch('/likepush/' + pid, { at: Date.now(), n: total });
     const fresh = total - (last.n || 0), name = postName(pid, o.e);
-    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: pid, at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh) }) });
-    const title = last.n && fresh > 1 ? fresh + ' new smiles' : 'New smile', body = short((/^s_/.test(pid) ? o.e && o.e.caption : '') || name || 'On your post', 80);
+    await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify({ from: '', type: 'like', post: pid, at: new Date().toISOString(), read: false, pushed: true, total, fresh: Math.max(1, fresh), ...(/^t_/.test(pid) && name ? { title: name } : {}) }) });
+    const title = fresh > 1 && last.n ? fresh + ' people smiled' : 'Someone smiled', body = short((/^s_/.test(pid) ? o.e && o.e.caption : '') || name || 'On your post', 80);
     return json({ ok: true, sent: await deliver(env, d, [o.uid], { title, body, url: postLink(pid), tag: 'l-' + pid }, false, null, 'likes') });
   }
 
@@ -125,8 +126,8 @@ async function handle(req, env) {
     await d.patch('/notifs/' + to + '/' + nid, { pushed: true });
     const isReply = n.type === 'reply';
     const sent = await deliver(env, d, [to], {
-      title: who(n.fromName || 'someone'),
-      body: (isReply ? 'Replied: ' : 'Mentioned you: ') + short(strip(n.text), 110), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
+      title: who(n.fromName || 'Someone') + (isReply ? ' replied' : ' mentioned you'),
+      body: short(strip(n.text), 120), url: withQ(postLink(n.post, n.cid), 'rn=' + nid), tag: 'n-' + nid
     }, true, null, isReply ? 'replies' : 'mentions');
     return json({ ok: true, sent });
   }
@@ -140,7 +141,7 @@ async function handle(req, env) {
     await d.patch('/roommsg/' + rid + '/' + mid, { pushed: true });
     const to = Object.keys(room.members).filter((u) => u !== me.uid);
     const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
-    const sent = await deliver(env, d, to, { title: who(fromName || 'someone'), body: short(m.text, 120), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
+    const sent = await deliver(env, d, to, { title: who(fromName || 'Someone') + ' sent a message', body: short(m.text, 120), url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms');
     return json({ ok: true, sent });
   }
 
@@ -150,7 +151,7 @@ async function handle(req, env) {
     const room = await d.get('/rooms/' + rid);
     if (!room || room.a !== me.uid || !room.members || !room.members[uid] || uid === me.uid) return json({ ok: false });
     const fromName = (await d.get('/members/' + me.uid + '/username')) || '';
-    return json({ ok: true, sent: await deliver(env, d, [uid], { title: who(fromName || 'someone'), body: 'Added you to a private room', url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms') });
+    return json({ ok: true, sent: await deliver(env, d, [uid], { title: who(fromName || 'Someone') + ' added you to a room', body: 'Only the people in it can see it', url: withQ(postLink(room.post, room.cid), 'room=' + rid), tag: 'r-' + rid }, true, null, 'rooms') });
   }
 
   // a report: let THEREIAM know there's something to look at
@@ -159,7 +160,7 @@ async function handle(req, env) {
     if (!rp || rp.by !== me.uid || rp.pushed) return json({ ok: false });
     await d.patch('/reports/' + keyOf(b.id), { pushed: true });
     const admin = await d.get('/usernames/thereiam'); if (!admin) return json({ ok: false });
-    const what = rp.kind === 'room' ? 'a room message' : 'a comment';
+    const what = rp.kind === 'room' ? 'a room message' : /^t_/.test(rp.post) && !rp.cid ? 'a forum post' : 'a comment';
     return json({ ok: true, sent: await deliver(env, d, [admin], { title: 'Reports', body: rp.reason + ': ' + what + (rp.authorName ? ' by ' + who(rp.authorName) : '') + ' · “' + short(rp.text, 70) + '”', url: '/admin.html#reports', tag: 'rep-' + b.id }, false) });
   }
 
@@ -177,7 +178,7 @@ async function handle(req, env) {
     const title = short(b.title || postName(pid, o.e), 120); if (title) n.title = title;
     if (b.thumb && /^https:\/\//.test(b.thumb)) n.thumb = String(b.thumb).slice(0, 300);
     const made = await (await fetch(DB + '/notifs/' + o.uid + '.json?auth=' + encodeURIComponent(env.DB_SECRET), { method: 'POST', body: JSON.stringify(n) })).json().catch(() => ({}));
-    const sent = await deliver(env, d, [o.uid], { title: who(fromName || 'someone'), body: 'Commented: ' + short(strip(c.text), 110), url: withQ(postLink(pid, cid), made && made.name ? 'rn=' + made.name : ''), tag: 'c-' + cid }, true, null, 'comments');
+    const sent = await deliver(env, d, [o.uid], { title: who(fromName || 'Someone') + (/^t_/.test(pid) ? ' replied' : ' commented'), body: short(strip(c.text), 120), url: withQ(postLink(pid, cid), made && made.name ? 'rn=' + made.name : ''), tag: 'c-' + cid }, true, null, 'comments');
     return json({ ok: true, sent });
   }
 
