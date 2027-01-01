@@ -128,7 +128,8 @@ main{min-width:0;padding:30px 40px 80px}
 .orow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px;border-bottom:1px solid var(--rule)}
 .orow .cmeta{display:flex;flex-direction:column;gap:3px;min-width:0}.orow .cmeta span{font-size:12.5px;color:var(--mid)}.orow .odet{color:var(--dim)!important}
 .oedit{display:flex;gap:8px;align-items:center}.oedit .inp.sm{height:36px;padding:0 10px;font-size:13px;width:auto}.oedit input.inp.sm{width:150px}
-@media (max-width:700px){.orow{grid-template-columns:1fr}.oedit{flex-wrap:wrap}}
+.orow .odet{white-space:normal!important}.orow.haspic{grid-template-columns:96px minmax(0,1fr) auto}.opic img{display:block;width:96px;height:96px;object-fit:cover;border-radius:10px}.odz{font-size:12.5px;color:inherit;text-decoration:underline;align-self:flex-start}
+@media (max-width:700px){.orow{grid-template-columns:1fr}.orow.haspic{grid-template-columns:72px minmax(0,1fr)}.orow.haspic .oedit{grid-column:1/-1}.opic img{width:72px;height:72px}.oedit{flex-wrap:wrap}}
 .compost{padding:0;overflow:hidden;margin-bottom:14px}
 .cp-h{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--rule);background:rgba(0,0,0,.015)}
 .cp-th{width:48px;height:48px;border-radius:8px;background:#e8e4dc center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--dim)}
@@ -1482,9 +1483,11 @@ function vOrders() {
   h += '<div class="seg" style="margin-bottom:14px">' + [['open', 'Open', op.length], ['all', 'All', L.length]].map(function (f) { return '<button data-of="' + f[0] + '" class="' + (orderFilter === f[0] ? 'on' : '') + '">' + f[1] + '<span class="n">' + f[2] + '</span></button>'; }).join('') + '</div>';
   h += '<div class="card">' + (shown.length ? shown.map(function (x) {
     var o = x.d, who = o.uid ? (club[o.uid] || {}) : null;
-    return '<div class="orow"><div class="cmeta"><b>' + (o.kind === 'gold' ? '<span class="pill" style="background:#b8841f;color:#fff;margin-right:6px">Gold</span>' : '') + esc(o.item || 'Order') + (o.price != null ? ' · $' + esc(o.price) : '') + '</b>' +
+    var det = String(o.details || ''), pic = (det.match(/^Picture: (https:\/\/res\.cloudinary\.com\/dldobufsx\/[^\s"'<>]+)$/m) || [])[1], dz = (det.match(/^Design: \S*#creator~([\w.-]+)$/m) || [])[1];
+    det = det.split('\n').filter(function (l) { return !/^(Picture|Design):/.test(l); }).join(' · ');
+    return '<div class="orow' + (pic ? ' haspic' : '') + '">' + (pic ? '<a class="opic" href="' + esc(pic) + '" target="_blank" rel="noopener"><img alt="Custom build" loading="lazy" src="' + esc(pic.replace('/upload/', '/upload/c_fill,w_240,h_240,f_webp,q_auto/')) + '"/></a>' : '') + '<div class="cmeta"><b>' + (o.kind === 'gold' ? '<span class="pill" style="background:#b8841f;color:#fff;margin-right:6px">Gold</span>' : '') + esc(o.item || 'Order') + (o.price != null ? ' · $' + esc(o.price) : '') + '</b>' +
       '<span>' + esc((who && who.name) || o.name || '') + (o.email ? ' · ' + esc(o.email) : '') + ' · ' + esc(String(o.createdAt || '').slice(0, 10)) + (o.via ? ' · via ' + esc(o.via) : '') + (o.uid ? '' : ' · not linked to an account') + '</span>' +
-      (o.details ? '<span class="odet">' + esc(String(o.details).replace(/\n/g, ' · ')) + '</span>' : '') + '</div>' +
+      (det ? '<span class="odet">' + esc(det) + '</span>' : '') + (dz ? '<a class="odz" href="page-shop.html#creator~' + esc(dz) + '" target="_blank" rel="noopener">See the build</a>' : '') + '</div>' +
       '<div class="oedit"><select class="inp sm" data-os="' + esc(x.id) + '">' + O_STEPS.map(function (st) { return '<option value="' + st + '"' + (o.status === st ? ' selected' : '') + '>' + st.charAt(0).toUpperCase() + st.slice(1) + '</option>'; }).join('') + '</select>' +
       '<select class="inp sm" data-oc="' + esc(x.id) + '"><option value="">Carrier</option>' + ['USPS', 'UPS', 'FedEx'].map(function (c) { return '<option' + (o.carrier === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
       '<input class="inp sm" data-ot="' + esc(x.id) + '" placeholder="Tracking #" value="' + esc(o.tracking || '') + '"/>' +

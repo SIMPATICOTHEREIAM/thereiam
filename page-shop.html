@@ -174,10 +174,15 @@
     .modal.show{display:flex;animation:fadeUp .25s ease both;}
     .m-box{background:var(--paper);max-width:440px;width:100%;padding:30px 28px;border:1px solid var(--ink);}
     .m-box h3{font-family:'Playfair Display',serif;font-size:24px;margin-bottom:6px;}
+    .m-box{max-height:calc(100dvh - 32px);overflow-y:auto;}
+    .m-pic{display:block;width:100%;height:min(300px,36vh);object-fit:contain;margin-top:14px;}
+    .m-pic.full{aspect-ratio:1;width:min(300px,36vh);height:auto;margin:14px auto 0;object-fit:cover;}
+    .m-pic[hidden]{display:none;}
     .m-sum{font-family:'Space Mono',monospace;font-size:10px;line-height:1.9;white-space:pre-line;color:var(--ink-mid);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0;margin:16px 0 18px;}
     .m-actions{display:flex;flex-direction:column;gap:8px;}
     .m-actions a,.m-actions button{text-align:center;justify-content:center;}
     .m-actions .ghost{background:transparent;cursor:pointer;}
+    .m-actions .ghost,.m-actions .ghost:hover{color:var(--ink);background:transparent;}
     .m-actions .ghost span+span{display:none;}
     .m-actions #m-pay{justify-content:space-between;}
     .m-track{font-size:13px;color:var(--ink-mid);margin:14px 0 0;line-height:1.5;}
@@ -296,6 +301,7 @@
   <div class="m-box">
     <div class="mono" style="font-size:8px;color:var(--ink-dim);margin-bottom:10px">Your order</div>
     <h3 id="m-title">Order</h3>
+    <img id="m-pic" class="m-pic" alt="Your order" hidden/>
     <div class="m-sum" id="m-sum"></div>
     <div class="m-actions">
       <a class="btn" id="m-pay" href="#" style="display:none;text-decoration:none"><span>Checkout</span><span id="m-pay-price"></span></a>
@@ -312,9 +318,9 @@
 <script src="ips-stage.js?v=20261230f"></script>
 <script src="thereiam-content.js?v=20261230a"></script>
 <script src="thereiam-firebase.js?v=20261230a"></script>
-<script src="ips-creator.js?v=20270101f"></script>
+<script src="ips-creator.js?v=20270101g"></script>
 <script src="ips-lookbook.js?v=20261230c"></script>
-<script src="ips-nav.js?v=20261230f"></script>
+<script src="ips-nav.js?v=20270101g"></script>
 <script>
 (function(){
   var C = window.THEREIAM_CONTENT || (typeof THEREIAM_CONTENT!=='undefined'?THEREIAM_CONTENT:{});
@@ -421,7 +427,7 @@
     order.onclick=function(){
       var p=ESS[ESEL.c]; if(p.soldOut) return;
       if(!ESEL.size){ sizeBox.classList.add('need'); sel.focus(); try{ sel.showPicker && sel.showPicker(); }catch(e){} return; }
-      openOrder(p.name,[p.name,'Size: '+ESEL.size,'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['ESS',colorOf(p),ESEL.size])),p.price);
+      openOrder(p.name,[p.name,'Size: '+ESEL.size,'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['ESS',colorOf(p),ESEL.size])),p.price,{src:pics(p)[0]});
     };
     var startAt=starts[ESEL.c]||0; at(startAt); requestAnimationFrame(function(){ go(startAt,false); });
     window._essFit=function(){ track.scrollTo({left:cur*track.clientWidth}); };
@@ -433,7 +439,7 @@
   /* ── Customize: full screen, in ips-creator.js ── */
   IPSCreator.init({
     price:function(){ return {base:SET.base,addon:SET.addon}; },
-    order:function(o){ openOrder('Creator build',o.summary,payUrl((SET.links||{})[o.total],code(o.ref)),o.total); },
+    order:function(o){ openOrder('Creator build',o.summary,payUrl((SET.links||{})[o.total],code(o.ref)),o.total,o); },
     toast:function(m){ toast(m); }
   });
 
@@ -458,7 +464,7 @@
       function show(i){ cur=i; box.style.backgroundImage="url('"+img(P[i],1000)+"')"; th.forEach(function(x,j){x.classList.toggle('on',j===i);}); }
       th.forEach(function(b,i){ b.onclick=function(){ show(i); }; });
       if(P.length>1) box.onclick=function(){ show((cur+1)%P.length); };
-      if(!p.sold) c.querySelector('.btn').onclick=function(){openOrder(p.name,[p.name+' (1 of 1)','Size: '+(p.size||'—'),'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['OOO',p.name,p.size||''])),p.price);};
+      if(!p.sold) c.querySelector('.btn').onclick=function(){openOrder(p.name,[p.name+' (1 of 1)','Size: '+(p.size||'—'),'Price: $'+p.price].join('\n'),payUrl(p.checkout,code(['OOO',p.name,p.size||''])),p.price,{src:P[0]});};
       gg.appendChild(c);
     });
     ow.appendChild(gg);
@@ -503,17 +509,37 @@
     return fetch('https://securetoken.googleapis.com/v1/token?key='+CFG.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)})
       .then(function(r){return r.json();}).then(function(j){ if(!j.id_token) throw 0; a.idToken=j.id_token; a.refreshToken=j.refresh_token; a.exp=Date.now()+(+j.expires_in||3600)*1000; try{localStorage.setItem(MA,JSON.stringify(a));}catch(e){} return a; });
   }
+  /* a custom build's picture goes online, so it can travel with the email, the DM and the order itself */
+  var SENT={};
+  function putPicture(key,blob){
+    if(SENT[key]) return SENT[key];
+    var c=(window.THEREIAM_CONFIG||{}).cloudinary||{}, fd=new FormData(); fd.append('file',blob,'hoodie.jpg'); fd.append('upload_preset',c.preset); fd.append('folder','orders');
+    SENT[key]=fetch('https://api.cloudinary.com/v1_1/'+c.cloud+'/image/upload',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){ if(!j.secure_url) throw 0; return j.secure_url; });
+    SENT[key].catch(function(){ delete SENT[key]; }); return SENT[key];
+  }
+  function writeOrder(o){
+    var more=(o.pic?'\nPicture: '+o.pic:'')+(o.link?'\nDesign: '+o.link:'');
+    o.full=o.sum+more; cur='THEREIAM order\n'+o.full;
+    document.getElementById('m-mail').href='mailto:'+EMAIL+'?subject='+encodeURIComponent('THEREIAM order · '+o.title)+'&body='+encodeURIComponent(cur+'\n\nName:\nShipping address:\n');
+  }
   function logOrder(via){
     if(!curO || curO.logged) return; var o=curO; o.logged=true;
-    mToken().then(function(a){
+    // leaving for card checkout can't wait; otherwise give the picture a moment to finish
+    var wait=via==='card'||!o.up?Promise.resolve():Promise.race([o.up,new Promise(function(r){setTimeout(r,8000);})]);
+    wait.then(mToken).then(function(a){
       var CFG=window.THEREIAM_CONFIG||{}, t=new Date().toISOString();
-      var body={uid:a.uid,email:a.email||'',item:String(o.title).slice(0,200),details:String(o.sum).slice(0,600),status:'requested',createdAt:t,updatedAt:t,via:via};
+      var body={uid:a.uid,email:a.email||'',item:String(o.title).slice(0,200),details:String(o.full||o.sum).slice(0,600),status:'requested',createdAt:t,updatedAt:t,via:via};
       if(+o.price>=0) body.price=+o.price;
-      return fetch(CFG.db+'/orders.json?auth='+a.idToken,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      return fetch(CFG.db+'/orders.json?auth='+a.idToken,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     }).catch(function(){ o.logged=false; });
   }
-  window.openOrder=function(title,sum,url,price){
-    cur='THEREIAM order\n'+sum; curO={title:title,sum:sum,price:price};
+  window.openOrder=function(title,sum,url,price,x){
+    x=x||{}; var o=curO={title:title,sum:sum,price:price,link:x.link||''}; writeOrder(o);
+    var pic=document.getElementById('m-pic'); pic.hidden=!x.src; pic.className='m-pic'; if(x.src) pic.src=img(x.src,900);
+    if(x.picture) o.up=x.picture.then(function(b){
+      if(curO===o){ if(pic._u) URL.revokeObjectURL(pic._u); pic._u=URL.createObjectURL(b); pic.src=pic._u; pic.className='m-pic full'; pic.hidden=false; }
+      return putPicture(x.key,b);
+    }).then(function(u){ o.pic=u; if(curO===o) writeOrder(o); }).catch(function(){});
     var tr=document.getElementById('m-track');
     if(tr) tr.innerHTML=mAuth()?'This order will show in your account.':'<a href="index.html#member">Sign in</a> to follow this order in your account.';
     var pay=document.getElementById('m-pay'), dm=document.getElementById('m-dm'), fine=document.getElementById('m-fine');
@@ -525,9 +551,8 @@
       pay.style.display='none'; dm.className='btn'; dm.style.width='';
       fine.innerHTML='Secure card checkout is coming soon.<br/>Until then, orders are confirmed by DM or email.';
     }
-    document.getElementById('m-title').textContent=title;
+    document.getElementById('m-title').textContent=x.picture?'Your hoodie':title;
     document.getElementById('m-sum').textContent=sum;
-    document.getElementById('m-mail').href='mailto:'+EMAIL+'?subject='+encodeURIComponent('THEREIAM order · '+title)+'&body='+encodeURIComponent(cur+'\n\nName:\nShipping address:\n');
     modal.classList.add('show');
   };
   window.closeOrder=function(){modal.classList.remove('show');};

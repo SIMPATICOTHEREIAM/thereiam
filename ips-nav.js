@@ -3,11 +3,40 @@
 (function () {
   'use strict';
   document.addEventListener('copy', function (e) { var t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
-  // a tapped notification while the app is already open: the service worker says where to go
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
-    var d = e.data || {}; if (d.type !== 'open' || !d.url) return;
-    try { var u = new URL(d.url, location.origin); if (u.origin === location.origin) (window.IPS_HOST || window).location.assign(u.href); } catch (x) {}
-  });
+  /* a tapped notification opens the exact post or comment it came from. The service worker sends the address
+     and also leaves it in a note, because a phone waking the app up can drop the message */
+  var START = location.pathname + location.hash, lastGo = { url: '', at: 0 };
+  function openNotice(url) {
+    var u; try { u = new URL(url, location.origin); } catch (x) { return; }
+    if (u.origin !== location.origin || (lastGo.url === u.href && Date.now() - lastGo.at < 4000)) return;
+    lastGo = { url: u.href, at: Date.now() };
+    var post = /^#(photo|words|forum)\//.test(u.hash) && !u.searchParams.get('room');
+    if (post && window.IPS && /^\/(index(\.html)?)?$/.test(location.pathname)) {   // already on the main page: go there without stopping the music
+      document.querySelectorAll('.ips-overlay.open [data-close]').forEach(function (b) { b.click(); });
+      if (window.trCloseSubmit) trCloseSubmit();
+      if (window.IPSMembers) { IPSMembers.closeSheet(); IPSMembers.read(u.searchParams.get('rn')); }
+      history.pushState(null, '', '/' + u.hash); IPS.show(u.hash.slice(1)); return;
+    }
+    if (u.href === location.href) location.reload(); else location.assign(u.href);
+  }
+  function checkNote(first) {
+    if (window.IPS_HOST || !window.caches) return;
+    caches.open('ips-open').then(function (c) { return c.match('/__open').then(function (r) { if (!r) return; return r.json().then(function (n) { return c.delete('/__open').then(function () {
+      if (!n || !n.url || Date.now() - n.at > 60000) return;
+      var u = new URL(n.url, location.origin); if (first && u.pathname + u.hash === START) return;   // it opened in the right place by itself
+      openNotice(n.url);
+    }); }); }); }).catch(function () {});
+  }
+  if ('serviceWorker' in navigator && !window.IPS_HOST) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {}; if (d.type !== 'open' || !d.url) return;
+      if (window.caches) caches.open('ips-open').then(function (c) { c.delete('/__open'); }).catch(function () {});
+      openNotice(d.url);
+    });
+    var wake = function () { if (document.visibilityState === 'visible') [0, 400, 1200, 2500].forEach(function (ms) { setTimeout(checkNote, ms); }); };
+    document.addEventListener('visibilitychange', wake); addEventListener('pageshow', function (e) { if (e.persisted) wake(); }); addEventListener('focus', wake);
+    addEventListener('load', function () { checkNote(true); setTimeout(function () { checkNote(true); }, 1500); });
+  }
   document.addEventListener('dragstart', function (e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
   var st = document.createElement('style');
   st.textContent =

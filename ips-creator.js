@@ -66,6 +66,26 @@
   function paintFace(box) { box.querySelectorAll('.cz-ink').forEach(function (c) { var k = ink(nameOf(c.dataset.p))[1]; if (c._k === k) return; c._k = k; paintInk(c, c._map, k); }); }
   function paintAll() { ['front', 'back', 'tag'].forEach(function (f) { paintFace(cam[f]); }); }
 
+  /* ── one picture of the whole build: back and front together on the chosen background ── */
+  var SHOT = { k: '', p: null };
+  function picture() {
+    var k = link(); if (SHOT.k === k && SHOT.p) return SHOT.p; SHOT.k = k;
+    var cv = document.createElement('canvas'), g = cv.getContext('2d'), N = 1600, bg = BGS[S.bg][1], inks = { logo: nameOf('logo'), word: nameOf('word'), tag: nameOf('tag') }; cv.width = cv.height = N;
+    SHOT.p = Promise.all(['back', 'front'].map(function (f) {
+      var id = face(f), ps = AT[id], ns = Object.keys(ps);
+      return Promise.all([img(id)].concat(ns.map(function (n) { return img(id + '-' + n); }))).then(function (r) {
+        var w = 1010, h = Math.round(w / RATIO), o = document.createElement('canvas'), q = o.getContext('2d'); o.width = w; o.height = h; q.drawImage(r[0], 0, 0, w, h);
+        ns.forEach(function (n, i) { var c = document.createElement('canvas'), p = ps[n]; paintInk(c, r[i + 1], ink(inks[n])[1]); q.drawImage(c, p[0] * w / 100, p[1] * h / 100, p[2] * w / 100, p[3] * h / 100); });
+        return o;
+      });
+    })).then(function (L) {
+      g.fillStyle = bg; g.fillRect(0, 0, N, N); var gl = g.createRadialGradient(N / 2, N * .46, 0, N / 2, N * .46, N * .62); gl.addColorStop(0, 'rgba(255,255,255,.34)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, N, N);
+      [[30, 70], [560, 570]].forEach(function (at, i) { g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 46; g.shadowOffsetY = 24; g.drawImage(L[i], at[0], at[1]); g.restore(); g.drawImage(L[i], at[0], at[1]); });
+      return new Promise(function (ok, no) { cv.toBlob(function (b) { b ? ok(b) : no(new Error('no picture')); }, 'image/jpeg', .92); });
+    });
+    SHOT.p.catch(function () { SHOT.k = ''; }); return SHOT.p;
+  }
+
   /* ── the camera ── */
   function part() { return S.done ? '' : STEPS[S.step][0]; }
   function view() { var p = part(); if (p === 'logo') return 'front'; if (p === 'word') return 'back'; if (p === 'tag') return 'tag'; return S.back ? 'back' : 'front'; }
@@ -124,19 +144,29 @@
   }
   function go(i, quick) { S.step = (i + STEPS.length) % STEPS.length; S.done = false; S.back = false; menu(false); paint(); aim(quick); ready(); light(); }
   function finish(on) { S.done = on; S.back = false; menu(false); paint(); aim(); if (!on) light(); }
-  function menu(on) { var m = $('.cz-list'); m.hidden = !on; $('.cz-menu').setAttribute('aria-expanded', on); if (on) m.innerHTML = STEPS.map(function (s, i) { return '<button class="' + (i === S.step ? 'on' : '') + '" data-i="' + i + '">' + s[1] + '</button>'; }).join(''); }
+  function menu(on) { var m = $('.cz-main'); m.hidden = !on; $('.cz-menu').setAttribute('aria-expanded', on); if (on) m.innerHTML = STEPS.map(function (s, i) { return '<button class="' + (i === S.step ? 'on' : '') + '" data-i="' + i + '">' + s[1] + '</button>'; }).join(''); }
   function ready() { var v = view(); buildFace(v).then(function () { aim(); ['front', 'back', 'tag'].forEach(buildFace); }); }
   function order() {
     if (!S.size) { var z = $('.cz-sizes'); z.classList.remove('need'); void z.offsetWidth; z.classList.add('need'); return; }
     var P = price(), b = BASES[S.base], t = function (v) { return v || 'Standard (' + b.std + ')'; }, r = function (v) { return v || 'STD'; };
     var tag = S.tag === 'same' ? 'Same as wordmark' : t(S.tag);
     opt.order({
-      total: P.total, ref: ['CR', b.name, 'L-' + r(S.logo), 'W-' + r(S.word), 'T-' + (S.tag === 'same' ? 'SAME' : r(S.tag)), S.size],
+      total: P.total, picture: picture(), key: link(), link: url(), ref: ['CR', b.name, 'L-' + r(S.logo), 'W-' + r(S.word), 'T-' + (S.tag === 'same' ? 'SAME' : r(S.tag)), S.size],
       summary: ['Creator build', 'Hoodie: ' + b.name, 'Logo (smiley): ' + t(S.logo), 'Wordmark: ' + t(S.word), 'Tag: ' + tag, 'Size: ' + S.size, 'Price: $' + P.total].join('\n')
     });
   }
+  function url() { return location.origin + '/page-shop.html#creator~' + link(); }
+  function shareMenu(on) { $('.cz-sh').hidden = !on; $('.cz-share').setAttribute('aria-expanded', on); if (on) picture().catch(function () {}); }   // drawn ahead, so saving is instant
+  function saveImg() {
+    picture().then(function (b) {
+      var f = new File([b], 'THEREIAM-hoodie.jpg', { type: 'image/jpeg' });
+      // phones: the share sheet has Save Image in it
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }
+      var a = document.createElement('a'), o = URL.createObjectURL(b); a.href = o; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(o); }, 4000);
+    }).catch(function () { opt.toast('Couldn’t save it. Try again'); });
+  }
   function share() {
-    var u = location.origin + '/page-shop.html#creator~' + link();
+    var u = url();
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { navigator.share({ title: 'THEREIAM hoodie', url: u }).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { opt.toast('Link copied'); }, function () {});
   }
@@ -150,17 +180,17 @@
       '<div class="cz-top"><button class="cz-r cz-x" aria-label="Close">' + A('M6 6l12 12M18 6L6 18') + '</button><div class="cz-ttl">Your hoodie<span class="cz-price"></span></div><button class="cz-r cz-share" aria-label="Share">' + A('M12 15V3.500M8 7.200l4-4 4 4M5 12v7.500h14V12') + '</button><button class="cz-pill cz-done">Done</button></div>' +
       '<div class="cz-panel"><div class="cz-edit"><div class="cz-nav"><button class="cz-prev" aria-label="Previous part">' + A('M20 12H4M10 6l-6 6 6 6') + '</button><div class="cz-step" aria-live="polite"></div><button class="cz-next" aria-label="Next part">' + A('M4 12h16M14 6l6 6-6 6') + '</button>' +
       '<button class="cz-pill cz-menu" aria-label="All parts" aria-expanded="false">' + A('M4 7h16M4 12h16M4 17h16') + '<span>Menu</span></button></div><div class="cz-sw" role="radiogroup"></div><div class="cz-name"></div></div>' +
-      '<div class="cz-buy"><div class="cz-sum"></div><div class="cz-get"><div class="cz-sizes">' + SIZES.map(function (s) { return '<button>' + s + '</button>'; }).join('') + '</div><button class="cz-order"></button><p>Shipping and sales tax included</p></div></div></div><div class="cz-list" hidden></div>';
+      '<div class="cz-buy"><div class="cz-sum"></div><div class="cz-get"><div class="cz-sizes">' + SIZES.map(function (s) { return '<button>' + s + '</button>'; }).join('') + '</div><button class="cz-order"></button><p>Shipping and sales tax included</p></div></div></div><div class="cz-list cz-main" hidden></div><div class="cz-list cz-sh" hidden><button data-a="img">Save image</button><button data-a="link">' + (navigator.share && matchMedia('(pointer:coarse)').matches ? 'Share link' : 'Copy link') + '</button></div>';
     document.body.appendChild(el);
     el.querySelectorAll('.cz-face').forEach(function (f) { cam[f.dataset.f0] = f; });
-    $('.cz-x').onclick = close; $('.cz-share').onclick = share; $('.cz-done').onclick = function () { finish(!S.done); };
+    $('.cz-x').onclick = close; $('.cz-share').onclick = function (e) { e.stopPropagation(); menu(false); shareMenu($('.cz-sh').hidden); }; $('.cz-sh').onclick = function (e) { var b = e.target.closest('button'); if (b) b.dataset.a === 'img' ? saveImg() : share(); }; $('.cz-done').onclick = function () { finish(!S.done); };
     $('.cz-prev').onclick = function () { go(S.step - 1); }; $('.cz-next').onclick = function () { go(S.step + 1); };
     $('.cz-flip').onclick = function () { S.back = !S.back; aim(); };
-    $('.cz-menu').onclick = function (e) { e.stopPropagation(); menu($('.cz-list').hidden); };
-    $('.cz-list').onclick = function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+    $('.cz-menu').onclick = function (e) { e.stopPropagation(); shareMenu(false); menu($('.cz-main').hidden); };
+    $('.cz-main').onclick = function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); };
     $('.cz-order').onclick = order;
     $('.cz-sizes').onclick = function (e) { if (e.target.tagName === 'BUTTON') { S.size = e.target.textContent; paint(); } };
-    el.addEventListener('click', function () { if (!$('.cz-list').hidden) menu(false); });
+    el.addEventListener('click', function () { if (!$('.cz-main').hidden) menu(false); if (!$('.cz-sh').hidden) shareMenu(false); });
     // tap a print to change it; drag sideways to turn it around
     var x0 = null, y0 = 0, stg = $('.cz-stage');
     stg.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; });
@@ -211,11 +241,11 @@
     '.cz-nav{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:48px}.cz .cz-prev,.cz .cz-next{width:48px;height:48px;display:grid;place-items:center}.cz-step{width:190px;text-align:center;font-size:17px}.cz-step span{color:#767676;font-weight:400}.cz .cz-menu{position:absolute;right:0;top:2px}' +
     '.cz-sw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin:12px auto 0;min-height:48px;align-content:center}.cz-sw button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid transparent}.cz-sw button.on{border-color:#111}.cz-sw i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}' +
     '.cz-name{text-align:center;margin-top:8px;font-size:14px;min-height:20px}.cz-name span{color:#767676;font-weight:400}' +
-    '.cz-list{position:absolute;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:8;min-width:190px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18)}.cz-list button{display:block;width:100%;text-align:left;padding:12px 14px!important;border-radius:10px;color:#767676}.cz-list button.on,.cz-list button:hover{color:#111;background:#f4f4f4}' +
+    '.cz-list{position:absolute;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:8;min-width:190px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18)}.cz-list.cz-sh{top:calc(68px + env(safe-area-inset-top));bottom:auto}.cz-sh button{color:#111!important}.cz-list button{display:block;width:100%;text-align:left;padding:12px 14px!important;border-radius:10px;color:#767676}.cz-list button.on,.cz-list button:hover{color:#111;background:#f4f4f4}' +
     '.cz-buy{max-width:860px;width:100%;margin:0 auto;display:grid;grid-template-columns:1fr 1.1fr;gap:16px 48px;align-items:center}.cz-sum div{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}.cz-sum span{color:#767676;font-weight:400}.cz-sum b{font-weight:500}' +
     '.cz-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cz-sizes button{height:44px;border:1px solid #ccc;border-radius:6px}.cz-sizes button.on{border-color:#111;box-shadow:inset 0 0 0 1px #111}.cz-sizes.need{animation:czn .4s}.cz-sizes.need button{border-color:#111}@keyframes czn{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}' +
     '.cz .cz-order{width:100%;height:52px;border-radius:26px;background:#111;color:#fff;margin-top:10px}.cz-get p{text-align:center;font-size:12px;font-weight:400;color:#767676;margin-top:8px}' +
-    '@media(min-width:760px){.cz-top{padding:28px 40px 0}.cz-top .cz-ttl{margin-left:8px}.cz-panel{padding:20px 40px 26px}.cz-flip{right:40px;bottom:28px}.cz-step{width:260px;font-size:19px}.cz-sw{gap:6px 18px}.cz-list{right:40px;bottom:190px}}' +
+    '@media(min-width:760px){.cz-top{padding:28px 40px 0}.cz-top .cz-ttl{margin-left:8px}.cz-panel{padding:20px 40px 26px}.cz-flip{right:40px;bottom:28px}.cz-step{width:260px;font-size:19px}.cz-sw{gap:6px 18px}.cz-list{right:40px;bottom:190px}.cz-list.cz-sh{top:82px}}' +
     '@media(max-width:759px){.cz .cz-menu{width:44px;padding:0;justify-content:center}.cz-menu span{display:none}.cz-step{width:130px;font-size:16px}.cz-sw{max-width:340px;min-height:98px}.cz-buy{grid-template-columns:1fr;gap:10px}.cz-sum{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.cz-sum div{padding:3px 0}.cz-nav{gap:0}}' +
     '@media(max-height:560px){.cz-panel{padding-top:6px;padding-bottom:8px}.cz-sw{margin-top:2px;min-height:48px}.cz-name{margin-top:2px}}' +
     '@media(prefers-reduced-motion:reduce){.cz-face{transition:opacity .2s}}';

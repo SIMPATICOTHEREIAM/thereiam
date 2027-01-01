@@ -450,7 +450,8 @@
       if (!L.length) { box.innerHTML = '<div class="box"><div class="row"><span class="ri muted">' + I.bag + 'No orders yet</span><a class="sbtn" href="page-shop.html">Shop</a></div></div>'; return; }
       box.innerHTML = L.map(function (o) {
         var G = o.kind === 'gold', ST = G ? GSTEPS : STEPS, si = ST.findIndex(function (x) { return x[0] === o.status; }), cx = o.status === 'cancelled';
-        return '<div class="box order' + (G ? ' gold-o' : '') + '"><div class="o-top"><div><b>' + (G ? '<i class="o-gdot"></i>' : '') + esc(o.item) + '</b><small>' + esc(day(o.createdAt)) + (o.details ? ' · ' + esc(String(o.details).split('\n').slice(1).filter(function (l) { return !/^Price/.test(l); }).join(' · ')) : '') + '</small></div>' + (G ? '<span class="o-p inc">Included</span>' : o.price != null ? '<span class="o-p">$' + esc(o.price) + '</span>' : '') + '</div>' +
+        var pic = (String(o.details || '').match(/^Picture: (https:\/\/res\.cloudinary\.com\/dldobufsx\/[^\s"'<>]+)$/m) || [])[1];
+        return '<div class="box order' + (G ? ' gold-o' : '') + '">' + (pic ? '<img class="o-pic" alt="Your hoodie" loading="lazy" src="' + esc(pic.replace('/upload/', '/upload/c_limit,w_900,f_webp,q_auto/')) + '"/>' : '') + '<div class="o-top"><div><b>' + (G ? '<i class="o-gdot"></i>' : '') + esc(o.item) + '</b><small>' + esc(day(o.createdAt)) + (o.details ? ' · ' + esc(String(o.details).split('\n').slice(1).filter(function (l) { return !/^(Price|Picture|Design):/.test(l); }).join(' · ')) : '') + '</small></div>' + (G ? '<span class="o-p inc">Included</span>' : o.price != null ? '<span class="o-p">$' + esc(o.price) + '</span>' : '') + '</div>' +
           (cx ? '<div class="o-cx">Cancelled</div>' : '<ol class="steps">' + ST.map(function (x, i) { return '<li class="' + (i < si ? 'done' : i === si ? 'now' : '') + '"><i></i><span>' + x[1] + '</span></li>'; }).join('') + '</ol>') +
           (o.tracking ? '<div class="row"><span>Tracking</span><a href="' + esc(trackUrl(o)) + '" target="_blank" rel="noopener">' + esc((o.carrier ? o.carrier + ' ' : '') + o.tracking) + ' ↗</a></div>' : '') +
           (o.note ? '<div class="o-note">' + esc(o.note) + '</div>' : '') + '</div>';
@@ -513,7 +514,7 @@
         });
         box.innerHTML = '<div class="act2">' + html + '</div>';
         box.querySelectorAll('[data-pu]').forEach(function (el) { el.addEventListener('click', function (ev) { if (!el.dataset.pu) return; ev.preventDefault(); ev.stopPropagation(); profileCard(el.dataset.pu); }); });
-        box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
+        box.querySelectorAll('.arow').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var h = a.getAttribute('href'); history.pushState(null, '', location.pathname + h); if (window.IPS) IPS.show(h.slice(1)); if (h === '#all') window.scrollTo(0, 0); }; });
         var unread = L.filter(function (n) { return !n.read; }); if (!unread.length) return;
         var patch = {}; unread.forEach(function (n) { patch[n._k + '/read'] = true; });
         return api('PATCH', '/notifs/' + auth.uid, patch).then(refreshCounts);
@@ -904,6 +905,9 @@
     else if (t && /^(orders|submissions|community|activity)$/.test(t)) tab = t;
     q.delete('rn'); q.delete('tab'); var qs = q.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    readNotice(rn);
+  }
+  function readNotice(rn) {
     if (rn && /^[-\w]{1,40}$/.test(rn)) { auth = auth || load(AUTH); if (auth) token().then(function () { return api('PATCH', '/notifs/' + auth.uid + '/' + rn, { read: true }); }).then(refreshCounts).catch(function () {}); }
   }
   function unreadCount() {
@@ -1578,6 +1582,7 @@
     },
     noSel: noSel,
     closeSheet: closeSheet,
+    read: readNotice,
     go: goMember,
     signedIn: function () { return !!(auth || load(AUTH)); }
   };

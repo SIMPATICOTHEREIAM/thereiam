@@ -802,3 +802,4 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipc-sheet.kb .ipc-tabs { max-height: 0; padding-bottom: 0 !important; border-top-width: 0; opacity: 0; pointer-events: none; }
 .ipc-sheet .ipc-panel .ipc-form { transition: padding .3s cubic-bezier(.32,.72,0,1); }
 .ipc-sheet.kb .ipc-panel .ipc-form { padding-bottom: 10px !important; }
+.o-pic { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin: 0 auto 14px; }
