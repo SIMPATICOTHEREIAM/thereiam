@@ -228,7 +228,7 @@
   var STEPS = [['requested', 'Requested'], ['confirmed', 'Confirmed'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   function vHome(fresh) {
     if (fresh) { welcome = fresh; tab = 'profile'; }
-    var tabs = [['profile', 'Profile'], ['activity', 'Activity'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Community']];
+    var tabs = [['profile', 'Profile'], ['activity', 'Activity'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Members']];
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
     app.querySelectorAll('.acct-nav button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; welcome = null; vHome(); var a = app.querySelector('.acct'), y = a ? a.getBoundingClientRect().top + scrollY : 0; if (scrollY > y) scrollTo(0, y); }; });
     ({ profile: vProfile, activity: vActivity, orders: vOrders, submissions: vSubs, community: vCommunity })[tab]();
@@ -271,7 +271,7 @@
     });
   }
   var NCATS = [['mentions', 'Mentions', 'When someone @’s you'], ['replies', 'Replies', 'When someone replies to your comment'], ['comments', 'Comments', 'When someone comments on your post'], ['likes', 'Likes', 'When people smile at your post'], ['rooms', 'Rooms', 'New messages in your private rooms'],
-    ['orders', 'Orders', 'Confirmed, printing, shipped'], ['submissions', 'Submissions', 'When your work is reviewed'], ['community', 'Community', 'New votes and giveaways']];
+    ['orders', 'Orders', 'Confirmed, printing, shipped'], ['submissions', 'Submissions', 'When your work is reviewed'], ['community', 'Members', 'New votes and giveaways']];
   function prefRows() {
     return '<div class="nprefs" id="nprefs" hidden><div class="nph">Notify me about</div>' + NCATS.map(function (c) {
       return '<label class="row sw"><span><span>' + c[1] + '<small>' + c[2] + '</small></span></span><input type="checkbox" data-np="' + c[0] + '" checked/><i></i></label>';
@@ -581,7 +581,7 @@
   }
   function vCommunity() {
     var M = $('acct-main'), codes = me && me.hoodies ? Object.keys(me.hoodies) : [];
-    if (!owns()) { M.innerHTML = secH('Community') + '<div class="box"><div class="row"><span class="ri muted">' + I.user + 'Votes and giveaways are for members<small style="display:block;margin-top:3px">Scan the tag inside your THEREIAM hoodie to unlock</small></span><a class="sbtn dark" href="page-shop.html">Shop</a></div></div>'; return; }
+    if (!owns()) { M.innerHTML = secH('Members') + '<div class="box"><div class="row"><span class="ri muted">' + I.user + 'Votes and giveaways are for members<small style="display:block;margin-top:3px">Scan the tag inside your THEREIAM hoodie to unlock</small></span><a class="sbtn dark" href="page-shop.html">Shop</a></div></div>'; return; }
     var h = '';
     if (codes.length) h += secH('Your hoodies') + '<div id="hoodies" class="tags"><div class="spin" style="margin:20px auto"></div></div>';
     h += secH('Votes') + '<div class="box pad"><div id="polls"><div class="spin" style="margin:20px auto"></div></div></div>';
