@@ -6,13 +6,25 @@
   var IC = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   var LEFT = IC('<path d="M20 12H4M10.5 5.5 4 12l6.5 6.5"/>'), SHARE = IC('<path d="M12 15V3.5M8 7.2l4-4 4 4M5 12v7.5h14V12"/>'), SET = IC('<path d="M4 7h16M4 12h16M4 17h16"/>');
   var ART = IC('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.8 0-1 .8-1.8 2-1.8h2.3c2 0 3.2-1.3 3.2-3.3C20.5 6.6 16.7 3.5 12 3.5z"/><path d="M7.6 12.5h.01M9.5 8.3h.01M14.3 7.8h.01" stroke-width="2.4"/>');
+  var MIX = IC('<path d="M4 7.5h3.2c1.500 0 2.800.7 3.600 2l2.400 5c.8 1.300 2.100 2 3.600 2H20M4 16.500h3.200c1.500 0 2.800-.7 3.600-2l.3-.5M14.200 8.800c.8-.9 1.700-1.300 2.600-1.300H20M17.500 5 20 7.500 17.500 10M17.500 14l2.500 2.500-2.500 2.500"/>');
   // matte grounds: name, color, and whether the writing on top is dark
-  var BG = [['bone', '#e4dccf', 1], ['sand', '#d2c2a9', 1], ['blush', '#cfb0a2', 1], ['clay', '#b5937b', 1], ['taupe', '#7b6e61', 0], ['moss', '#62634e', 0], ['slate', '#5f656b', 0], ['rust', '#84513c', 0], ['cocoa', '#54423a', 0], ['onyx', '#1f1c1a', 0]];
-  var PAT = ['plain', 'smiley', 'smileys', 'thereiam', 'grain', 'rib', 'wave'];
+  var BG = [['chalk', '#f1ece2', 1], ['bone', '#e4dccf', 1], ['sand', '#d2c2a9', 1], ['butter', '#e0cc9a', 1], ['honey', '#c49a56', 1], ['peach', '#dcae8e', 1], ['blush', '#cfb0a2', 1], ['clay', '#b5937b', 1], ['terra', '#b06c4f', 0], ['rust', '#84513c', 0], ['brick', '#7a3c34', 0], ['wine', '#522b31', 0], ['rose', '#b98689', 1], ['mauve', '#90737d', 0], ['plum', '#4d3a49', 0], ['lilac', '#b9aec4', 1],
+    ['mist', '#b9c5cb', 1], ['sky', '#8fa8ba', 1], ['denim', '#546d86', 0], ['navy', '#2b3547', 0], ['teal', '#486867', 0], ['pine', '#33463b', 0], ['moss', '#62634e', 0], ['olive', '#7c7548', 0], ['sage', '#a8b199', 1], ['pear', '#c6cca4', 1], ['stone', '#b8b1a5', 1], ['taupe', '#7b6e61', 0], ['slate', '#5f656b', 0], ['cocoa', '#54423a', 0], ['graphite', '#393b3e', 0], ['onyx', '#1f1c1a', 0]];
+  // patterns, each with the two letters it is saved under when it has its own color: "clay.ssrust"
+  var PATS = { plain: 'pl', smiley: 'sm', smileys: 'ss', thereiam: 'th', tags: 'tg', topo: 'tp', camo: 'cm', check: 'ck', brick: 'br', stitch: 'st', dots: 'dt', grid: 'gd', rib: 'rb', wave: 'wv', fade: 'fd', grain: 'gr' }, PAT = Object.keys(PATS);
+  function shade(n) { return BG.filter(function (b) { return b[0] === n; })[0]; }
   function esc(s) { return K.esc(s); }
-  function tone(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) | 0; return BG[4 + Math.abs(h) % 5][0]; }
-  function ground(P, h) { var m = /^([a-z]+)\.([a-z]+)$/.exec(P.bg || '') || [], c = BG.filter(function (b) { return b[0] === m[1]; })[0] || BG.filter(function (b) { return b[0] === tone(h); })[0]; return { c: c, p: PAT.indexOf(m[2]) > -1 ? m[2] : 'plain' }; }
-  function lay(el, g) { el.style.setProperty('--bg', g.c[1]); el.classList.toggle('lt', !!g.c[2]); el.querySelector('.pf-pat').className = 'pf-pat ' + g.p; }
+  function tone(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) | 0; return ['taupe', 'moss', 'slate', 'rust', 'cocoa'][Math.abs(h) % 5]; }
+  function ground(P, h) {
+    var m = /^([a-z]+)\.([a-z]+)$/.exec(P.bg || '') || [], s = m[2] || '', g = { c: shade(m[1]) || shade(tone(h)), p: PATS[s] ? s : 'plain', k: null };
+    if (!PATS[s]) PAT.forEach(function (p) { if (PATS[p] === s.slice(0, 2) && shade(s.slice(2))) { g.p = p; g.k = shade(s.slice(2)); } });
+    return g;
+  }
+  function saved(g) { return g.c[0] + '.' + (g.k && g.p !== 'plain' && g.p !== 'grain' ? PATS[g.p] + g.k[0] : g.p); }
+  function pat(el, g) { el.className = 'pf-pat ' + g.p + (g.k && g.p !== 'grain' ? ' ik' : ''); el.style.color = g.k ? g.k[1] : ''; }
+  // the phone's strip behind the clock takes the page color, so the two read as one
+  function strip(c) { var r = document.documentElement.style; if (c) r.setProperty('--pfbg', c); else r.removeProperty('--pfbg'); }
+  function lay(el, g) { el.style.setProperty('--bg', g.c[1]); el.classList.toggle('lt', !!g.c[2]); pat(el.querySelector('.pf-pat'), g); strip(g.c[1]); }
   function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function age(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
   function pic(u, w) { return esc(u.replace('/upload/', '/upload/c_fill,w_' + w + ',h_' + w + ',f_auto,q_auto/')); }
@@ -71,14 +83,29 @@
   function picker(D, h) {
     var old = document.querySelector('.pf-pick'); if (old) { old.remove(); return; }
     var head = box.querySelector('.pf-head'), g = ground(D.P, h), q = document.createElement('div'); q.className = 'pf-pick'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-label', 'Background');
-    q.innerHTML = '<div class="pk-c">' + BG.map(function (b) { return '<button data-c="' + b[0] + '" aria-label="' + b[0] + '"><i style="background:' + b[1] + '"></i></button>'; }).join('') + '</div><div class="pk-p">' + PAT.map(function (p) { return '<button data-p="' + p + '" aria-label="' + p + '" class="pk-t"><i class="pf-pat ' + p + '"></i></button>'; }).join('') + '</div><button class="pk-ok">Done</button>';
-    var show = function () { lay(head, g); q.style.setProperty('--bg', g.c[1]); q.classList.toggle('lt', !!g.c[2]); q.querySelectorAll('[data-c]').forEach(function (b) { b.classList.toggle('on', b.dataset.c === g.c[0]); }); q.querySelectorAll('[data-p]').forEach(function (b) { b.classList.toggle('on', b.dataset.p === g.p); }); };
+    var dot = function (b, a) { return '<button ' + a + '="' + b[0] + '" aria-label="' + b[0] + '"><i style="background:' + b[1] + '"></i></button>'; };
+    q.innerHTML = '<div class="pk-h"><span role="tablist"><button role="tab" data-v="c" aria-selected="true">Color</button><button role="tab" data-v="p" aria-selected="false">Pattern</button></span><button class="pk-mix" aria-label="Surprise me">' + MIX + '</button></div>' +
+      '<div class="pk-v" data-w="c"><div class="pk-c">' + BG.map(function (b) { return dot(b, 'data-c'); }).join('') + '</div></div>' +
+      '<div class="pk-v" data-w="p" hidden><div class="pk-p">' + PAT.map(function (p) { return '<button data-p="' + p + '" aria-label="' + p + '" class="pk-t"><i class="pf-pat ' + p + '"></i></button>'; }).join('') + '</div><div class="pk-k"><button data-k="" aria-label="Match"><i class="au"></i></button>' + BG.map(function (b) { return dot(b, 'data-k'); }).join('') + '</div></div><button class="pk-ok">Done</button>';
+    var mark = function (a, v) { q.querySelectorAll('[' + a + ']').forEach(function (b) { b.classList.toggle('on', b.getAttribute(a) === v); }); };
+    var show = function () {
+      lay(head, g); q.style.setProperty('--bg', g.c[1]); q.classList.toggle('lt', !!g.c[2]); mark('data-c', g.c[0]); mark('data-p', g.p); mark('data-k', g.k ? g.k[0] : '');
+      q.querySelectorAll('.pk-t').forEach(function (b) { pat(b.firstChild, { p: b.dataset.p, k: g.k }); }); q.querySelector('.pk-k').classList.toggle('off', g.p === 'plain' || g.p === 'grain');
+    };
+    var find = function () { q.querySelectorAll('.pk-v:not([hidden]) .on').forEach(function (b) { var s = b.parentNode; s.scrollLeft = b.offsetLeft - s.clientWidth / 2 + b.offsetWidth / 2; }); };
+    var any = function (a) { return a[Math.floor(Math.random() * a.length)]; }, lum = function (b) { var n = parseInt(b[1].slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
     var was = D.P.bg || '', close = function () {
-      q.classList.remove('on'); setTimeout(function () { q.remove(); }, 260); removeEventListener('popstate', close); var v = g.c[0] + '.' + g.p; if (v === was) return; D.P.bg = v;
+      q.classList.remove('on'); setTimeout(function () { q.remove(); }, 260); removeEventListener('popstate', close); var v = saved(g); if (v === was) return; D.P.bg = v;
       K.api('PATCH', '/profiles/' + D.uid, { bg: v }).catch(function () { D.P.bg = was; if (head.isConnected) lay(head, ground(D.P, h)); K.flash('Couldn’t save it. Try again.'); });
     };
-    q.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.c) g.c = BG.filter(function (x) { return x[0] === b.dataset.c; })[0]; else if (b.dataset.p) g.p = b.dataset.p; else return close(); show(); };
-    document.body.appendChild(q); scrollTo({ top: 0, behavior: 'smooth' }); show(); requestAnimationFrame(function () { q.classList.add('on'); }); addEventListener('popstate', close);
+    q.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v) { q.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-selected', x === b); }); q.querySelectorAll('.pk-v').forEach(function (x) { x.hidden = x.dataset.w !== b.dataset.v; }); find(); return; }
+      if (b.classList.contains('pk-mix')) { g.c = any(BG); g.p = any(PAT.slice(1)); var far = BG.filter(function (x) { return Math.abs(lum(x) - lum(g.c)) > 45; }); g.k = Math.random() < .75 ? any(far) : null; show(); find(); return; }
+      if (b.dataset.c) g.c = shade(b.dataset.c); else if (b.dataset.p) g.p = b.dataset.p; else if (b.dataset.k != null) g.k = shade(b.dataset.k) || null; else if (b.classList.contains('pk-ok')) return close(); else return;
+      show();
+    };
+    document.body.appendChild(q); scrollTo({ top: 0, behavior: 'smooth' }); show(); find(); requestAnimationFrame(function () { q.classList.add('on'); }); addEventListener('popstate', close);
   }
   function body(D) {
     var host = box.querySelector('.pf-body'), row = function (href, title, text, meta) { return '<a class="pf-i" href="' + href + '">' + (title ? '<b>' + esc(title) + '</b>' : '') + (text ? '<p>' + esc(text) + '</p>' : '') + '<small>' + meta + '</small></a>'; };

@@ -42,7 +42,7 @@
   .sx-add svg { width:26px; height:26px; }
   .sx-in, .sx-ta { width:100%; border:0; border-radius:0; outline:none; background:none; color:var(--i); font:400 16px/1.5 Inter,-apple-system,sans-serif; padding:16px 0; margin:0; }
   .sx-in { border-bottom:1px solid var(--r); flex:none; }
-  #submit-modal .sx-in.t { font-weight:700; font-size:26px !important; line-height:1.25; letter-spacing:-.015em; border-bottom:0; padding:18px 0 8px; }
+  #submit-modal .sx-in.t { font-weight:700; font-size:26px !important; line-height:1.25; letter-spacing:-.015em; border-bottom:0; padding:18px 0 8px; resize:none; overflow:hidden; display:block; }
   .sx-in::placeholder, .sx-ta::placeholder { color:var(--d); }
   .sx-ta { resize:none; flex:1 0 auto; min-height:220px; font-size:17px; line-height:1.6; }
   .sx-ph:empty { display:none; } .sx-in[hidden] { display:none; }
@@ -131,10 +131,11 @@ function trDraftKey() { return 'ips_draft_' + TR.cat; }
 function trOpenSubmit(opts) {
   opts = opts && typeof opts === 'object' ? opts : {};
   if (!opts.cat) return trMenu(opts.from, opts.scope);
-  TR = { mem: trMember(), cat: opts.cat, title: '', city: '', text: '', files: [], credit: 'user', realName: '', acct: null };
+  TR = { mem: trMember(), cat: opts.cat, title: '', city: '', text: '', files: [], credit: 'user', realName: '', acct: null, edit: opts.edit || null };
+  if (TR.edit) { TR.title = TR.edit.title; TR.text = TR.edit.text; TR.files = TR.edit.pics.map(function (u) { return { _img: true, _kept: u, _url: u.replace('/upload/', '/upload/c_limit,w_700,f_auto,q_auto/') }; }); TR.was = trState(); }
   if (opts.files) trAddImgs(opts.files);
   var k = trKind();
-  if (k.words || k.talk) try { var d = JSON.parse(localStorage.getItem(trDraftKey()) || '{}'); TR.title = d.title || ''; TR.text = d.text || ''; } catch (e) {}
+  if (!TR.edit && (k.words || k.talk)) try { var d = JSON.parse(localStorage.getItem(trDraftKey()) || '{}'); TR.title = d.title || ''; TR.text = d.text || ''; } catch (e) {}
   var mm = document.getElementById('submit-modal');
   if (mm.parentNode !== document.body) document.body.appendChild(mm);
   mm.classList.add('open'); document.documentElement.style.overflow = 'hidden';
@@ -149,14 +150,16 @@ function trOpenSubmit(opts) {
     ]).then(function (r) { mine.acct = Object.assign({}, r[0] || {}, r[1] || {}); mine.acct.email = (r[0] && r[0].email) || a.email; mine.realName = mine.acct.name || ''; if (!mine.acct.username) mine.credit = mine.realName ? 'name' : 'anon'; });
   }).then(function () { if (TR !== mine) return; if (!mine.mem || (k.talk && !(mine.acct && mine.acct.username))) trPaint(); else { trPaintCredit(); trCheck(); trTools(); } });
 }
+function trState() { return JSON.stringify([TR.title.trim(), TR.text.trim(), TR.files.map(function (f) { return f._kept || f.name; })]); }
 function trCloseSubmit() {
+  if (TR && TR.edit && !TR.done && !TR.busy && trState() !== TR.was && !confirm('Discard your changes?')) return;
   var mm = document.getElementById('submit-modal');
   mm.classList.remove('shown'); document.documentElement.style.overflow = '';
   trCloseMenu(); if (document.activeElement && mm.contains(document.activeElement)) document.activeElement.blur();
   setTimeout(function () { mm.classList.remove('open'); trFit(); }, 260);
 }
 function trCredit() { var a = TR.acct || {}; return TR.credit === 'anon' ? 'Anonymous' : TR.credit === 'name' ? (TR.realName.trim() || a.name || 'Member') : '@' + (a.username || ''); }
-function trOK() { var k = trKind(); return !!TR.acct && !TR.busy && (k.photo ? TR.files.length > 0 : k.talk ? !!TR.title.trim() : !!(TR.title.trim() && TR.text.trim())) && !(TR.credit === 'name' && !TR.realName.trim()); }
+function trOK() { var k = trKind(); return !!TR.acct && !TR.busy && !(TR.edit && trState() === TR.was) && (k.photo ? TR.files.length > 0 : k.talk ? !!TR.title.trim() : !!(TR.title.trim() && TR.text.trim())) && !(TR.credit === 'name' && !TR.realName.trim()); }
 function trCheck() { document.getElementById('sx-send').disabled = !trOK(); }
 function trMid(t, s, b, fn) {
   var body = document.getElementById('sx-body'), send = document.getElementById('sx-send'); send.style.visibility = 'hidden'; document.getElementById('sx-tools').hidden = true; document.getElementById('sx-who').classList.remove('on');
@@ -165,21 +168,22 @@ function trMid(t, s, b, fn) {
 function trPaint() {
   var k = trKind(), body = document.getElementById('sx-body'), send = document.getElementById('sx-send');
   trTools(); trPaintCredit();
-  document.getElementById('sx-prog').style.width = '0'; send.style.visibility = ''; send.textContent = k.talk ? 'Post' : 'Send'; send.onclick = trSubmit;
+  document.getElementById('sx-prog').style.width = '0'; send.style.visibility = ''; send.textContent = TR.edit ? 'Save' : k.talk ? 'Post' : 'Send'; send.onclick = trSubmit;
   var home = function () { trCloseSubmit(); if (window.IPSMembers && IPSMembers.go) IPSMembers.go(); else location.href = 'index.html#member'; };
   if (!TR.mem) return trMid('Log in to share', '', 'Log in or sign up', function () { try { localStorage.setItem('ips_submit_resume', '1'); } catch (e) {} home(); });
   if (k.talk && TR.acct && !TR.acct.username) return trMid('Pick a username first', '', 'Go to my account', home);
   var what = TR.cat === 'Poetry' ? 'Poem' : TR.cat === 'Spoken Word' ? 'Spoken word' : k.talk ? 'Text' : TR.cat;
   body.innerHTML = k.photo ?
     '<div class="sx-ph" id="sx-ph"></div><input class="sx-in" id="sx-title" maxlength="120" placeholder="Caption" autocomplete="off"/><input class="sx-in" id="sx-city" maxlength="80" placeholder="City" autocomplete="off"/>' :
-    '<input class="sx-in t" id="sx-title" maxlength="' + (k.talk ? 200 : 120) + '" placeholder="Title" autocomplete="off"/><textarea class="sx-ta' + (k.talk ? ' talk' : '') + '" id="sx-text" maxlength="' + (k.talk ? 19000 : 40000) + '" placeholder="' + what + '"></textarea>' +
+    '<textarea class="sx-in t" id="sx-title" rows="1" maxlength="' + (k.talk ? 200 : 120) + '" placeholder="Title" autocomplete="off"></textarea><textarea class="sx-ta' + (k.talk ? ' talk' : '') + '" id="sx-text" maxlength="' + (k.talk ? 19000 : 40000) + '" placeholder="' + what + '"></textarea>' +
     (k.talk ? '<div class="sx-ph" id="sx-ph"></div>' : '<div class="sx-file" id="sx-file" hidden><span></span><button aria-label="Remove file">' + TR_I.x + '</button></div>');
   if (!k.talk) body.innerHTML += '<input class="sx-in" id="sx-real" maxlength="80" placeholder="Your name" autocomplete="name" hidden/>';
   body.insertAdjacentHTML('beforeend', '<div class="sx-err" id="sx-err" role="alert"></div>');
   var $ = function (i) { return document.getElementById(i); }, t = $('sx-title'), c = $('sx-city'), x = $('sx-text'), f = $('sx-file');
-  if (!k.photo) t.focus({ preventScroll: true });
-  var draft = function () { if (!k.photo) try { localStorage.setItem(trDraftKey(), JSON.stringify({ title: TR.title, text: TR.text })); } catch (e) {} };
-  t.value = TR.title; t.oninput = function () { TR.title = t.value; draft(); trCheck(); };
+  if (!k.photo) (TR.edit && x ? x : t).focus({ preventScroll: true });
+  var draft = function () { if (!k.photo && !TR.edit) try { localStorage.setItem(trDraftKey(), JSON.stringify({ title: TR.title, text: TR.text })); } catch (e) {} };
+  var tall = function () { if (k.photo) return; if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  t.value = TR.title; setTimeout(tall, 0); t.oninput = function () { tall(); TR.title = t.value; draft(); trCheck(); };
   if (c) c.oninput = function () { TR.city = c.value; };
   if (x) { var grow = function () { var y = body.scrollTop; x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; body.scrollTop = y; }; x.value = TR.text; x.oninput = function () { TR.text = x.value; grow(); draft(); trCheck(); }; setTimeout(grow, 30); t.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); x.focus(); } }; }
   if (f) f.querySelector('button').onclick = function () { TR.files = []; f.hidden = true; };
@@ -251,11 +255,12 @@ async function trSubmit() {
   var k = trKind(), files = TR.files || [], a = TR.acct || {}, lab = btn.textContent;
   var big = files.filter(function (f) { return !f._img && f.size > 100 * 1048576; });
   if (big.length) { err.textContent = big[0].name + ' is over 100 MB.'; return; }
-  err.textContent = ''; TR.busy = true; btn.disabled = true; btn.textContent = k.talk ? 'Posting' : 'Sending'; fill.style.width = '6%';
+  err.textContent = ''; TR.busy = true; btn.disabled = true; btn.textContent = TR.edit ? 'Saving' : k.talk ? 'Posting' : 'Sending'; fill.style.width = '6%';
   try {
     if (k.talk) {
       var up = [];
-      for (var j = 0; j < files.length; j++) { var d = null; try { d = await trShrink(files[j], 1800, 0.84); } catch (x) { d = null; } up.push(await trUpload(d || files[j], function (p) { fill.style.width = Math.round(((j + p) / files.length) * 80 + 8) + '%'; })); }
+      for (var j = 0; j < files.length; j++) { if (files[j]._kept) { up.push(files[j]._kept); continue; } var d = null; try { d = await trShrink(files[j], 1800, 0.84); } catch (x) { d = null; } up.push(await trUpload(d || files[j], function (p) { fill.style.width = Math.round(((j + p) / files.length) * 80 + 8) + '%'; })); }
+      if (TR.edit) { await TR.edit.save(TR.title.trim(), TR.text.trim(), up); TR.done = true; trCloseSubmit(); return; }
       await IPSForum.post(TR.title.trim(), TR.text.trim(), up); fill.style.width = '100%';
       try { localStorage.removeItem(trDraftKey()); } catch (e) {}
       trCloseSubmit(); return;

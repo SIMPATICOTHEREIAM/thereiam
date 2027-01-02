@@ -3,13 +3,13 @@
    Used by page-shop.html: IPSCreator.init({ price, order }), IPSCreator.open('grey') */
 (function () {
   'use strict';
-  var V = '3', DIR = 'creator/', RATIO = 2000 / 1900;
+  var V = '4', DIR = 'creator/', RATIO = 2000 / 1900;
   // where each print sits on its photo: left, top, width, height in %
   var AT = {
     'grey-front': { word: [32.9, 14.211, 18.25, 6.474], logo: [57.7, 53.474, 16.6, 25.842], tag: [41.3, 41.263, 4.4, 13.947] },
     'black-front': { word: [32.3, 12.737, 16.65, 6.263], logo: [53.7, 53.158, 18.4, 25.053], tag: [39.1, 38.737, 4.5, 12.579] },
     'grey-back': { word: [36.4, 12.526, 25.8, 6.895], logo: [21.0, 54.737, 5.0, 19.474] },
-    'black-back': { word: [35.1, 9.263, 27.8, 8.579] },
+    'black-back': { word: [35.0, 9.263, 27.95, 8.579] },
     'tag': { tag: [30.208, 20.556, 32.604, 61.389] }
   };
   var BASES = [{ id: 'grey', name: 'Grey', c: '#a9abac', std: 'Black' }, { id: 'black', name: 'Black', c: '#1b1b1d', std: 'White' }];
@@ -124,7 +124,7 @@
   }
   function paint() {
     var P = price(), n = BGS[S.bg][1], c = rgb(n), dark = (c[0] * .3 + c[1] * .59 + c[2] * .11) < 130;
-    el.style.setProperty('--cz-bg', n); el.classList.toggle('dark', dark); el.classList.toggle('done', S.done);
+    if (isOpen) strip(n); el.style.setProperty('--cz-bg', n); el.classList.toggle('dark', dark); el.classList.toggle('done', S.done);
     $('.cz-price').textContent = '$' + P.total; paintAll();
     $('.cz-step').innerHTML = STEPS[S.step][1] + ' <span>' + (S.step + 1) + '/' + STEPS.length + '</span>';
     $('.cz-done').textContent = S.done ? 'Edit' : 'Done';
@@ -214,7 +214,9 @@
     if (!isOpen) { pushed = !direct; try { if (pushed) history.pushState({ cz: 1 }, '', '#creator'); } catch (e) {} }
     isOpen = true; document.documentElement.style.overflow = 'hidden'; bar(true); el.classList.add('on'); go(0, true); el.focus({ preventScroll: true });
   }
-  function hide() { isOpen = false; pushed = false; el.classList.remove('on'); document.documentElement.style.overflow = ''; bar(false); }
+  // the phone's strip behind the clock follows the page color, here and in the site around it
+  function strip(c) { [document, window.IPS_HOST && window.IPS_HOST.document].forEach(function (d) { if (d && d.body) d.body.style.background = c; }); }
+  function hide() { isOpen = false; strip(''); pushed = false; el.classList.remove('on'); document.documentElement.style.overflow = ''; bar(false); }
   function close() { if (pushed) history.back(); else { try { history.replaceState(null, '', '#essentials'); } catch (e) {} hide(); } }
 
   var CSS = '.cz{--cz-bg:#f4f4f4;position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#fff;color:#111;font:500 15px/1.35 Inter,-apple-system,sans-serif;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s linear .25s;outline:0}' +

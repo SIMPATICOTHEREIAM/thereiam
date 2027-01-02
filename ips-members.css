@@ -703,45 +703,6 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipmb .act2 .atx .an .tia { font-size: 1.05em; }
 .ipmb .act2 .atx time { color: var(--dim); font-size: 13px; margin-left: 3px; }
 .ipmb .act2 .ath { width: 44px; height: 44px; border-radius: 4px; }
-/* ── Gold: quiet, editorial, one clear button ── */
-.ipmb .gold-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--rule2); background: var(--paper); }
-.ipmb .gr-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.ipmb .gr-tx b { font: 700 19px/1.2 'Playfair Display', Georgia, serif; display: flex; align-items: center; gap: 7px; }
-.ipmb .gr-tx b i { width: 7px; height: 7px; border-radius: 50%; background: #b8841f; }
-.ipmb .gr-tx small { font-size: 13px; color: var(--mid); margin-top: 3px; }
-.ipmb .gr-btn { flex: none; border: 0; border-radius: 22px; padding: 10px 18px; background: #b8841f; color: #fff; font: 600 13.5px Inter, sans-serif; cursor: pointer; }
-.ipmb .gr-btn.ghost { background: none; color: var(--ink, #1a1612); border: 1px solid var(--rule2); }
-.ipmb .gold-row.lock { background: none; }
-.ipmb .gold-row.lock b { color: var(--dim); }
-.ipmb .gold { max-width: 460px; margin: 0 auto; padding-bottom: 60px; }
-.ipmb .gold-back { display: inline-block; margin: 20px 0 30px; font: 500 14px/1 Inter, sans-serif; color: var(--mid); background: none; border: 0; padding: 0; cursor: pointer; }
-.ipmb .gk { font: 10px/1 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; color: #b8841f; }
-.ipmb .gh { font: 700 36px/1.1 'Playfair Display', Georgia, serif; margin: 12px 0 14px; letter-spacing: -.01em; }
-.ipmb .gl { font: 17px/1.6 Georgia, 'Playfair Display', serif; color: #3a332b; margin: 0; }
-.ipmb .gsig { margin: 14px 0 28px; }
-.ipmb .gsig .tia { font-size: 20px; }
-.ipmb .gplan { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1.5px solid #1a1612; border-radius: 12px; margin-bottom: 14px; background: var(--paper); }
-.ipmb .gdot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #1a1612; position: relative; flex: none; }
-.ipmb .gdot::after { content: ''; position: absolute; inset: 3.5px; border-radius: 50%; background: #1a1612; }
-.ipmb .gpt { flex: 1; display: flex; flex-direction: column; }
-.ipmb .gpt b { font: 600 15px Inter, sans-serif; }
-.ipmb .gpt small { font-size: 12.5px; color: var(--dim); }
-.ipmb .gpp { font: 700 20px Inter, sans-serif; }
-.ipmb .gpp small { font-size: 12.5px; font-weight: 400; color: var(--dim); }
-.ipmb .gold-btn { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 10px; border: 0; background: #b8841f; color: #fff; font: 600 15.5px Inter, sans-serif; text-decoration: none; cursor: pointer; }
-.ipmb .gold-btn:active { opacity: .9; }
-.ipmb .gold-btn.ghost { background: none; color: var(--ink, #1a1612); border: 1px solid var(--rule2); }
-.ipmb .gold-btn.done { background: #f3ead6; color: #8a5f12; cursor: default; }
-.ipmb .gold-fine { text-align: center; font-size: 12.5px; color: var(--dim); margin: 10px 0 0; }
-.ipmb .ginc { margin-top: 36px; border-top: 1px solid var(--rule2); padding-top: 22px; }
-.ipmb .gik { font: 10px/1 'Space Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); margin-bottom: 14px; }
-.ipmb .gi { display: flex; gap: 12px; padding: 9px 0; }
-.ipmb .gi i { color: #b8841f; flex: none; margin-top: 2px; }
-.ipmb .gi span { display: flex; flex-direction: column; }
-.ipmb .gi b { font: 500 15px/1.4 Inter, sans-serif; }
-.ipmb .gi small { font-size: 13px; color: var(--dim); margin-top: 1px; }
-.ipmb .gl .tia { font-size: 1.08em; vertical-align: -.02em; }
-.ipmb .gl + .gplan, .ipmb .gl + .gold-btn, .ipmb .gl + .gold-fine { margin-top: 28px; }
 .ipmb .o-gold { font: 9px/1 'Space Mono', monospace; font-style: normal; letter-spacing: .16em; text-transform: uppercase; background: #b8841f; color: #fff; padding: 4px 7px; border-radius: 10px; margin-right: 8px; vertical-align: 2px; }
 .ipmb .o-p.inc { font-size: 12px; color: var(--dim); font-weight: 500; }
 .ipmb .box.order.gold-o { border-color: rgba(184,132,31,.35); }
@@ -803,5 +764,32 @@ button.ipr-who { background: none; border: 0; padding: 0; cursor: pointer; font-
 .ipc-sheet .ipc-panel .ipc-form { transition: padding .3s cubic-bezier(.32,.72,0,1); }
 .ipc-sheet.kb .ipc-panel .ipc-form { padding-bottom: 10px !important; }
 .o-pic { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin: 0 auto 14px; }
-.ipmb .prof button.pv { margin-top: 9px; height: 34px; padding: 0 15px; border: 1px solid rgba(26,22,18,.22); border-radius: 17px; background: none; font: 500 13.5px Inter, -apple-system, sans-serif; color: inherit; cursor: pointer; }
+
 .ipc-at { cursor: pointer; }
+/* ── account: rows that open their own screen ── */
+.ipmb .prof .pm { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 8px 0; cursor: pointer; color: inherit; } .ipmb .prof .pm span { display: block; } .ipmb .prof .pj { font: 400 14.5px Inter, -apple-system, sans-serif; color: var(--mid); margin-top: 4px; } .ipmb .prof > .chev { cursor: pointer; }
+.ipmb .pn { font: 600 24px/1.15 Inter, -apple-system, sans-serif; letter-spacing: -.015em; overflow-wrap: anywhere; } .ipmb .pn .tia { display: inline; }
+.ipmb .chev { width: 18px; height: 18px; flex: none; color: #b3aba0; }
+.ipmb .box + .box { margin-top: 22px; }
+.ipmb .row.nav { width: 100%; background: none; border: 0; text-align: left; cursor: pointer; gap: 8px; color: inherit; text-decoration: none; font-family: inherit; } .ipmb .row.nav + .row.nav { border-top: 1px solid rgba(26,22,18,.06); } .ipmb .row.nav:active { background: rgba(26,22,18,.04); }
+.ipmb .row.nav > span, .ipmb .box > .row > span, .ipmb .row > .lead, .ipmb .nprefs .row > span { color: var(--ink, #1a1612); font-size: 16px; font-weight: 400; } .ipmb .row.nav > b, .ipmb .box > .row > b { margin-left: auto; font-size: 15.5px; font-weight: 400; color: var(--dim); }
+.ipmb .nprefs { border-top: 8px solid rgba(26,22,18,.045); }
+.ipmb .gcard { display: block; width: 100%; margin: 30px 0 0; padding: 0; border: 0; background: none; cursor: pointer; overflow: visible; } .ipmb .gcard img { display: block; width: calc(100% + 16px); height: auto; margin-left: -16px; filter: drop-shadow(0 8px 14px rgba(60,42,10,.2)); transition: transform .5s cubic-bezier(.2,.8,.2,1); transform-origin: 0 50%; } .ipmb .gcard:active img { transform: rotate(-1.2deg); } @media (hover: hover) { .ipmb .gcard:hover img { transform: rotate(-1.2deg); } }
+.ipmb .acct-foot { justify-content: center; margin-top: 30px; } .ipmb .acct-foot .link, .ipmb .link.del { font: 400 15.5px Inter, -apple-system, sans-serif; letter-spacing: 0; text-transform: none; text-decoration: none; border: 0; color: var(--mid); padding: 10px 14px; }
+.ipmb .link.del { display: block; margin: 14px auto 0; text-align: center; } .ipmb .link.bad.del { color: #a33a2b; }
+.ipmb .big { display: block; width: 100%; box-sizing: border-box; height: 52px; line-height: 52px; margin-top: 22px; padding: 0; border: 0; border-radius: 26px; background: #1a1612; color: #fffdf9; text-align: center; text-decoration: none; font: 600 16px/52px Inter, -apple-system, sans-serif; cursor: pointer; transition: opacity .2s; } .ipmb .big:disabled { opacity: .25; cursor: default; }
+.ipmb .sub { max-width: 560px; } .ipmb .sub-h { position: relative; display: flex; align-items: center; justify-content: center; height: 46px; margin: 0 0 20px; } .ipmb .sub-h b { font: 600 17px Inter, -apple-system, sans-serif; } .ipmb .sub-b { position: absolute; left: -10px; top: 1px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; } .ipmb .sub-b .chev { transform: scaleX(-1); width: 25px; height: 25px; color: #1a1612; }
+.ipmb .sub .row.edit > span:first-child { flex: none; } .ipmb .sub .row.edit input { border: 0; font-size: 16px; min-width: 0; width: 0; } .ipmb .sub .row.edit .at-in { min-width: 0; } .ipmb .sub .row { padding-left: 18px; padding-right: 18px; } .ipmb .sub .aform input { font-size: 16px; border-radius: 14px; padding: 15px 16px; }
+.ipmb .sub .msg { text-align: center; }
+.on-acct .watermark { display: none !important; }
+@media (max-width: 760px) { .ipmb .acct.in { margin-top: 0; } .ipmb .acct.in .acct-nav, .on-acct.acct-in .pub-header, .on-acct.acct-in .pub-footer { display: none !important; } }
+/* ── Gold: our own hang tag, in gold ── */
+.ipmb .gold2 { margin-top: -66px; }
+.ipmb .g-t { height: 452px; display: flex; justify-content: center; margin: 0 -16px; pointer-events: none; }
+.ipmb .g-t img { width: 156px; height: auto; align-self: flex-start; margin-top: -40px; transform-origin: 52% 0; transform: rotate(-3deg); filter: drop-shadow(0 16px 20px rgba(60,42,10,.24)); animation: gsway 3.4s cubic-bezier(.36,0,.3,1) both; }
+@keyframes gsway { 0% { transform: rotate(9deg); } 24% { transform: rotate(-10deg); } 48% { transform: rotate(1.5deg); } 70% { transform: rotate(-5deg); } 100% { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .ipmb .g-t img { animation: none; } }
+.ipmb .g-s { margin: 26px 0 0; font: 500 23px/1.38 Inter, -apple-system, sans-serif; letter-spacing: -.018em; color: #1a1612; text-wrap: pretty; } .ipmb .g-by { margin: 12px 0 0; font: 400 16px Inter, -apple-system, sans-serif; color: var(--mid); }
+.ipmb .gold2 ul { list-style: none; margin: 28px 0 0; padding: 0; } .ipmb .gold2 li { padding: 15px 0; border-top: 1px solid rgba(26,22,18,.12); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; font: 400 16px/1.4 Inter, -apple-system, sans-serif; } .ipmb .gold2 li:last-child { border-bottom: 1px solid rgba(26,22,18,.12); } .ipmb .gold2 li b { font-weight: 500; } .ipmb .gold2 li span { color: var(--mid); font-size: 14.5px; }
+.ipmb .g-f { text-align: center; font: 400 14px/1.5 Inter, -apple-system, sans-serif; color: var(--mid); margin: 12px 0 0; } .ipmb .g-on { margin-top: 26px; text-align: center; font: 600 18px Inter, -apple-system, sans-serif; }
+@media (min-width: 761px) { .ipmb .gcard { width: 440px; } .ipmb .sub:has(.gold2) { max-width: none; } .ipmb .gold2 { display: grid; grid-template-columns: 250px 1fr; gap: 40px; margin-top: -60px; } .ipmb .g-t { height: 640px; margin: 0; } .ipmb .g-t img { width: 210px; } .ipmb .g-c { padding-top: 60px; } }

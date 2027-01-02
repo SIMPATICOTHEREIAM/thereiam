@@ -80,7 +80,7 @@
       var t = L[+el.dataset.i], open = function () { go('#forum/' + t._k); fromList = true; }; io.observe(el); wireBar(el, t);
       el.querySelector('.fm-l').onclick = function (e) { e.preventDefault(); open(); };
       el.querySelector('.fm-c').onclick = open; var pc = el.querySelector('.fm-pics'); if (pc) pc.onclick = open;
-      el.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect(), true); };
+      el.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect(), true); }; hold(el, function (r) { postMenu(t, r, true); });
     });
     restore();
   }
@@ -103,12 +103,12 @@
         scrollTo({ top: n ? n.getBoundingClientRect().top + scrollY - top : document.documentElement.scrollHeight, behavior: 'smooth' });
       };
       box.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect()); };
-      wireBar(box.querySelector('.fm-post'), t); replies(t); restore();
+      hold(box.querySelector('.fm-post'), function (r) { postMenu(t, r); }); wireBar(box.querySelector('.fm-post'), t); replies(t); restore();
     }).catch(function () { box.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
   }
   function postMenu(t, r, inList) {
     var a = K.auth(), mine = a && a.uid === t.uid, touch = matchMedia('(hover: none)').matches, items = [];
-    if (mine) items.push(['Edit', function () { if (inList) { go('#forum/' + t._k); fromList = true; setTimeout(function () { editPost(t); }, 60); } else editPost(t); }]);
+    if (mine) items.push(['Edit', function () { editPost(t); }]);
     items.push(['Copy text', function () { try { navigator.clipboard.writeText(t.title + (words(t) ? '\n\n' + words(t) : '')); } catch (e) {} }]);
     if (!mine) items.push(['Report', function () { K.report({ kind: 'comment', post: 't_' + t._k, author: t.uid, text: t.title + (t.text ? ': ' + words(t) : '') }, touch); }, 'bad']);
     if (mine || a && a.email === ADMIN) items.push(['Delete', function () {
@@ -117,13 +117,18 @@
     }, 'bad']);
     K.menu(items, r.right - 170, r.bottom + 6, touch);
   }
+  /* the whole post, in the same screen you wrote it in: title, text and photos */
   function editPost(t) {
-    var el = box.querySelector('.fm-text') || box.querySelector('.fm-post h1'), f = editor(words(t), 19000, 'Save', function (v) {
-      v = packed(v, pics(t)); var patch = { text: v || null, edited: new Date().toISOString() };
-      return K.api('PATCH', '/forum/' + t._k, patch).then(function () { t.text = v; t.edited = patch.edited; paintPost(t._k); });
-    }, function () { paintPost(t._k); }, '', true);
-    if (el.classList.contains('fm-text')) el.replaceWith(f); else el.after(f); f.querySelector('textarea').focus();
+    trOpenSubmit({ cat: 'Forum', edit: { title: t.title, text: words(t), pics: pics(t), save: function (title, text, urls) {
+      var v = packed(text, urls), patch = { title: title.slice(0, 200), text: v || null, edited: new Date().toISOString() };
+      return K.api('PATCH', '/forum/' + t._k, patch).then(function () {
+        list.concat(t).forEach(function (x) { if (x._k === t._k) { x.title = patch.title; x.text = v; x.edited = patch.edited; } });
+        if (route === t._k) paintPost(t._k); else if (!route) paintItems();
+      });
+    } } });
   }
+  // press and hold (or right click) for the same options as the dots
+  function hold(el, fn) { if (!K.press) return; K.press(el, function (x, y) { fn({ left: x, right: x + 170, bottom: y }); }); }
   /* a text box that grows with what you write, in the page itself so the keyboard never covers it */
   function editor(val, max, label, save, cancel, ph, blankOK) {
     var f = document.createElement('div'); f.className = 'fm-ed';
@@ -178,14 +183,15 @@
           if (!me || !me.username) { IPSMembers.go(); return; } var h = q('.fm-rf'); if (h.firstChild) { h.querySelector('textarea').focus(); return; }
           var f = editor('', 10000, 'Reply', function (v) { return send(v, k); }, function () { h.innerHTML = ''; }, 'Reply to ' + K.shown(K.handle(c), !!K.prof(c.uid).badge)); h.appendChild(f); f.querySelector('textarea').focus();
         };
-        q('.fm-ra').querySelector('[data-a=mo]').onclick = function (e) {
-          var a = K.auth(), mine = a && a.uid === c.uid, touch = matchMedia('(hover: none)').matches, r = e.currentTarget.getBoundingClientRect(), items = [];
+        var opts = function (r) {
+          var a = K.auth(), mine = a && a.uid === c.uid, touch = matchMedia('(hover: none)').matches, items = [];
           if (mine) items.push(['Edit', function () { var tx = q('.fm-rt'), f = editor(c.text, 10000, 'Save', function (v) { return K.api('PATCH', '/comments/' + key + '/' + k, { text: v, edited: new Date().toISOString() }).then(refresh); }, paint); tx.replaceWith(f); f.querySelector('textarea').focus(); }]);
           items.push(['Copy text', function () { try { navigator.clipboard.writeText(c.text); } catch (x) {} }]);
           if (!mine) items.push(['Report', function () { K.report({ kind: 'comment', post: key, cid: k, author: c.uid, text: c.text }, touch); }, 'bad']);
           if (mine || a && a.email === ADMIN) items.push(['Delete', function () { if (confirm('Delete this reply?')) K.api('DELETE', '/comments/' + key + '/' + k).then(refresh).catch(function () { K.flash('Couldn’t delete it. Try again.'); }); }, 'bad']);
           K.menu(items, r.left, r.bottom + 4, touch);
         };
+        q('.fm-ra').querySelector('[data-a=mo]').onclick = function (e) { opts(e.currentTarget.getBoundingClientRect()); }; hold(q('.fm-rt'), opts);
       });
       if (focusCid) { var el = host.querySelector('[data-c="' + String(focusCid).replace(/["\\]/g, '') + '"]'); if (el) { focusCid = ''; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('hit'); setTimeout(function () { el.classList.remove('hit'); }, 2400); } }
     }

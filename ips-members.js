@@ -227,6 +227,7 @@
   var GSTEPS = [['confirmed', 'This month'], ['printing', 'Packing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   var STEPS = [['requested', 'Requested'], ['confirmed', 'Confirmed'], ['printing', 'Printing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
   function vHome(fresh) {
+    document.body.classList.remove('acct-in');
     if (fresh) { welcome = fresh; tab = 'profile'; }
     var tabs = [['profile', 'Profile'], ['activity', 'Activity'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Members']];
     app.innerHTML = '<div class="acct"><nav class="acct-nav">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav><div class="acct-main" id="acct-main"></div></div>';
@@ -270,11 +271,10 @@
       return s.unsubscribe().catch(function () {}).then(function () { return api('DELETE', '/push/' + auth.uid + '/' + k).catch(function () {}); });
     });
   }
-  var NCATS = [['mentions', 'Mentions', 'When someone @’s you'], ['replies', 'Replies', 'When someone replies to your comment'], ['comments', 'Comments', 'When someone comments on your post'], ['likes', 'Likes', 'When people smile at your post'], ['rooms', 'Rooms', 'New messages in your private rooms'],
-    ['orders', 'Orders', 'Confirmed, printing, shipped'], ['submissions', 'Submissions', 'When your work is reviewed'], ['community', 'Members', 'New votes and giveaways']];
+  var NCATS = [['mentions', 'Mentions'], ['replies', 'Replies'], ['comments', 'Comments'], ['likes', 'Smiles'], ['rooms', 'Private rooms'], ['orders', 'Orders'], ['submissions', 'Submissions'], ['community', 'Votes and giveaways']];
   function prefRows() {
-    return '<div class="nprefs" id="nprefs" hidden><div class="nph">Notify me about</div>' + NCATS.map(function (c) {
-      return '<label class="row sw"><span><span>' + c[1] + '<small>' + c[2] + '</small></span></span><input type="checkbox" data-np="' + c[0] + '" checked/><i></i></label>';
+    return '<div class="nprefs" id="nprefs" hidden>' + NCATS.map(function (c) {
+      return '<label class="row sw"><span>' + c[1] + '</span><input type="checkbox" data-np="' + c[0] + '" checked/><i></i></label>';
     }).join('') + '</div>';
   }
   function wirePrefs() {
@@ -286,7 +286,7 @@
   }
   function showPrefs(on) { var b = $('nprefs'); if (b) b.hidden = !on; }
   function pushRow() {
-    if (pushOK() && (!isIOS() || standalone())) return '<label class="row sw"><span class="ri">' + BELL + '<span>Allow notifications<small>On this device</small></span></span><input type="checkbox" id="t-push"/><i></i></label>' + prefRows();
+    if (pushOK() && (!isIOS() || standalone())) return '<label class="row sw"><span class="lead">Allow notifications</span><input type="checkbox" id="t-push"/><i></i></label>' + prefRows();
     if (isIOS() && !standalone()) return '<div class="row"><span class="ri">' + BELL + '<span>Notifications<small>Add In Plain Sight to your Home Screen first (Share, then Add to Home Screen), then turn this on from there.</small></span></span></div>';
     return '<div class="row"><span class="ri muted">' + BELL + '<span>Notifications<small>This browser can’t get notifications.</small></span></span></div>';
   }
@@ -345,95 +345,103 @@
   function save(patch, msgEl) {
     return api('PATCH', '/members/' + auth.uid, patch).then(function () { Object.assign(me, patch); }).catch(function (e) { if (msgEl) msgEl.textContent = 'Couldn’t save. Try again.'; throw e; });
   }
+  /* ── the account page: who you are, then plain rows. Each row opens its own screen, like a phone's settings ── */
+  var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>', SUBON = false, HOMEY = 0;
+  function navRow(id, label, val) { return '<button class="row nav" id="' + id + '"><span>' + label + '</span><b>' + (val || '') + '</b>' + CHEV + '</button>'; }
+  function sub(title, html) {
+    var A = app.querySelector('.acct'), M = $('acct-main'); if (!SUBON) { HOMEY = scrollY; SUBON = true; if (window.IPS) history.pushState(null, '', location.href); }
+    A.classList.add('in'); app.ownerDocument.body.classList.add('acct-in');
+    M.innerHTML = '<div class="sub"><div class="sub-h"><button class="sub-b" aria-label="Back">' + CHEV + '</button><b>' + title + '</b></div>' + html + '<div class="msg" id="pmsg"></div></div>';
+    M.querySelector('.sub-b').onclick = upOne; scrollTo(0, 0); return $('pmsg');
+  }
+  function upOne() { if (window.IPS && SUBON) history.back(); else home(); }
+  function home() { var y = HOMEY; SUBON = false; vHome(); scrollTo(0, y); }
+  addEventListener('popstate', function () { if (SUBON && auth && me && document.body.classList.contains('on-acct') && app && app.querySelector('.acct.in')) home(); });
   function vProfile() {
-    var M = $('acct-main'), first = me.name ? esc(me.name.split(' ')[0]) : '';
-    var nH = me.hoodies ? Object.keys(me.hoodies).length : 0;
-    var tag = me.monthly ? 'Gold member' : nH ? 'Member' : 'Account';
-    var h = '';
-    if (welcome) h += '<div class="welc">' + SMILEY + '<span><b>No. ' + esc(pad(welcome.no)) + ' is yours.</b>Welcome to THEREIAM' + (first ? ', ' + esc(first) : '') + '. You’re a member now.</span></div>';
+    var M = $('acct-main'), first = me.name ? esc(me.name.split(' ')[0]) : '', a = me.address;
+    var nH = me.hoodies ? Object.keys(me.hoodies).length : 0, h = '';
+    if (welcome) h += '<div class="welc">' + SMILEY + '<span><b>No. ' + esc(pad(welcome.no)) + ' is yours.</b>Welcome to THEREIAM' + (first ? ', ' + first : '') + '. You’re a member now.</span></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<div class="pm"><div class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</div><div class="ps">' + tag + ' · Since ' + esc(month(me.joined)) + '</div>' + (me.username ? '<button class="pv" id="pv">View profile</button>' : '') + '</div></div>';
-    /* phones: offer the home screen version, which opens full screen with no browser bars */
-    /* where you stand: account, member (scanned a hoodie), gold member ($5 a month, comes by mail) */
-    h += secH('Membership') + '<div class="box lvl">' +
-      (nH || me.monthly ? '<div class="row"><span class="ri">' + I.user + '<span>Member<small>' + (nH ? nH + (nH === 1 ? ' hoodie' : ' hoodies') + ' registered to you' : 'Gold includes membership') + '</small></span></span><b class="pill-on">Active</b></div>'
-        : '<div class="row"><span class="ri">' + I.user + '<span>Have a THEREIAM hoodie?<small>Scan the tag inside to become a member</small></span></span><a class="sbtn" href="page-shop.html">Shop</a></div>') +
-      '</div>' +
-      (me.monthly
-        ? '<div class="gold-row on"><span class="gr-tx"><b>Gold<i></i></b><small>Active. Thanks for keeping this going.</small></span><button class="gr-btn ghost" id="go-gold">View</button></div>'
-        : nH
-          ? '<div class="gold-row"><span class="gr-tx"><b>Gold</b><small>$5 a month. Mail, private rooms, event passes.</small></span><button class="gr-btn" id="go-gold">Upgrade</button></div>'
-          : '<div class="gold-row lock"><span class="gr-tx"><b>Gold</b><small>For members. Register a hoodie to unlock it.</small></span></div>');
-    h += secH('Contact', 'Edit', 'e-contact') + '<div class="box" id="b-contact"><div class="row"><span>Username</span><b>' + (me.username ? esc(me.username) : '<span class="muted">Not set</span>') + '</b></div>' +
-      '<div class="row"><span>Name</span><b>' + esc(me.name || '—') + '</b></div><div class="row"><span>Email</span><b>' + esc(me.email || auth.email || '') + '</b></div></div>';
-    h += secH('Password', 'Change', 'e-pw') + '<div class="box" id="b-pw"><div class="row"><span class="ri">' + I.key + 'Password</span><b>••••••••</b></div></div>';
-    var a = me.address;
-    h += secH('Address', a && a.line1 ? 'Edit' : 'Add', 'e-addr') + '<div class="box" id="b-addr">' + (a && a.line1 ? '<div class="row top"><span class="ri">' + I.pin + 'Ships to</span><b class="ad">' + addrText(a) + '</b></div>' : '<div class="row"><span class="ri muted">' + I.pin + 'No address added</span></div>') + '</div>';
-    h += secH('Notifications') + '<div class="box" id="nbox">' + pushRow() + '</div>';
-    h += secH('Lists') + '<div class="box"><label class="row sw"><span class="ri">' + I.mail + '<span>Newsletter<small>News and drops by email</small></span></span><input type="checkbox" id="t-news"' + (me.updates ? ' checked' : '') + '/><i></i></label>' +
-      '<label class="row sw"><span class="ri">' + I.stamp + '<span>Mailing list<small>Letters and stickers by mail</small></span></span><input type="checkbox" id="t-mail"' + (me.mail ? ' checked' : '') + '/><i></i></label></div><div class="msg" id="pmsg"></div>';
-    h += '<div class="acct-foot"><button class="sbtn" id="out">Sign out</button><button class="link bad" id="del">Delete account</button></div>';
-    M.innerHTML = h; if ($('pv')) $('pv').onclick = function () { profileCard(auth.uid); };
+      '<button class="pm" id="pv"' + (me.username ? '' : ' disabled') + '><span class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</span><span class="pj">Since ' + esc(month(me.joined)) + '</span></button>' + (me.username ? CHEV : '') + '</div>';
+    h += '<div class="box">' + navRow('r-acct', 'Account', me.username ? '' : 'Pick a username') + navRow('r-pw', 'Password') + navRow('r-addr', 'Address', a && a.line1 ? esc(a.city || '') : 'Add') + '</div>';
+    h += '<div class="box">' + navRow('r-noti', 'Notifications', '<span id="nv"></span>') + navRow('r-mail', 'News and mail') + '</div>';
+    h += '<div class="box">' + (nH || me.monthly ? '<div class="row"><span>Hoodies</span><b>' + (nH || 'None yet') + '</b></div>' : '<a class="row nav" href="page-shop.html"><span>Get a hoodie</span><b></b>' + CHEV + '</a>') + '</div>';
+    h += '<button class="gcard" id="go-gold" aria-label="THEREIAM Gold"><img src="gold-tag-side.webp?v=1" alt="" width="1100" height="364"/></button>';
+    h += '<div class="acct-foot"><button class="link" id="out">Sign out</button></div><div class="msg" id="pmsg"></div>';
+    M.innerHTML = h;
     var msg = $('pmsg');
+    $('pv').onclick = function () { profileCard(auth.uid); };
+    M.querySelector('.prof > .chev') && (M.querySelector('.prof > .chev').onclick = function () { profileCard(auth.uid); });
     $('out').onclick = function () { signOut(); };
-    wirePush();
-    if ($('go-gold')) $('go-gold').onclick = vGold;
-    if (GOLDNEXT) { GOLDNEXT = false; vGold(); return; }
-    if ($('care')) $('care').onclick = function () { var b = this; b.disabled = true; save({ care: 'requested' }, msg).then(function () { b.outerHTML = '<b class="muted">Requested</b>'; msg.textContent = 'Got it. We’ll reach out to set up your Gold membership.'; }).catch(function () { b.disabled = false; }); };
-    $('del').onclick = delAccount;
+    $('r-acct').onclick = vAccount; $('r-pw').onclick = vPassword; $('r-addr').onclick = function () { vAddress(false); }; $('r-noti').onclick = vNotify; $('r-mail').onclick = vMail; $('go-gold').onclick = vGold;
+    pushState_();
     $('ph').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
       var box = M.querySelector('.prof .av'); box.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt=""/>'; box.classList.add('busy');
       shrink(f).then(upload).then(function (u) { return save({ photo: u }, msg); }).then(syncProfile).then(refreshCounts).then(function () { box.classList.remove('busy'); }).catch(function (e) { box.classList.remove('busy'); msg.textContent = e.message || 'Couldn’t upload that photo.'; });
     };
-    $('e-contact').onclick = function () {
-      var b = $('b-contact'); this.hidden = true;
-      b.innerHTML = '<div class="row edit"><span>Username</span><span class="at-in">@<input id="f-un" maxlength="20" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="yourname" value="' + esc(me.username || '') + '"/></span></div>' +
-        '<div class="row edit"><span>Name</span><input id="f-nm" maxlength="80" autocomplete="name" value="' + esc(me.name || '') + '"/></div><div class="row"><span>Email</span><b class="muted">' + esc(me.email || auth.email || '') + '</b></div>' +
-        '<div class="row acts"><button class="link" data-x>Cancel</button><button class="sbtn dark" id="s-contact">Save</button></div>';
-      b.querySelector('[data-x]').onclick = vProfile; (me.username ? $('f-nm') : $('f-un')).focus();
-      $('s-contact').onclick = function () {
-        var btn = this, un = $('f-un').value; btn.disabled = true; msg.textContent = '';
-        (un.trim() ? setUsername(un) : Promise.resolve()).then(function () { return save({ name: $('f-nm').value.trim().slice(0, 80) }, msg); })
-          .then(vProfile).catch(function (e) { msg.textContent = e.message || 'Couldn’t save.'; btn.disabled = false; });
-      };
+    if (GOLDNEXT) { GOLDNEXT = false; vGold(); return; }
+    if (pickName) { pickName = false; vAccount(); }
+  }
+  /* On or Off next to Notifications; also re-saves this phone each visit, in case the first save missed */
+  function pushState_() {
+    var v = $('nv'); if (!v || !pushOK() || (isIOS() && !standalone())) return;
+    sw().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      var on = !!s && Notification.permission === 'granted'; v.textContent = on ? 'On' : 'Off';
+      if (on) api('PUT', '/push/' + auth.uid + '/' + subKey(s.endpoint), { endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')), at: now() }).catch(function () {});
+    }).catch(function () {});
+  }
+  function vNotify() { sub('Notifications', '<div class="box" id="nbox">' + pushRow() + '</div>'); wirePush(); }
+  function fld(id, label, val, at) { return '<label class="row edit"><span>' + label + '</span><input id="' + id + '" value="' + esc(val || '') + '" ' + at + '/></label>'; }
+  function vAccount() {
+    var msg = sub('Account', '<div class="box"><label class="row edit"><span>Username</span><span class="at-in">@<input id="f-un" maxlength="20" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="yourname" value="' + esc(me.username || '') + '"/></span></label>' +
+      fld('f-nm', 'Name', me.name, 'maxlength="80" autocomplete="name"') + '<div class="row"><span>Email</span><b class="muted">' + esc(me.email || auth.email || '') + '</b></div></div><button class="big" id="s-acct" disabled>Save</button><button class="link bad del" id="del">Delete account</button>');
+    var un = $('f-un'), nm = $('f-nm'), go = $('s-acct'), u0 = un.value, n0 = nm.value; un.oninput = nm.oninput = function () { go.disabled = un.value.trim() === u0 && nm.value.trim() === n0; };
+    if (!me.username) un.focus(); $('del').onclick = delAccount;
+    go.onclick = function () {
+      go.disabled = true; msg.textContent = '';
+      (un.value.trim() && un.value.trim() !== u0 ? setUsername(un.value) : Promise.resolve()).then(function () { return save({ name: nm.value.trim().slice(0, 80) }, msg); })
+        .then(upOne).catch(function (e) { msg.textContent = e.message || 'Couldn’t save.'; go.disabled = false; });
     };
-    $('e-pw').onclick = function () {
-      var b = $('b-pw'); this.hidden = true;
-      b.innerHTML = '<div class="row edit"><span>New password</span><input id="f-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"/></div><div class="row acts"><button class="link" data-x>Cancel</button><button class="sbtn dark" id="s-pw">Save</button></div>';
-      b.querySelector('[data-x]').onclick = vProfile; $('f-pw').focus();
-      $('s-pw').onclick = function () {
-        var pw = $('f-pw').value, btn = this; if (pw.length < 6) { msg.textContent = 'Use at least 6 characters.'; return; }
-        btn.disabled = true; msg.textContent = '';
-        token().then(function (t) { return idt('accounts:update', { idToken: t, password: pw, returnSecureToken: true }); }).then(keep)
-          .then(function () { vProfile(); $('pmsg').className = 'msg ok'; $('pmsg').textContent = 'Password saved.'; })
-          .catch(function (e) { msg.textContent = e.message; btn.disabled = false; });
-      };
+  }
+  /* the old password is checked with the sign-in server before a new one is set */
+  function vPassword() {
+    var em = me.email || auth.email || '', msg = sub('Password', '<form id="pwf"><input type="email" autocomplete="username" value="' + esc(em) + '" hidden/><div class="box">' + fld('p-old', 'Current', '', 'type="password" autocomplete="current-password" aria-label="Current password"') + '</div><div class="box">' + fld('p-new', 'New', '', 'type="password" autocomplete="new-password" placeholder="8 or more characters" aria-label="New password"') + fld('p-two', 'New again', '', 'type="password" autocomplete="new-password" aria-label="New password again"') + '</div><button class="big" id="s-pw" disabled>Change password</button></form><button class="link del" id="p-forgot">Forgot it or never set one</button>');
+    var o = $('p-old'), n = $('p-new'), t2 = $('p-two'), go = $('s-pw'); [o, n, t2].forEach(function (x) { x.oninput = function () { msg.textContent = ''; go.disabled = !(o.value && n.value && t2.value); }; });
+    $('pwf').onsubmit = function (e) {
+      e.preventDefault(); if (go.disabled) return;
+      if (n.value.length < 8) { msg.textContent = 'Use 8 or more characters.'; n.focus(); return; }
+      if (n.value !== t2.value) { msg.textContent = 'The new passwords don’t match.'; t2.focus(); return; }
+      if (n.value === o.value) { msg.textContent = 'That’s the password you have now.'; n.focus(); return; }
+      go.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      idt('accounts:signInWithPassword', { email: auth.email || em, password: o.value, returnSecureToken: true })
+        .catch(function (x) { if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT/.test(x.code || '')) { x = new Error('That’s not your current password.'); o.focus(); } throw x; })
+        .then(function (j) { if (j.localId !== auth.uid) throw new Error('That’s not your current password.'); return idt('accounts:update', { idToken: j.idToken, password: n.value, returnSecureToken: true }); })
+        .then(function (j) { keep(j); flash('Password changed'); upOne(); })
+        .catch(function (x) { msg.textContent = x.message; go.disabled = false; });
     };
-    function addrForm(thenMail) {
-      var b = $('b-addr'), a = me.address || {}; $('e-addr').hidden = true;
-      var f = function (k, ph, ac, w) { return '<input id="a-' + k + '" placeholder="' + ph + '" autocomplete="' + ac + '" value="' + esc(a[k] || '') + '"' + (w ? ' class="' + w + '"' : '') + '/>'; };
-      b.innerHTML = '<div class="aform">' + f('line1', 'Street address', 'address-line1') + f('line2', 'Apt, suite (optional)', 'address-line2') +
-        '<div class="three">' + f('city', 'City', 'address-level2') + f('state', 'State', 'address-level1') + f('zip', 'ZIP', 'postal-code') + '</div></div>' +
-        '<div class="row acts">' + (a.line1 ? '<button class="link bad" data-rm>Remove</button>' : '') + '<span style="flex:1"></span><button class="link" data-x>Cancel</button><button class="sbtn dark" id="s-addr">Save</button></div>';
-      b.querySelector('[data-x]').onclick = vProfile; $('a-line1').focus();
-      var rm = b.querySelector('[data-rm]'); if (rm) rm.onclick = function () { api('DELETE', '/members/' + auth.uid + '/address').then(function () { delete me.address; if (me.mail) return save({ mail: false }); }).then(vProfile); };
-      $('s-addr').onclick = function () {
-        var v = {}; ['line1', 'line2', 'city', 'state', 'zip'].forEach(function (k) { v[k] = $('a-' + k).value.trim(); });
-        if (!v.line1 || !v.city || !v.state || !v.zip) { msg.textContent = 'Add the street, city, state and ZIP.'; return; }
-        if (!v.line2) delete v.line2;
-        v.line1 = v.line1.slice(0, 120); v.city = v.city.slice(0, 80); v.state = v.state.slice(0, 40); v.zip = v.zip.slice(0, 12);
-        this.disabled = true;
-        api('PUT', '/members/' + auth.uid + '/address', v).then(function () { me.address = v; if (thenMail) return save({ mail: true }); }).then(vProfile).catch(function () { msg.textContent = 'Couldn’t save the address.'; });
-      };
-    }
-    $('e-addr').onclick = function () { addrForm(false); };
-    if (pickName || !me.username) { if (pickName) { pickName = false; $('e-contact').click(); } }
-    $('t-news').onchange = function () { save({ updates: this.checked }, msg); };
-    $('t-mail').onchange = function () {
-      if (this.checked && !(me.address && me.address.line1)) { this.checked = false; msg.textContent = 'Add your address so we know where to send them.'; addrForm(true); return; }
-      save({ mail: this.checked }, msg);
+    $('p-forgot').onclick = function () {
+      var b = this; b.disabled = true; msg.textContent = '';
+      idt('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: auth.email || em }).then(function () { msg.className = 'msg ok'; msg.textContent = 'Check ' + (auth.email || em) + ' for a link to set a new one.'; }).catch(function (x) { b.disabled = false; msg.textContent = x.message; });
     };
+  }
+  function vAddress(thenMail) {
+    var a = me.address || {}, f = function (k, ph, ac) { return '<input id="a-' + k + '" placeholder="' + ph + '" autocomplete="' + ac + '" value="' + esc(a[k] || '') + '"/>'; };
+    var msg = sub('Address', '<div class="aform">' + f('line1', 'Street address', 'address-line1') + f('line2', 'Apt, suite (optional)', 'address-line2') + '<div class="three">' + f('city', 'City', 'address-level2') + f('state', 'State', 'address-level1') + f('zip', 'ZIP', 'postal-code') + '</div></div><button class="big" id="s-addr">Save</button>' + (a.line1 ? '<button class="link bad del" id="a-rm">Remove address</button>' : ''));
+    if (thenMail) msg.textContent = 'Add your address so we know where to send it.'; if (!a.line1) $('a-line1').focus({ preventScroll: true });
+    if ($('a-rm')) $('a-rm').onclick = function () { api('DELETE', '/members/' + auth.uid + '/address').then(function () { delete me.address; if (me.mail) return save({ mail: false }); }).then(upOne).catch(function () { msg.textContent = 'Couldn’t remove it. Try again.'; }); };
+    $('s-addr').onclick = function () {
+      var v = {}, b = this; ['line1', 'line2', 'city', 'state', 'zip'].forEach(function (k) { v[k] = $('a-' + k).value.trim(); });
+      if (!v.line1 || !v.city || !v.state || !v.zip) { msg.textContent = 'Add the street, city, state and ZIP.'; return; }
+      if (!v.line2) delete v.line2;
+      v.line1 = v.line1.slice(0, 120); v.city = v.city.slice(0, 80); v.state = v.state.slice(0, 40); v.zip = v.zip.slice(0, 12); b.disabled = true;
+      api('PUT', '/members/' + auth.uid + '/address', v).then(function () { me.address = v; if (thenMail) return save({ mail: true }); }).then(upOne).catch(function () { b.disabled = false; msg.textContent = 'Couldn’t save the address.'; });
+    };
+  }
+  function vMail() {
+    var msg = sub('News and mail', '<div class="box"><label class="row sw"><span>Email newsletter</span><input type="checkbox" id="t-news"' + (me.updates ? ' checked' : '') + '/><i></i></label><label class="row sw"><span>Letters and stickers by mail</span><input type="checkbox" id="t-mail"' + (me.mail ? ' checked' : '') + '/><i></i></label></div>');
+    $('t-news').onchange = function () { var t = this; save({ updates: t.checked }, msg).catch(function () { t.checked = !t.checked; }); };
+    $('t-mail').onchange = function () { var t = this; if (t.checked && !(me.address && me.address.line1)) { t.checked = false; vAddress(true); return; } save({ mail: t.checked }, msg).catch(function () { t.checked = !t.checked; }); };
   }
   function trackUrl(o) {
     var t = encodeURIComponent(o.tracking || ''), c = String(o.carrier || '').toLowerCase();
@@ -524,39 +532,23 @@
   /* Gold: what it is, what you get, and the way in */
   var SHOPSET = null;
   function shopSettings() { if (!SHOPSET) SHOPSET = api('GET', '/content/shopSettings', undefined, true).catch(function () { return {}; }).then(function (x) { return x || {}; }); return SHOPSET; }
-  var GOLD_PERKS = [
-    ['Something in the mail every month', 'Stickers, a mini canvas, member-only codes'],
-    ['Private rooms', 'Take any conversation off the public comments'],
-    ['Community event passes', 'Your way into THEREIAM and In Plain Sight events'],
-    ['Gold next to your name', ''],
-    ['Rewards for smiles on your posts', 'Coming soon']
-  ];
-  var CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>';
+  var GOLD_PERKS = [['Mail every month', 'Stickers, a mini canvas, codes'], ['Private rooms', ''], ['Passes to our events', ''], ['Gold by your name', '']];
   function vGold() {
-    var M = $('acct-main'); var y = app.querySelector('.acct'); if (y && scrollY > y.offsetTop) scrollTo(0, y.offsetTop);
-    M.innerHTML = '<div class="spin" style="margin:40px auto"></div>';
+    sub('', '<div class="spin" style="margin:120px auto"></div>');
     shopSettings().then(function (st) {
-      var gold = me.monthly === true, mem = owns(), live = !!(st.checkoutLive && st.goldLink);
-      var h = '<button class="gold-back" id="g-back">‹ Profile</button>' +
-        '<div class="gk">THEREIAM Gold</div>' +
-        (gold
-          ? '<h2 class="gh">You’re Gold.</h2><p class="gl">Thanks for being part of what keeps <span class="tia">THEREIAM</span> independent. Your package is on its way every month, and the private side of the community is open to you.</p>'
-          : '<h2 class="gh">Keep us going.</h2><p class="gl"><span class="tia">THEREIAM</span> is made by hand in Baltimore, one hoodie at a time. Gold is how the people who wear it keep it going: $5 a month, and something comes back to you in the mail.</p>');
-      if (!gold) h += '<label class="gplan on"><span class="gdot"></span><span class="gpt"><b>Monthly</b><small>Cancel any time</small></span><span class="gpp">$5<small>/month</small></span></label>';
-      if (gold) h += '<button class="gold-btn ghost" id="g-pk" style="margin-bottom:10px">See your packages</button>';
-      if (gold) h += st.goldPortal ? '<a class="gold-btn ghost" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Manage subscription</a>' : '<p class="gold-fine">To change or cancel, email martrell@thereiam.info.</p>';
-      else if (!mem) h += '<a class="gold-btn" href="page-shop.html">Get a hoodie</a><p class="gold-fine">Gold is for members. Register the tag inside your THEREIAM hoodie first.</p>';
-      else if (live) {
-        var url = st.goldLink + (st.goldLink.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(auth.uid) + '&prefilled_email=' + encodeURIComponent(me.email || auth.email || '');
-        h += '<a class="gold-btn" id="g-up" href="' + esc(url) + '">Subscribe</a><p class="gold-fine">Secure checkout by Stripe.</p>';
-      } else if (me.care === 'requested') h += '<div class="gold-btn done">You’re on the list</div><p class="gold-fine">Gold opens soon. You’ll hear from us first.</p>';
-      else h += '<button class="gold-btn" id="g-list">Join the Gold list</button><p class="gold-fine">Gold opens soon. You’ll hear from us first.</p>';
-      h += '<div class="ginc"><div class="gik">' + (gold ? 'Your Gold' : 'What’s included') + '</div>' + GOLD_PERKS.map(function (p) { return '<div class="gi"><i>' + CHECK + '</i><span><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</span></div>'; }).join('') + '</div>';
-      M.innerHTML = '<div class="gold">' + h + '<div class="msg" id="gmsg"></div></div>';
-      $('g-back').onclick = function () { tab = 'profile'; vHome(); };
-      var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; vHome(); };
-      var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, $('gmsg')).then(function () { me.care = 'requested'; vGold(); }).catch(function () { gl.disabled = false; }); };
-      if (/[?&]gold=done/.test(location.search)) { var m0 = $('gmsg'); if (m0) m0.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute.'; }
+      if (!SUBON) return;
+      var gold = me.monthly === true, mem = owns(), live = !!(st.checkoutLive && st.goldLink), act;
+      if (gold) act = '<button class="big" id="g-pk">Your packages</button>' + (st.goldPortal ? '<a class="link del" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Change or cancel</a>' : '<p class="g-f">To change or cancel, email martrell@thereiam.info</p>');
+      else if (!mem) act = '<a class="big" href="page-shop.html">Get a hoodie first</a><p class="g-f">Gold opens up once the tag in your hoodie is registered.</p>';
+      else if (live) act = '<a class="big" id="g-up" href="' + esc(st.goldLink + (st.goldLink.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(auth.uid) + '&prefilled_email=' + encodeURIComponent(me.email || auth.email || '')) + '">Go Gold</a><p class="g-f">$5 a month. Cancel any time.</p>';
+      else if (me.care === 'requested') act = '<div class="g-on">You’re on the list.</div><p class="g-f">You’ll hear from me before it opens.</p>';
+      else act = '<button class="big" id="g-list">Save me a spot</button><p class="g-f">Opening soon. $5 a month, cancel any time.</p>';
+      var M = sub('', '<div class="gold2"><div class="g-t"><img src="gold-tag.webp?v=1" alt="A gold THEREIAM hang tag" width="502" height="1516"/></div><div class="g-c"><p class="g-s">' +
+        (gold ? 'You’re Gold. You keep me printing, so I keep the mail coming.' : 'I print every hoodie by hand in Baltimore. Five dollars a month keeps me printing, and every month I mail you something back.') + '</p><p class="g-by">Martrell</p>' +
+        '<ul>' + GOLD_PERKS.map(function (p) { return '<li><b>' + p[0] + '</b>' + (p[1] ? '<span>' + p[1] + '</span>' : '') + '</li>'; }).join('') + '</ul>' + act + '</div></div>');
+      var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; home(); };
+      var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, M).then(vGold).catch(function () { gl.disabled = false; }); };
+      if (/[?&]gold=done/.test(location.search)) M.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute.';
     });
   }
   var SUBST = { new: 'In review', seen: 'In review', published: 'In the archive', archived: 'Not this time' };
@@ -1526,7 +1518,7 @@
   window.IPSMembers = {
     count: function (id) { return api('GET', '/comments/' + keyOf(id), undefined, true).then(function (d) { return Object.keys(d || {}).length; }); },
     render: function (el) {
-      app = el; app.classList.add('ipmb');
+      app = el; app.classList.add('ipmb'); if (SUBON && auth && me && app.querySelector('.acct.in')) { home(); return; } SUBON = false;
       app.onclick = function (e) {
         var a = e.target.closest('[data-member-home]'); if (a) { e.preventDefault(); goMember(); return; }
         var g = e.target.closest('[data-go-all]'); if (g) { e.preventDefault(); history.pushState(null, '', location.pathname); if (window.IPS) IPS.show('all'); }
@@ -1534,7 +1526,7 @@
       route();
     },
     // what the forum borrows, so accounts, reports and notifications work the same there
-    kit: { works: works, link: postLink, api: api, esc: esc, auth: function () { return auth || (auth = load(AUTH)); }, ensureMe: ensureMe, syncProfile: syncProfile, profiles: profiles, prof: function (u) { return PROF[u] || {}; }, handle: handle, shown: shown, cav: cav, ago: ago, mentions: mentions, card: profileCard, report: report, menu: openMenu, picker: mentionPicker, notifyAll: notifyAll, ping: ping, keyOf: keyOf, seen: seenPost, flash: flash },
+    kit: { works: works, link: postLink, api: api, esc: esc, auth: function () { return auth || (auth = load(AUTH)); }, ensureMe: ensureMe, syncProfile: syncProfile, profiles: profiles, prof: function (u) { return PROF[u] || {}; }, handle: handle, shown: shown, cav: cav, ago: ago, mentions: mentions, card: profileCard, report: report, menu: openMenu, press: pressable, picker: mentionPicker, notifyAll: notifyAll, ping: ping, keyOf: keyOf, seen: seenPost, flash: flash },
     comments: comments,
     opener: opener,
     sheet: function (id, ctx, onCount) { openSheet(id, onCount || null, ctx); },
