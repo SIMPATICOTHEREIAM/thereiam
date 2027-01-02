@@ -60,13 +60,14 @@
   function look() { var a = K.auth(); return [a ? a.uid : '', sortBy, find].concat(list.map(function (t) { var P = K.prof(t.uid); return [t._k, t.title, t.edited, P.username, P.photo, P.paid, P.badge].join('~'); })).join('|'); }
   function paintList() {
     var a = K.auth(), now = look(); if (box.querySelector('.fm-list') && box._look === now) { restore(); return; } box._look = now;
-    box.innerHTML = '<div class="fm-nav' + (finding ? ' finding' : '') + '"><button class="fm-rd fm-out" aria-label="Back to In Plain Sight">' + LEFT + '</button><b>Community forum</b><input type="search" placeholder="Search" aria-label="Search the forum" autocomplete="off"/><span class="fm-pill"><button class="fm-find" aria-label="Search">' + (finding ? X : FIND) + '</button><button class="fm-new" aria-label="New post">' + PLUS + '</button></span></div>' +
+    box.innerHTML = '<div class="fm-nav' + (finding ? ' finding' : '') + '"><button class="fm-rd fm-out" aria-label="Back to In Plain Sight">' + LEFT + '</button><b>Community forum</b><input type="search" name="forum-search" placeholder="Search" aria-label="Search the forum" autocomplete="off" data-1p-ignore data-lpignore="true"' + (finding ? '' : ' readonly tabindex="-1"') + '/><span class="fm-pill"><button class="fm-find" aria-label="Search">' + (finding ? X : FIND) + '</button><button class="fm-new" aria-label="New post">' + PLUS + '</button></span></div>' +
       '<button class="fm-start">' + (a ? av({ uid: a.uid, name: '' }) : '') + '<span>Start a post</span>' + PIC + '</button>' +
       '<div class="fm-sort" role="tablist">' + [['new', 'New'], ['top', 'Top']].concat(a ? [['mine', 'Yours']] : []).map(function (s) { return '<button role="tab" data-s="' + s[0] + '" aria-selected="' + (sortBy === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div><div class="fm-list"></div>';
     var inp = box.querySelector('input');
     box.querySelector('.fm-out').onclick = leave; box.querySelector('.fm-new').onclick = box.querySelector('.fm-start').onclick = start;
-    box.querySelector('.fm-find').onclick = function () { finding = !finding; box.querySelector('.fm-nav').classList.toggle('finding', finding); this.innerHTML = finding ? X : FIND; if (finding) inp.focus(); else { inp.value = find = ''; paintItems(); } };
-    inp.value = find; inp.oninput = function () { find = inp.value; paintItems(); };
+    box.querySelector('.fm-find').onclick = function () { finding = !finding; box.querySelector('.fm-nav').classList.toggle('finding', finding); this.innerHTML = finding ? X : FIND; inp.readOnly = !finding; inp.tabIndex = finding ? 0 : -1; inp.value = ''; if (finding) inp.focus(); else if (find) { find = ''; paintItems(); } };
+    // a browser filling in a saved login must never count as a search
+    inp.value = find; inp.oninput = function () { if (!finding) { inp.value = ''; return; } find = inp.value; paintItems(); };
     box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { sortBy = b.dataset.s; box.querySelectorAll('[data-s]').forEach(function (x) { x.setAttribute('aria-selected', x === b); }); paintItems(); }; });
     paintItems();
     if (a) K.ensureMe().then(function () { return K.profiles([a.uid]); }).then(function () { var s = box.querySelector('.fm-start .ipc-av'); if (s) s.outerHTML = av({ uid: a.uid, name: '' }); }).catch(function () {});
