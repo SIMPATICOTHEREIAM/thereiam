@@ -362,7 +362,7 @@
     var nH = me.hoodies ? Object.keys(me.hoodies).length : 0, h = '';
     if (welcome) h += '<div class="welc">' + SMILEY + '<span><b>No. ' + esc(pad(welcome.no)) + ' is yours.</b>Welcome to THEREIAM' + (first ? ', ' + first : '') + '. You’re a member now.</span></div>';
     h += '<div class="prof"><label class="avl" title="Change photo">' + avHTML('av', avURL(me.photo, 240)) + '<input type="file" id="ph" accept="image/*" hidden/></label>' +
-      '<button class="pm" id="pv"' + (me.username ? '' : ' disabled') + '><span class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + '</span><span class="pj">Since ' + esc(month(me.joined)) + '</span></button>' + (me.username ? CHEV : '') + '</div>';
+      '<button class="pm" id="pv"' + (me.username ? '' : ' disabled') + '><span class="pn">' + (me.username ? nameH(me.username, auth.email === ADMIN) : esc(me.name || 'Your name')) + gm({ paid: me.monthly === true }) + '</span><span class="pj">Since ' + esc(month(me.joined)) + '</span></button>' + (me.username ? CHEV : '') + '</div>';
     h += '<div class="box">' + navRow('r-acct', 'Account', me.username ? '' : 'Pick a username') + navRow('r-pw', 'Password') + navRow('r-addr', 'Address', a && a.line1 ? esc(a.city || '') : 'Add') + '</div>';
     h += '<div class="box">' + navRow('r-noti', 'Notifications', '<span id="nv"></span>') + navRow('r-mail', 'News and mail') + '</div>';
     h += '<div class="box">' + (nH || me.monthly ? '<div class="row"><span>Hoodies</span><b>' + (nH || 'None yet') + '</b></div>' : '<a class="row nav" href="page-shop.html"><span>Get a hoodie</span><b></b>' + CHEV + '</a>') + '</div>';
@@ -498,7 +498,7 @@
           x.items.push(n); if (n.from && x.people.indexOf(n.from) < 0) x.people.push(n.from);
         });
         groups.sort(function (a, b) { return RANK[a.day] - RANK[b.day]; });
-        var nm = function (u) { var P = PROF[u] || {}, h = shown(P.username || 'member', !!P.badge); return '<b class="an" data-pu="' + esc(u) + '">' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h)) + '</b>'; };
+        var nm = function (u) { var P = PROF[u] || {}, h = shown(P.username || 'member', !!P.badge); return '<b class="an" data-pu="' + esc(u) + '">' + (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h)) + gm(P) + '</b>'; };
         var VERB = { mention: 'mentioned you', reply: 'replied', comment: 'commented' };
         var html = '', day = '';
         groups.forEach(function (g, gi) {
@@ -532,7 +532,16 @@
   /* Gold: what it is, what you get, and the way in */
   var SHOPSET = null;
   function shopSettings() { if (!SHOPSET) SHOPSET = api('GET', '/content/shopSettings', undefined, true).catch(function () { return {}; }).then(function (x) { return x || {}; }); return SHOPSET; }
-  var GOLD_PERKS = [['Mail every month', 'Stickers, a mini canvas, codes'], ['Private rooms', ''], ['Passes to our events', ''], ['Gold by your name', '']];
+  // each perk stays one plain line until it's opened, then shows what it would look like with your name on it
+  function goldPerks() {
+    var u = me.username || (me.name || '').split(' ')[0] || 'you', brand = auth.email === ADMIN, who = nameH(u, brand), full = esc(me.name && !brand ? me.name : u), a = me.address || {}, av = cav(shown(u, brand), me.photo), city = [a.city, a.state].filter(Boolean).map(esc).join(', ');
+    return [
+      ['Monthly packages', 'A special one sent to you every month. Stickers, a mini canvas, codes.', '<div class="x-box"><i class="x-tape"></i><div class="x-lab"><span class="tia">THEREIAM</span><small>To</small><b>' + (brand ? who : full) + '</b>' + (city ? '<em>' + city + '</em>' : '') + '<i class="x-sm"></i></div></div>'],
+      ['Private chat rooms', 'More ways to talk in private, one on one or with a group.', '<div class="x-chat"><p><i class="x-sm"></i><span>You pulling up Saturday?</span></p><p class="me"><span>On my way.</span>' + av + '</p></div>'],
+      ['Event passes', 'Your way into our events.', '<div class="x-pass"><div><span class="tia">THEREIAM</span><b>' + who + '</b><small>Gold pass</small></div><i class="x-sm"></i></div>'],
+      ['Gold by your name', 'It shows you support <span class="tia">THEREIAM</span>. You support all of us.', '<div class="x-name">' + av + '<b>' + who + gm({ paid: true }) + '</b></div>']
+    ];
+  }
   function vGold() {
     sub('', '<div class="spin" style="margin:120px auto"></div>');
     shopSettings().then(function (st) {
@@ -541,11 +550,12 @@
       if (gold) act = '<button class="big" id="g-pk">Your packages</button>' + (st.goldPortal ? '<a class="link del" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Change or cancel</a>' : '<p class="g-f">To change or cancel, email martrell@thereiam.info</p>');
       else if (!mem) act = '<a class="big" href="page-shop.html">Get a hoodie first</a><p class="g-f">Gold opens up once the tag in your hoodie is registered.</p>';
       else if (live) act = '<a class="big" id="g-up" href="' + esc(st.goldLink + (st.goldLink.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(auth.uid) + '&prefilled_email=' + encodeURIComponent(me.email || auth.email || '')) + '">Go Gold</a><p class="g-f">$5 a month. Cancel any time.</p>';
-      else if (me.care === 'requested') act = '<div class="g-on">You’re on the list.</div><p class="g-f">You’ll hear from me before it opens.</p>';
+      else if (me.care === 'requested') act = '<div class="g-on">You’re on the list.</div><p class="g-f">You’ll be first to know when it opens.</p>';
       else act = '<button class="big" id="g-list">Save me a spot</button><p class="g-f">Opening soon. $5 a month, cancel any time.</p>';
       var M = sub('', '<div class="gold2"><div class="g-t"><img src="gold-tag.webp?v=1" alt="A gold THEREIAM hang tag" width="502" height="1516"/></div><div class="g-c"><p class="g-s">' +
-        (gold ? 'You’re Gold. You keep me printing, so I keep the mail coming.' : 'I print every hoodie by hand in Baltimore. Five dollars a month keeps me printing, and every month I mail you something back.') + '</p><p class="g-by">Martrell</p>' +
-        '<ul>' + GOLD_PERKS.map(function (p) { return '<li><b>' + p[0] + '</b>' + (p[1] ? '<span>' + p[1] + '</span>' : '') + '</li>'; }).join('') + '</ul>' + act + '</div></div>');
+        (gold ? 'You’re Gold. You support all of us.' : '$5 a month goes back into the community. It helps fund our events and giveaways.') + '</p><div class="g-l">' +
+        goldPerks().map(function (p, i) { return '<div class="g-p"><button aria-expanded="false" aria-controls="gp' + i + '"><b>' + p[0] + '</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button><div class="g-o" id="gp' + i + '"><div><p>' + p[1] + '</p>' + p[2] + '</div></div></div>'; }).join('') + '</div>' + act + '</div></div>');
+      app.querySelectorAll('.g-p > button').forEach(function (b) { b.onclick = function () { var on = b.getAttribute('aria-expanded') !== 'true'; app.querySelectorAll('.g-p > button').forEach(function (x) { x.setAttribute('aria-expanded', x === b && on); x.parentNode.classList.toggle('on', x === b && on); }); }; });
       var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; home(); };
       var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, M).then(vGold).catch(function () { gl.disabled = false; }); };
       if (/[?&]gold=done/.test(location.search)) M.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute.';
@@ -804,6 +814,8 @@
   }
   function monthYr(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
   function profileCard(uid) { if (uid && window.IPSProfile) IPSProfile.open(uid); }
+  /* Gold: our smiley on a gold seal, right after the name */
+  function gm(P) { return P && P.paid ? '<i class="gm" role="img" aria-label="Gold"></i>' : ''; }
   function nameH(h, isBrand) { var v = shown(h, isBrand); return v === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(v); }
   function mentions(t) { return esc(t).replace(/(^|\s)@([a-z0-9_.]{2,20})/gi, function (m, a, h) { return a + (h.toLowerCase() === 'thereiam' ? '<em class="ipc-at"><span class="tia">THEREIAM</span></em>' : '<em class="ipc-at">@' + h + '</em>'); }); }
   function syncProfile() {
@@ -1227,7 +1239,7 @@
       // replies read like TikTok: "name ▸ who they answered", and the @ comes off the front of the text
       var txt = String(c.text || ''), to = '';
       if (isReply) { var m0 = /^@([a-z0-9_.]{2,20})[\s,]+/i.exec(txt); if (m0) { to = m0[1]; txt = txt.slice(m0[0].length) || txt; } }
-      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '"><button class="ipc-who" data-u="' + esc(c.uid) + '" aria-label="View profile">' + cav(h, P.photo || c.photo) + '</button><div class="ipc-bd"><div class="ipc-top"><b class="ipc-who" data-u="' + esc(c.uid) + '">' + nm(h, !!P.badge) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') +
+      return '<div class="ipc-c' + (isReply ? ' rp' : '') + '" data-c="' + esc(c._k) + '" id="c-' + esc(c._k) + '"><button class="ipc-who" data-u="' + esc(c.uid) + '" aria-label="View profile">' + cav(h, P.photo || c.photo) + '</button><div class="ipc-bd"><div class="ipc-top"><b class="ipc-who" data-u="' + esc(c.uid) + '">' + nm(h, !!P.badge) + gm(P) + '</b>' + (P.badge && !brand ? '<span class="ipc-badge">' + esc(P.badge) + '</span>' : '') +
         (to ? '<span class="ipc-to">▸ ' + nm(to.toLowerCase(), to.toLowerCase() === 'thereiam') + '</span>' : '') + '</div>' +
         '<p>' + mentions(txt) + '</p>' +
         '<div class="ipc-m"><span class="ipc-t">' + esc(ago(c.at)) + (c.edited ? ' · edited' : '') + '</span><button data-rep="' + esc(c._k) + '" data-h="' + esc(h) + '">Reply</button></div></div></div>';
@@ -1526,7 +1538,7 @@
       route();
     },
     // what the forum borrows, so accounts, reports and notifications work the same there
-    kit: { works: works, link: postLink, api: api, esc: esc, auth: function () { return auth || (auth = load(AUTH)); }, ensureMe: ensureMe, syncProfile: syncProfile, profiles: profiles, prof: function (u) { return PROF[u] || {}; }, handle: handle, shown: shown, cav: cav, ago: ago, mentions: mentions, card: profileCard, report: report, menu: openMenu, press: pressable, picker: mentionPicker, notifyAll: notifyAll, ping: ping, keyOf: keyOf, seen: seenPost, flash: flash },
+    kit: { works: works, link: postLink, api: api, esc: esc, auth: function () { return auth || (auth = load(AUTH)); }, ensureMe: ensureMe, syncProfile: syncProfile, profiles: profiles, prof: function (u) { return PROF[u] || {}; }, handle: handle, shown: shown, cav: cav, gm: gm, ago: ago, mentions: mentions, card: profileCard, report: report, menu: openMenu, press: pressable, picker: mentionPicker, notifyAll: notifyAll, ping: ping, keyOf: keyOf, seen: seenPost, flash: flash },
     comments: comments,
     opener: opener,
     sheet: function (id, ctx, onCount) { openSheet(id, onCount || null, ctx); },

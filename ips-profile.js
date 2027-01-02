@@ -21,10 +21,10 @@
     return g;
   }
   function saved(g) { return g.c[0] + '.' + (g.k && g.p !== 'plain' && g.p !== 'grain' ? PATS[g.p] + g.k[0] : g.p); }
-  function pat(el, g) { el.className = 'pf-pat ' + g.p + (g.k && g.p !== 'grain' ? ' ik' : ''); el.style.color = g.k ? g.k[1] : ''; }
+  function pat(el, g, lt) { el.className = 'pf-pat ' + g.p + (g.k && g.p !== 'grain' ? ' ik' : ''); el.style.backgroundColor = g.p === 'grain' || g.p === 'plain' ? 'transparent' : g.k ? g.k[1] : lt ? '#1a1612' : '#fbf8f1'; }
   // the phone's strip behind the clock takes the page color, so the two read as one
   function strip(c) { var r = document.documentElement.style; if (c) r.setProperty('--pfbg', c); else r.removeProperty('--pfbg'); }
-  function lay(el, g) { el.style.setProperty('--bg', g.c[1]); el.classList.toggle('lt', !!g.c[2]); pat(el.querySelector('.pf-pat'), g); strip(g.c[1]); }
+  function lay(el, g) { el.style.setProperty('--bg', g.c[1]); el.classList.toggle('lt', !!g.c[2]); pat(el.querySelector('.pf-pat'), g, g.c[2]); strip(g.c[1]); }
   function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function age(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
   function pic(u, w) { return esc(u.replace('/upload/', '/upload/c_fill,w_' + w + ',h_' + w + ',f_auto,q_auto/')); }
@@ -68,7 +68,7 @@
     var tabs = [['photos', 'Photos'], ['words', 'Words'], ['posts', 'Forum'], ['said', 'Replies'], ['hoodies', 'Hoodies']].filter(function (t) { return D[t[0]].length; });
     if (!tabs.some(function (t) { return t[0] === tab; })) tab = tabs.length ? tabs[0][0] : '';
     box.innerHTML = '<div class="pf-nav"><button class="fm-rd pf-back" aria-label="Back">' + LEFT + '</button><span class="fm-pill"><button class="pf-share" aria-label="Share">' + SHARE + '</button>' + (mine ? '<button class="pf-art" aria-label="Background">' + ART + '</button><button class="pf-set" aria-label="Account and settings">' + SET + '</button>' : '') + '</span></div>' +
-      '<div class="pf-head"><i class="pf-pat"></i><div class="pf-av">' + K.cav(h, P.photo ? P.photo : '') + '</div><div class="pf-n"><h1>' + (brand ? '<span class="tia">THEREIAM</span>' : esc(h)) + '</h1>' + (mine ? '<button class="pf-edit">Edit</button>' : '') + '</div>' + (tier ? '<div class="pf-t"><span class="tia">THEREIAM</span> ' + tier + '</div>' : '') +
+      '<div class="pf-head"><i class="pf-pat"></i><div class="pf-av">' + K.cav(h, P.photo ? P.photo : '') + '</div><div class="pf-n"><h1>' + (brand ? '<span class="tia">THEREIAM</span>' : esc(h)) + K.gm(P) + '</h1>' + (mine ? '<button class="pf-edit">Edit</button>' : '') + '</div>' + (tier ? '<div class="pf-t"><span class="tia">THEREIAM</span> ' + tier + '</div>' : '') +
       '<div class="pf-st">' + stats.map(function (s) { return '<div><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div></div>' +
       (tabs.length ? '<div class="pf-tabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="pf-body"></div>';
     var im = box.querySelector('.pf-av img'); if (im && P.photo) im.src = P.photo.replace('/upload/', '/upload/c_fill,g_face,w_280,h_280,f_auto,q_auto/');
@@ -81,21 +81,21 @@
   }
   /* pick a background: it changes behind you as you tap, and saves itself */
   function picker(D, h) {
-    var old = document.querySelector('.pf-pick'); if (old) { old.remove(); return; }
+    if (document.querySelector('.pf-pick')) return;
     var head = box.querySelector('.pf-head'), g = ground(D.P, h), q = document.createElement('div'); q.className = 'pf-pick'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-label', 'Background');
     var dot = function (b, a) { return '<button ' + a + '="' + b[0] + '" aria-label="' + b[0] + '"><i style="background:' + b[1] + '"></i></button>'; };
-    q.innerHTML = '<div class="pk-h"><span role="tablist"><button role="tab" data-v="c" aria-selected="true">Color</button><button role="tab" data-v="p" aria-selected="false">Pattern</button></span><button class="pk-mix" aria-label="Surprise me">' + MIX + '</button></div>' +
+    q.innerHTML = '<div class="pk-h"><span role="tablist"><button role="tab" data-v="c" aria-selected="true">Color</button><button role="tab" data-v="p" aria-selected="false">Pattern</button></span></div>' +
       '<div class="pk-v" data-w="c"><div class="pk-c">' + BG.map(function (b) { return dot(b, 'data-c'); }).join('') + '</div></div>' +
-      '<div class="pk-v" data-w="p" hidden><div class="pk-p">' + PAT.map(function (p) { return '<button data-p="' + p + '" aria-label="' + p + '" class="pk-t"><i class="pf-pat ' + p + '"></i></button>'; }).join('') + '</div><div class="pk-k"><button data-k="" aria-label="Match"><i class="au"></i></button>' + BG.map(function (b) { return dot(b, 'data-k'); }).join('') + '</div></div><button class="pk-ok">Done</button>';
+      '<div class="pk-v" data-w="p" hidden><div class="pk-p">' + PAT.map(function (p) { return '<button data-p="' + p + '" aria-label="' + p + '" class="pk-t"><i class="pf-pat ' + p + '"></i></button>'; }).join('') + '</div><div class="pk-k"><button data-k="" aria-label="Match"><i class="au"></i></button>' + BG.map(function (b) { return dot(b, 'data-k'); }).join('') + '</div></div><div class="pk-f"><button class="pk-mix">' + MIX + 'Shuffle</button><button class="pk-ok">Done</button></div>';
     var mark = function (a, v) { q.querySelectorAll('[' + a + ']').forEach(function (b) { b.classList.toggle('on', b.getAttribute(a) === v); }); };
     var show = function () {
       lay(head, g); q.style.setProperty('--bg', g.c[1]); q.classList.toggle('lt', !!g.c[2]); mark('data-c', g.c[0]); mark('data-p', g.p); mark('data-k', g.k ? g.k[0] : '');
-      q.querySelectorAll('.pk-t').forEach(function (b) { pat(b.firstChild, { p: b.dataset.p, k: g.k }); }); q.querySelector('.pk-k').classList.toggle('off', g.p === 'plain' || g.p === 'grain');
+      q.querySelectorAll('.pk-t').forEach(function (b) { pat(b.firstChild, { p: b.dataset.p, k: g.k }, g.c[2]); }); q.querySelector('.pk-k').classList.toggle('off', g.p === 'plain' || g.p === 'grain');
     };
     var find = function () { q.querySelectorAll('.pk-v:not([hidden]) .on').forEach(function (b) { var s = b.parentNode; s.scrollLeft = b.offsetLeft - s.clientWidth / 2 + b.offsetWidth / 2; }); };
     var any = function (a) { return a[Math.floor(Math.random() * a.length)]; }, lum = function (b) { var n = parseInt(b[1].slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
     var was = D.P.bg || '', close = function () {
-      q.classList.remove('on'); setTimeout(function () { q.remove(); }, 260); removeEventListener('popstate', close); var v = saved(g); if (v === was) return; D.P.bg = v;
+      veil.remove(); q.classList.remove('on'); setTimeout(function () { q.remove(); }, 260); removeEventListener('popstate', close); var v = saved(g); if (v === was) return; D.P.bg = v;
       K.api('PATCH', '/profiles/' + D.uid, { bg: v }).catch(function () { D.P.bg = was; if (head.isConnected) lay(head, ground(D.P, h)); K.flash('Couldn’t save it. Try again.'); });
     };
     q.onclick = function (e) {
@@ -105,6 +105,7 @@
       if (b.dataset.c) g.c = shade(b.dataset.c); else if (b.dataset.p) g.p = b.dataset.p; else if (b.dataset.k != null) g.k = shade(b.dataset.k) || null; else if (b.classList.contains('pk-ok')) return close(); else return;
       show();
     };
+    var veil = document.createElement('div'); veil.className = 'pk-veil'; veil.onclick = function () { close(); }; veil.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false }); document.body.appendChild(veil);
     document.body.appendChild(q); scrollTo({ top: 0, behavior: 'smooth' }); show(); find(); requestAnimationFrame(function () { q.classList.add('on'); }); addEventListener('popstate', close);
   }
   function body(D) {

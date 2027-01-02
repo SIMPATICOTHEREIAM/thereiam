@@ -21,7 +21,7 @@
   function smiles(id) { try { return (counts[id] || 0) + (pending[id] || 0); } catch (e) { return 0; } }
   function esc(s) { return K.esc(s); }
   function smile(id, on) { return '<div class="smile-wrap"><button class="smile-btn" data-piece="' + esc(id) + '"' + (on ? ' data-on="' + esc(on) + '"' : '') + ' onclick="smileIt(this)" aria-label="Smile"><img src="logo2.png" alt=""/></button><span class="smile-count" data-count="' + esc(id) + '">0</span></div>'; }
-  function name(c) { var P = K.prof(c.uid), h = K.shown(K.handle(c), !!P.badge); return h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h); }
+  function name(c) { var P = K.prof(c.uid), h = K.shown(K.handle(c), !!P.badge); return (h === 'THEREIAM' ? '<span class="tia">THEREIAM</span>' : esc(h)) + K.gm(P); }
   function av(c) { var P = K.prof(c.uid); return K.cav(K.shown(K.handle(c), !!P.badge), P.photo); }
   function restore() { if (window.restoreSmiles) restoreSmiles(); box.querySelectorAll('.smile-count').forEach(function (c) { var f = function () { c.classList.toggle('zero', !parseInt(c.textContent, 10)); }; f(); if (!c._z) { c._z = 1; new MutationObserver(f).observe(c, { childList: true, characterData: true, subtree: true }); } }); }
   function load(force) {

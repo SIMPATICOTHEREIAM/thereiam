@@ -50,7 +50,7 @@
   .sx-mid { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding-bottom:60px; }
   .sx-mid img { width:64px; margin-bottom:10px; } .sx-mid b { font-size:20px; font-weight:600; } .sx-mid span { font-size:15px; color:var(--m); max-width:270px; line-height:1.5; }
   .sx-mid button { margin-top:14px; height:44px; padding:0 24px; border:0; border-radius:22px; background:var(--i); color:#f5f2eb !important; font-weight:600 !important; }
-  @media (max-width:600px) { #submit-modal { align-items:stretch; } .sx { width:100%; height:100%; border-radius:0; } .sx-top { padding-top:calc(10px + env(safe-area-inset-top)); } }
+  @media (max-width:600px) { #submit-modal { align-items:stretch; background:#fffdf9; box-shadow:0 0 0 100vmax #fffdf9; } .sx { width:100%; height:100%; border-radius:0; } .sx-top { padding-top:calc(10px + env(safe-area-inset-top)); } }
   /* the + menu */
   .sxm-veil { position:fixed; inset:0; z-index:9790; }
   .sxm { position:fixed; z-index:9791; width:226px; transform-origin:100% 100%; transform:scale(.92); opacity:0; transition:transform .2s cubic-bezier(.2,.9,.3,1), opacity .15s; font-family:Inter,-apple-system,sans-serif; }
@@ -67,8 +67,25 @@
   m.addEventListener('click', function (e) { if (e.target === m) trCloseSubmit(); });
   // phones: the screen ends where the keyboard starts, so the tools sit right on top of it
   var vv = window.visualViewport;
+  // while it's open the page behind is pinned in place, so only the post itself scrolls
+  var lock = { on: false, y: 0, hash: '' };
+  window.trLock = function (on) {
+    var b = document.body.style; if (on === lock.on) return; lock.on = on;
+    if (on) { lock.y = scrollY; lock.hash = location.hash; b.position = 'fixed'; b.top = -lock.y + 'px'; b.left = b.right = '0'; b.width = '100%'; }
+    else { b.position = b.top = b.left = b.right = b.width = ''; window.scrollTo({ top: location.hash === lock.hash ? lock.y : 0, behavior: 'instant' }); }
+  };
+  var ty = 0, tx = 0;
+  m.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
+  m.addEventListener('touchmove', function (e) {
+    if (e.touches.length > 1) return; var dy = e.touches[0].clientY - ty, dx = e.touches[0].clientX - tx, b = e.target.closest('.sx-body');
+    if (b && e.target.closest('.sx-ph') && Math.abs(dx) > Math.abs(dy)) return;
+    if (!b || b.scrollHeight <= b.clientHeight + 1 || (dy > 0 && b.scrollTop <= 0) || (dy < 0 && b.scrollTop + b.clientHeight >= b.scrollHeight - 1)) { if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  // the keyboard slides in over a few frames: keep up with it
+  ['focusin', 'focusout'].forEach(function (ev) { m.addEventListener(ev, function () { [0, 60, 150, 300, 500, 800].forEach(function (ms) { setTimeout(function () { trFit(); }, ms); }); }); });
   window.trFit = function () {
     if (!vv || !m.classList.contains('open') || !matchMedia('(pointer: coarse) and (max-width: 600px)').matches) { m.style.top = m.style.height = m.style.bottom = ''; m.classList.remove('kb'); return; }
+if (lock.on && (scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
     m.style.bottom = 'auto'; m.style.top = vv.offsetTop + 'px'; m.style.height = vv.height + 'px'; m.classList.toggle('kb', innerHeight - vv.height > 120);
   };
   if (vv) { vv.addEventListener('resize', trFit); vv.addEventListener('scroll', trFit); }
@@ -138,7 +155,7 @@ function trOpenSubmit(opts) {
   if (!TR.edit && (k.words || k.talk)) try { var d = JSON.parse(localStorage.getItem(trDraftKey()) || '{}'); TR.title = d.title || ''; TR.text = d.text || ''; } catch (e) {}
   var mm = document.getElementById('submit-modal');
   if (mm.parentNode !== document.body) document.body.appendChild(mm);
-  mm.classList.add('open'); document.documentElement.style.overflow = 'hidden';
+  mm.classList.add('open'); document.documentElement.style.overflow = 'hidden'; trLock(true);
   requestAnimationFrame(function () { requestAnimationFrame(function () { mm.classList.add('shown'); }); });
   trPaint(); trFit(); if (!TR.mem) return;
   var c = trCfg(), mine = TR;
@@ -154,7 +171,7 @@ function trState() { return JSON.stringify([TR.title.trim(), TR.text.trim(), TR.
 function trCloseSubmit() {
   if (TR && TR.edit && !TR.done && !TR.busy && trState() !== TR.was && !confirm('Discard your changes?')) return;
   var mm = document.getElementById('submit-modal');
-  mm.classList.remove('shown'); document.documentElement.style.overflow = '';
+  mm.classList.remove('shown'); document.documentElement.style.overflow = ''; trLock(false);
   trCloseMenu(); if (document.activeElement && mm.contains(document.activeElement)) document.activeElement.blur();
   setTimeout(function () { mm.classList.remove('open'); trFit(); }, 260);
 }
