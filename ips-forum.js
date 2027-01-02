@@ -135,6 +135,7 @@
     f.innerHTML = '<textarea rows="1" maxlength="' + max + '" placeholder="' + esc(ph || '') + '"></textarea><div class="fm-ea"><span class="fm-er" role="alert"></span><button class="cx">Cancel</button><button class="ok">' + label + '</button></div>';
     var ta = f.querySelector('textarea'), ok = f.querySelector('.ok'), er = f.querySelector('.fm-er');
     var fit = function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ok.disabled = !blankOK && !ta.value.trim(); };
+    if (window.IPSEmoji) IPSEmoji.add(ta, er);
     ta.value = val; ta.oninput = function () { fit(); if (ta._pick) ta._pick(); }; setTimeout(fit, 0);
     f.querySelector('.cx').onclick = function () { if (ta.value.trim() && ta.value.trim() !== val.trim() && !confirm('Discard what you wrote?')) return; cancel(f, ta); };
     ok.onclick = function () { var v = ta.value.trim(); if (!v && !blankOK) return; ok.disabled = true; er.textContent = ''; save(v, f, ta).catch(function () { ok.disabled = false; er.textContent = 'Didn’t go through. Try again.'; }); };

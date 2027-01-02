@@ -553,7 +553,7 @@
       else if (me.care === 'requested') act = '<div class="g-on">You’re on the list.</div><p class="g-f">You’ll be first to know when it opens.</p>';
       else act = '<button class="big" id="g-list">Save me a spot</button><p class="g-f">Opening soon. $5 a month, cancel any time.</p>';
       var M = sub('', '<div class="gold2"><div class="g-t"><img src="gold-tag.webp?v=1" alt="A gold THEREIAM hang tag" width="502" height="1516"/></div><div class="g-c"><p class="g-s">' +
-        (gold ? 'You’re Gold. You support all of us.' : '$5 a month goes back into the community. It helps fund our events and giveaways.') + '</p><div class="g-l">' +
+        (gold ? 'You’re Gold.</p><p class="g-s2">Your support keeps <span class="tia">THEREIAM</span> running. Look out for your monthly specialty package.' : '$5 a month goes back into the community. It helps fund our events and giveaways.') + '</p><div class="g-l">' +
         goldPerks().map(function (p, i) { return '<div class="g-p"><button aria-expanded="false" aria-controls="gp' + i + '"><b>' + p[0] + '</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button><div class="g-o" id="gp' + i + '"><div><p>' + p[1] + '</p>' + p[2] + '</div></div></div>'; }).join('') + '</div>' + act + '</div></div>');
       app.querySelectorAll('.g-p > button').forEach(function (b) { b.onclick = function () { var on = b.getAttribute('aria-expanded') !== 'true'; app.querySelectorAll('.g-p > button').forEach(function (x) { x.setAttribute('aria-expanded', x === b && on); x.parentNode.classList.toggle('on', x === b && on); }); }; });
       var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; home(); };
@@ -758,6 +758,7 @@
     }).catch(function () { ALLP = null; return []; });
     return ALLP;
   }
+  function emo(ta, before) { if (window.IPSEmoji) IPSEmoji.add(ta, before); }
   function mentionPicker(ta, host) {
     var box = document.createElement('div'); box.className = 'ipc-ment'; box.hidden = true; box.setAttribute('role', 'listbox');
     host.appendChild(box);
@@ -1097,7 +1098,7 @@
       if (rform.querySelector('textarea')) return;
       var o = others(rid), P = PROF[o[0]] || {}, h = shown(P.username || 'member', !!P.badge);
       rform.innerHTML = '<div class="ipc-box">' + cav(me.username, me.photo) + '<textarea class="ipc-in" maxlength="1000" rows="1" placeholder="' + (o.length > 1 ? 'Message the group' : 'Message ' + esc(h)) + '"></textarea><button class="ipc-go" disabled aria-label="Send">' + SEND + '</button></div>';
-      var ta = rform.querySelector('textarea'), go = rform.querySelector('.ipc-go');
+      var ta = rform.querySelector('textarea'), go = rform.querySelector('.ipc-go'); emo(ta, go);
       ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); };
       ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go.click(); } };
       go.onclick = function () {
@@ -1312,7 +1313,7 @@
       var c = data[k], p = el.querySelector('.ipc-bd > p'); if (!c || !p || el.querySelector('.ipc-edit')) return;
       var f = document.createElement('div'); f.className = 'ipc-edit';
       f.innerHTML = '<textarea maxlength="500" rows="2"></textarea><div><button class="cx">Cancel</button><button class="ok">Save</button></div>';
-      var ta = f.querySelector('textarea'); ta.value = c.text; p.hidden = true; p.after(f);
+      var ta = f.querySelector('textarea'); ta.value = c.text; p.hidden = true; p.after(f); emo(ta, f.querySelector('.cx'));
       var fit = function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; ta.oninput = fit; fit();
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
       var done = function () { f.remove(); p.hidden = false; };
@@ -1353,7 +1354,7 @@
         syncProfile();
         form.innerHTML = '<div class="ipc-reply" hidden>Replying to <b></b><button aria-label="Cancel reply">✕</button></div>' +
           '<div class="ipc-box">' + cav(m.username, m.photo) + '<textarea class="ipc-in" maxlength="500" rows="1" placeholder="Add a comment as @' + esc(shown(m.username, auth.email === ADMIN)) + '"></textarea><button class="ipc-go" disabled aria-label="Post">' + SEND + '</button></div>';
-        var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go'), chip = form.querySelector('.ipc-reply');
+        var ta = form.querySelector('textarea'), go = form.querySelector('.ipc-go'), chip = form.querySelector('.ipc-reply'); emo(ta, go);
         chip.querySelector('button').onclick = function () { replyTo = null; chip.hidden = true; };
         ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; go.disabled = !ta.value.trim(); if (ta._pick) ta._pick(); };
         var pick = mentionPicker(ta, form);

@@ -197,6 +197,7 @@ function trPaint() {
   if (!k.talk) body.innerHTML += '<input class="sx-in" id="sx-real" maxlength="80" placeholder="Your name" autocomplete="name" hidden/>';
   body.insertAdjacentHTML('beforeend', '<div class="sx-err" id="sx-err" role="alert"></div>');
   var $ = function (i) { return document.getElementById(i); }, t = $('sx-title'), c = $('sx-city'), x = $('sx-text'), f = $('sx-file');
+  trTools.last = null; [t, c, x].forEach(function (i) { if (i) i.onfocus = function () { trTools.last = i; }; });
   if (!k.photo) (TR.edit && x ? x : t).focus({ preventScroll: true });
   var draft = function () { if (!k.photo && !TR.edit) try { localStorage.setItem(trDraftKey(), JSON.stringify({ title: TR.title, text: TR.text })); } catch (e) {} };
   var tall = function () { if (k.photo) return; if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -232,10 +233,12 @@ function trPop(items, from) {
 }
 /* the bar above the keyboard */
 function trTools() {
-  var k = trKind(), t = document.getElementById('sx-tools'), up = trCanUpload(); t.hidden = true; t.innerHTML = ''; if (!TR.mem || k.photo || (k.words && !up) || (k.talk && TR.acct && !TR.acct.username)) return;
+  var k = trKind(), t = document.getElementById('sx-tools'), up = trCanUpload(); t.hidden = true; t.innerHTML = ''; var em = window.IPSEmoji && IPSEmoji.on; if (!TR.mem || (!em && (k.photo || (k.words && !up))) || (k.talk && TR.acct && !TR.acct.username)) return;
   var pic = function (ic, label, at) { return '<label aria-label="' + label + '">' + TR_I[ic] + '<input type="file" ' + at + '/></label>'; };
   t.innerHTML = k.talk ? (up ? pic('pics', 'Add photos', 'accept="image/*,.heic,.heif" multiple') + pic('cam', 'Take a photo', 'accept="image/*" capture="environment"') + '<hr/>' : '') + '<button data-w="**" aria-label="Bold"><b>B</b></button><button data-w="*" aria-label="Italic"><em>i</em></button>'
-    : pic('clip', 'Add a recording or file', 'accept="audio/*,.pdf,.txt,.doc,.docx"');
+    : k.photo || !up ? '' : pic('clip', 'Add a recording or file', 'accept="audio/*,.pdf,.txt,.doc,.docx"');
+  // goes into whichever box you were last typing in
+  if (em) t.appendChild(IPSEmoji.button(function () { var l = trTools.last; return l && l.isConnected && !l.hidden ? l : document.getElementById(k.photo ? 'sx-title' : 'sx-text'); }));
   t.hidden = false;
   t.querySelectorAll('input').forEach(function (i) { i.onchange = function () { if (!i.files.length) return; if (k.talk) { trAddImgs(i.files); trPaintPics(); } else { TR.files = [i.files[0]]; var f = document.getElementById('sx-file'); f.hidden = false; f.querySelector('span').textContent = i.files[0].name; } i.value = ''; trCheck(); }; });
   t.querySelectorAll('[data-w]').forEach(function (b) {
