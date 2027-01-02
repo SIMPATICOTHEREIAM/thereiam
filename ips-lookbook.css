@@ -132,8 +132,14 @@ article.ph { margin: 0 0 64px; }
 .ph .smile-btn.lit img { filter: invert(47%) sepia(62%) saturate(900%) hue-rotate(4deg) !important; }
 @media (max-width: 899px) {
   /* the first photo starts right under the tabs, edge to edge */
-  .on-photos .pub-header { top: var(--hdr, 0px); transition: top .25s ease; }
-  .on-photos.hdr-up .pub-header { top: 0; }
+  /* only the tabs pin, as their own solid bar at the very top, so iPhones carry its color up behind the clock.
+     (Pinning the whole header part way off screen let the photos show through there.) */
+  .on-photos:not(.hdr-up) .pub-header { display: contents; }
+  .on-photos:not(.hdr-up) .pub-tabs { position: sticky; top: 0; z-index: 200; background: var(--bg, #f5f2eb); box-shadow: 0 1px 0 var(--rule, rgba(26,22,18,.12)); margin-bottom: 1px; }
+  /* scrolling back up brings the whole header down */
+  .on-photos.hdr-up .pub-header { animation: hdrin .26s cubic-bezier(.2,.8,.2,1); }
+  @keyframes hdrin { from { transform: translateY(-62%); } }
+  @media (prefers-reduced-motion: reduce) { .on-photos.hdr-up .pub-header { animation: none; } }
   .on-photos .sightings-section { padding: 0; }
   .on-photos .sightings-section .section-header { display: none; }
 }
