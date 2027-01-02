@@ -333,3 +333,4 @@ article.ph { margin: 0 0 64px; }
 /* press and hold */
 .fm-i, .fm-post, .fm-rt { -webkit-touch-callout: none; transition: opacity .3s; } .fm-i.ipc-hold, .fm-post.ipc-hold, .fm-rt.ipc-hold { opacity: .6; }
 @media (hover: none) { .fm-i, .fm-i a, .fm-post, .fm-rt { -webkit-user-select: none; user-select: none; } }
+.fm-list .fm-i { cursor: pointer; -webkit-tap-highlight-color: transparent; } .fm-list .fm-i a, .fm-list .fm-i button { -webkit-tap-highlight-color: transparent; }

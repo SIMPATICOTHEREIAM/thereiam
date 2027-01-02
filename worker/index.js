@@ -242,11 +242,11 @@ async function stripeHook(req, env) {
   const hex = Array.from(mac).map((b) => b.toString(16).padStart(2, '0')).join('');
   if (!v1s.includes(hex)) return json({ error: 'bad signature' }, 400);
   const ev = JSON.parse(body), o = (ev.data && ev.data.object) || {}, d = db(env);
-  const setGold = async (uid, on, cust, sub) => {
+  const setGold = async (uid, on, cust, sub, ends) => {
     if (!uid) return;
     await d.patch('/members/' + uid, { monthly: on });
     await d.patch('/profiles/' + uid, { paid: on });
-    await d.patch('/gold/' + uid, Object.assign({ active: on, at: new Date().toISOString() }, cust ? { customer: cust } : {}, sub ? { sub } : {}));
+    await d.patch('/gold/' + uid, Object.assign({ active: on, at: new Date().toISOString() }, cust ? { customer: cust } : {}, sub ? { sub } : {}, { ends: (on && ends) || null, asked: null }));
     if (cust) await d.patch('/stripecust', { [keyOf(cust)]: uid });
     console.log('gold', uid, on);
   };
@@ -255,9 +255,45 @@ async function stripeHook(req, env) {
     if (await d.get('/members/' + uid + '/email')) await setGold(uid, true, o.customer, o.subscription);
   } else if (ev.type === 'customer.subscription.deleted' || ev.type === 'customer.subscription.updated') {
     const uid = o.customer ? await d.get('/stripecust/' + keyOf(o.customer)) : null;
-    if (uid) await setGold(uid, ev.type === 'customer.subscription.updated' && ['active', 'trialing', 'past_due'].indexOf(o.status) >= 0, null, o.id);
+    if (uid) await setGold(uid, ev.type === 'customer.subscription.updated' && ['active', 'trialing', 'past_due'].indexOf(o.status) >= 0, null, o.id, endsAt(o));
   }
   return json({ ok: true });
+}
+
+/* when a subscription set to cancel actually stops */
+function endsAt(s) { const t = s.cancel_at || (s.cancel_at_period_end && (s.current_period_end || ((((s.items || {}).data || [])[0]) || {}).current_period_end)); return t ? new Date(t * 1000).toISOString() : ''; }
+
+/* a Gold member checking on, cancelling or keeping their own subscription.
+   Secret: STRIPE_SECRET_KEY (a restricted key that can write Subscriptions). Without it, members go to the Stripe
+   portal link if there is one, otherwise THEREIAM gets a notification to cancel it by hand */
+async function goldSelf(req, env) {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  if (!env.DB_SECRET) return json({ error: 'not set up' }, 503);
+  const u = await caller(req); if (!u) return json({ error: 'sign in' }, 401);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  if (['status', 'cancel', 'keep'].indexOf(b.do) < 0) return json({ error: 'unknown' }, 400);
+  const d = db(env), uid = keyOf(u.uid), [on, g0] = await Promise.all([d.get('/members/' + uid + '/monthly'), d.get('/gold/' + uid)]), g = g0 || {};
+  if (on !== true) return json({ ok: true, off: true });
+  if (b.do === 'status') return json({ ok: true, ends: g.ends || '', asked: !!g.asked });
+  const at = new Date().toISOString(), name = (await d.get('/members/' + uid + '/username')) || u.email;
+  const tell = async (body) => { try { await deliver(env, d, [await d.get('/usernames/thereiam')], { title: short(name + ' cancelled Gold', 60), body, url: '/?tab=activity#member', tag: 'gold-' + uid }, true, null, null); } catch (e) {} };
+  const must = async (p, v) => { const r = await d.patch(p, v); if (!r.ok) throw new Error('db ' + r.status); };
+  if (!g.sub && !g.customer) {          // turned on by hand, nothing with Stripe to stop
+    if (b.do === 'keep') return json({ ok: true });
+    await must('/members/' + uid, { monthly: false }); await must('/profiles/' + uid, { paid: false }); await must('/gold/' + uid, { active: false, at });
+    await tell('No subscription on file. Gold is off.'); return json({ ok: true, off: true });
+  }
+  if (g.sub && env.STRIPE_SECRET_KEY) {
+    const r = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(g.sub), { method: 'POST', headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'cancel_at_period_end=' + (b.do === 'cancel') });
+    const s = await r.json().catch(() => ({})); if (!r.ok || !s.id) { console.log('stripe cancel', r.status, s.error && s.error.code); return json({ error: 'failed' }, 502); }
+    const ends = b.do === 'cancel' ? endsAt(s) : ''; await must('/gold/' + uid, { ends: ends || null, asked: null });
+    if (b.do === 'cancel') await tell(ends ? 'Ends ' + ends.slice(0, 10) : 'Ends at the end of this month’s payment');
+    return json({ ok: true, ends });
+  }
+  const st = (await d.get('/content/shopSettings')) || {}; if (st.goldPortal) return json({ ok: true, portal: st.goldPortal });
+  if (b.do === 'keep') return json({ error: 'failed' }, 502);
+  await must('/gold/' + uid, { asked: at }); await tell('Cancel their subscription in Stripe so they aren’t charged again.');
+  return json({ ok: true, asked: true });
 }
 
 export default {
@@ -265,6 +301,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/api/push') { try { return await handle(req, env); } catch (e) { return json({ error: 'failed' }, 500); } }
     if (url.pathname === '/api/stripe') { try { return await stripeHook(req, env); } catch (e) { console.log('stripe error', String(e)); return json({ error: 'failed' }, 500); } }
+    if (url.pathname === '/api/gold') { try { return await goldSelf(req, env); } catch (e) { console.log('gold error', String(e)); return json({ error: 'failed' }, 500); } }
     return env.ASSETS.fetch(req);
   }
 };

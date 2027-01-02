@@ -542,12 +542,32 @@
       ['Gold by your name', 'It shows you support <span class="tia">THEREIAM</span>. You support all of us.', '<div class="x-name">' + av + '<b>' + who + gm({ paid: true }) + '</b></div>']
     ];
   }
+  /* cancel: one tap to ask, one to confirm. The server ends the subscription with Stripe */
+  function goldApi(what) { return token().then(function (t) { return fetch('/api/gold', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ do: what }) }); }).then(function (r) { if (!r.ok) throw new Error('failed'); return r.json(); }); }
+  function goldCancel() {
+    var x = $('g-x'); if (!x) return;
+    var day = function (s) { return new Date(s).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+    var ask = function () {
+      x.innerHTML = '<div class="g-ask"><b>Cancel Gold?</b><div><button id="g-no">Keep it</button><button id="g-yes">Cancel Gold</button></div></div>';
+      $('g-no').onclick = idle; $('g-yes').onclick = function () { run('cancel', this); };
+    };
+    var idle = function () { x.innerHTML = '<button class="link del" id="g-cancel">Cancel Gold</button>'; $('g-cancel').onclick = ask; };
+    var done = function (r) {
+      if (r.portal) { location.href = r.portal; return; }
+      if (r.off) { me.monthly = false; syncProfile(); flash('Gold is off'); vGold(); return; }
+      if (r.asked) { x.innerHTML = '<p class="g-f">Your cancellation is in. We’ll email you when it’s done.</p>'; return; }
+      if (r.ends) { x.innerHTML = '<p class="g-f">Gold ends ' + day(r.ends) + '. It’s yours until then.</p><button class="link del" id="g-keep">Keep Gold</button>'; $('g-keep').onclick = function () { run('keep', this); }; return; }
+      idle();
+    };
+    var run = function (what, b) { b.disabled = true; goldApi(what).then(done).catch(function () { b.disabled = false; flash('Couldn’t do that. Try again.'); }); };
+    idle(); goldApi('status').then(function (r) { if (x.isConnected && x.querySelector('#g-cancel') && (r.ends || r.asked)) done(r); }).catch(function () {});
+  }
   function vGold() {
     sub('', '<div class="spin" style="margin:120px auto"></div>');
     shopSettings().then(function (st) {
       if (!SUBON) return;
       var gold = me.monthly === true, mem = owns(), live = !!(st.checkoutLive && st.goldLink), act;
-      if (gold) act = '<button class="big" id="g-pk">Your packages</button>' + (st.goldPortal ? '<a class="link del" href="' + esc(st.goldPortal) + '" target="_blank" rel="noopener">Change or cancel</a>' : '<p class="g-f">To change or cancel, email martrell@thereiam.info</p>');
+      if (gold) act = '<button class="big" id="g-pk">Your packages</button>' + '<div id="g-x"><button class="link del" id="g-cancel">Cancel Gold</button></div>';
       else if (!mem) act = '<a class="big" href="page-shop.html">Get a hoodie first</a><p class="g-f">Gold opens up once the tag in your hoodie is registered.</p>';
       else if (live) act = '<a class="big" id="g-up" href="' + esc(st.goldLink + (st.goldLink.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(auth.uid) + '&prefilled_email=' + encodeURIComponent(me.email || auth.email || '')) + '">Go Gold</a><p class="g-f">$5 a month. Cancel any time.</p>';
       else if (me.care === 'requested') act = '<div class="g-on">You’re on the list.</div><p class="g-f">You’ll be first to know when it opens.</p>';
@@ -557,6 +577,7 @@
         goldPerks().map(function (p, i) { return '<div class="g-p"><button aria-expanded="false" aria-controls="gp' + i + '"><b>' + p[0] + '</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button><div class="g-o" id="gp' + i + '"><div><p>' + p[1] + '</p>' + p[2] + '</div></div></div>'; }).join('') + '</div>' + act + '</div></div>');
       app.querySelectorAll('.g-p > button').forEach(function (b) { b.onclick = function () { var on = b.getAttribute('aria-expanded') !== 'true'; app.querySelectorAll('.g-p > button').forEach(function (x) { x.setAttribute('aria-expanded', x === b && on); x.parentNode.classList.toggle('on', x === b && on); }); }; });
       var pk = $('g-pk'); if (pk) pk.onclick = function () { tab = 'orders'; home(); };
+      if (gold) goldCancel();
       var gl = $('g-list'); if (gl) gl.onclick = function () { gl.disabled = true; save({ care: 'requested' }, M).then(vGold).catch(function () { gl.disabled = false; }); };
       if (/[?&]gold=done/.test(location.search)) M.textContent = gold ? 'Welcome to Gold.' : 'Payment received. Gold turns on in a minute.';
     });
@@ -931,7 +952,7 @@
     }); }
   }
   function pressable(el, fn) {
-    var t = null, sx = 0, sy = 0;
+    var t = null, dim = null, sx = 0, sy = 0;
     el.addEventListener('contextmenu', function (e) {
       if (e.target.closest('textarea, .ipc-edit')) return;
       e.preventDefault(); fn(e.clientX, e.clientY, !!t || e.pointerType === 'touch' || matchMedia('(hover: none)').matches);
@@ -939,10 +960,10 @@
     el.addEventListener('touchstart', function (e) {
       if (e.target.closest('textarea, .ipc-edit, .ipc-c .ipc-c')) return;
       var p = e.touches[0]; sx = p.clientX; sy = p.clientY; clearTimeout(t);
-      el.classList.add('ipc-hold');
-      t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 380);
+      clearTimeout(dim); dim = setTimeout(function () { el.classList.add('ipc-hold'); }, 180);   // a quick tap never dims
+      t = setTimeout(function () { t = null; el.classList.remove('ipc-hold'); if (navigator.vibrate) navigator.vibrate(12); el._held = Date.now(); fn(sx, sy, true); }, 500);
     }, { passive: true });
-    var stop = function () { clearTimeout(t); t = null; el.classList.remove('ipc-hold'); };
+    var stop = function () { clearTimeout(t); clearTimeout(dim); t = null; el.classList.remove('ipc-hold'); };
     el.addEventListener('touchmove', function (e) { var p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
     el.addEventListener('touchend', function (e) { stop(); if (el._held && Date.now() - el._held < 700) e.preventDefault(); });
     el.addEventListener('touchcancel', stop);

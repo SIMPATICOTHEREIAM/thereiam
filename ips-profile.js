@@ -38,7 +38,7 @@
     K = K || window.IPSMembers && IPSMembers.kit; if (!uid || !K) return; if (!window.IPS) { location.href = '/#u/' + uid; return; }
     (K.prof(uid).username ? Promise.resolve() : K.profiles([uid])).then(function () { go('#u/' + (K.prof(uid).username || uid)); });
   }
-  function back() { if (came) { came = false; history.back(); } else { history.pushState(null, '', location.pathname + '#all'); IPS.show('all'); scrollTo(0, 0); } }
+  function back() { if (came) { came = false; history.back(); } else { history.pushState(null, '', location.pathname + '#all'); IPS.show('all'); scrollTo({ top: 0, behavior: 'instant' }); } }
   // coming back lands you where you were
   addEventListener('popstate', function () {
     if (!ret || location.hash !== ret.hash) return; var y = ret.y; ret = null; [0, 80, 320, 700].forEach(function (ms) { setTimeout(function () { if (Math.abs(scrollY - y) > 4) scrollTo({ top: y, behavior: 'instant' }); }, ms); });
@@ -75,7 +75,7 @@
     lay(box.querySelector('.pf-head'), ground(P, h)); var art = box.querySelector('.pf-art'); if (art) art.onclick = function () { picker(D, h); };
     box.querySelector('.pf-back').onclick = back;
     box.querySelector('.pf-share').onclick = function () { var u = location.origin + '/#u/' + (P.username || D.uid); if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: h, url: u }).catch(function () {}); else { try { navigator.clipboard.writeText(u); } catch (e) {} K.flash('Link copied'); } };
-    [].forEach.call(box.querySelectorAll('.pf-set,.pf-edit'), function (b) { b.onclick = function () { IPSMembers.go(); scrollTo(0, 0); }; });
+    [].forEach.call(box.querySelectorAll('.pf-set,.pf-edit'), function (b) { b.onclick = function () { IPSMembers.go(); scrollTo({ top: 0, behavior: 'instant' }); }; });
     box.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; box.querySelectorAll('[data-t]').forEach(function (x) { x.setAttribute('aria-selected', x === b); }); body(D); }; });
     body(D);
   }
@@ -117,13 +117,13 @@
       : tab === 'said' ? D.said.slice(0, 60).map(function (c) { return row(K.link(c.p, c.k), '', cut(c.text), esc(K.ago(c.at)) + ' · ' + esc(c.on) + sm('r_' + c.k)); }).join('')
       : tab === 'hoodies' ? D.hoodies.map(function (d) { return '<div class="pf-i"><b>No. ' + esc(('000' + (d.no || 0)).slice(-3)) + '</b><small>' + esc([d.product, d.size].filter(Boolean).join(' · ') || 'THEREIAM hoodie') + '</small></div>'; }).join('')
       : '<div class="ips-empty">Nothing here yet.</div>';
-    host.querySelectorAll('a').forEach(function (l) { l.onclick = function (e) { e.preventDefault(); var hh = l.getAttribute('href'); ret = { hash: location.hash, y: scrollY }; history.pushState(null, '', location.pathname + hh); IPS.show(hh.slice(1)); if (!/^#photo/.test(hh) && !/\/c\//.test(hh)) scrollTo(0, 0); }; });
+    host.querySelectorAll('a').forEach(function (l) { l.onclick = function (e) { e.preventDefault(); var hh = l.getAttribute('href'); ret = { hash: location.hash, y: scrollY }; history.pushState(null, '', location.pathname + hh); IPS.show(hh.slice(1)); if (!/^#photo/.test(hh) && !/\/c\//.test(hh)) scrollTo({ top: 0, behavior: 'instant' }); }; });
   }
   window.IPSProfile = {
     open: open,
     render: function (el, who) {
       box = el; K = window.IPSMembers && IPSMembers.kit; if (!K) return; who = decodeURIComponent(who || ''); if (!/^[\w-]{20,40}$/.test(who)) who = who.toLowerCase();
-      var same = cur === who && el.querySelector('.pf-head'); if (!same) { tab = ''; cur = who; el.innerHTML = '<div class="ipc-wait"></div>'; scrollTo(0, 0); }
+      var same = cur === who && el.querySelector('.pf-head'); if (!same) { tab = ''; cur = who; el.innerHTML = '<div class="ipc-wait"></div>'; scrollTo({ top: 0, behavior: 'instant' }); }
       load(who).then(function (D) {
         if (cur !== who || el.hidden) return;
         if (!D) { el.innerHTML = '<div class="pf-nav"><button class="fm-rd pf-back" aria-label="Back">' + LEFT + '</button></div><div class="ips-empty">Nobody here by that name.</div>'; el.querySelector('.pf-back').onclick = back; return; }

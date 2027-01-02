@@ -42,10 +42,11 @@
     };
   }
   var listY = 0;   // where you were in the list, so coming back lands there
+  function jump(y) { window.scrollTo({ top: y, behavior: 'instant' }); }
   function go(hash) { if (!route) listY = scrollY; history.pushState(null, '', location.pathname + hash); IPS.show(hash.slice(1)); }
 
   /* ── the list ── */
-  function leave() { var p = window.IPSPrevTab || 'all'; history.pushState(null, '', location.pathname + '#' + p); IPS.show(p); scrollTo(0, 0); }
+  function leave() { var p = window.IPSPrevTab || 'all'; history.pushState(null, '', location.pathname + '#' + p); IPS.show(p); jump(0); }
   function back() { if (fromList) { fromList = false; history.back(); } else go('#forum'); }
   function start() { trOpenSubmit({ cat: 'Forum' }); }
   function shownList() {
@@ -55,8 +56,10 @@
     if (sortBy === 'top') { var s = function (t) { return smiles('t_' + t._k) + (CNT[t._k] || 0); }; L.sort(function (x, y) { return s(y) - s(x) || String(y.at).localeCompare(String(x.at)); }); }
     return L;
   }
+  // what the list shows, so a refresh that changes nothing doesn't redraw it under your finger
+  function look() { var a = K.auth(); return [a ? a.uid : '', sortBy, find].concat(list.map(function (t) { var P = K.prof(t.uid); return [t._k, t.title, t.edited, P.username, P.photo, P.paid, P.badge].join('~'); })).join('|'); }
   function paintList() {
-    var a = K.auth();
+    var a = K.auth(), now = look(); if (box.querySelector('.fm-list') && box._look === now) { restore(); return; } box._look = now;
     box.innerHTML = '<div class="fm-nav' + (finding ? ' finding' : '') + '"><button class="fm-rd fm-out" aria-label="Back to In Plain Sight">' + LEFT + '</button><b>Community forum</b><input type="search" placeholder="Search" aria-label="Search the forum" autocomplete="off"/><span class="fm-pill"><button class="fm-find" aria-label="Search">' + (finding ? X : FIND) + '</button><button class="fm-new" aria-label="New post">' + PLUS + '</button></span></div>' +
       '<button class="fm-start">' + (a ? av({ uid: a.uid, name: '' }) : '') + '<span>Start a post</span>' + PIC + '</button>' +
       '<div class="fm-sort" role="tablist">' + [['new', 'New'], ['top', 'Top']].concat(a ? [['mine', 'Yours']] : []).map(function (s) { return '<button role="tab" data-s="' + s[0] + '" aria-selected="' + (sortBy === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div><div class="fm-list"></div>';
@@ -70,6 +73,7 @@
   }
   function paintItems() {
     var L = shownList(), host = box.querySelector('.fm-list');
+    box._look = look();
     if (!L.length) { host.innerHTML = '<div class="ips-empty">' + (find ? 'Nothing matches that.' : sortBy === 'mine' ? 'You haven’t posted yet.' : 'Nothing here yet.') + '</div>'; return; }
     host.innerHTML = L.map(function (t, i) {
       var w = plain(t.text);
@@ -78,8 +82,8 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); var t = L[+e.target.dataset.i]; IPSMembers.count('t_' + t._k).then(function (n) { CNT[t._k] = n; e.target.querySelector('.fm-c span').textContent = n || ''; }).catch(function () {}); }); }, { rootMargin: '300px' });
     host.querySelectorAll('.fm-i').forEach(function (el) {
       var t = L[+el.dataset.i], open = function () { go('#forum/' + t._k); fromList = true; }; io.observe(el); wireBar(el, t);
-      el.querySelector('.fm-l').onclick = function (e) { e.preventDefault(); open(); };
-      el.querySelector('.fm-c').onclick = open; var pc = el.querySelector('.fm-pics'); if (pc) pc.onclick = open;
+      // anywhere on the post opens it, except its own buttons
+      el.onclick = function (e) { if (e.target.closest('.fm-l')) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); } else if (e.target.closest('button:not(.fm-c),a,.smile-wrap')) return; open(); };
       el.querySelector('.fm-more').onclick = function (e) { postMenu(t, e.currentTarget.getBoundingClientRect(), true); }; hold(el, function (r) { postMenu(t, r, true); });
     });
     restore();
@@ -88,7 +92,7 @@
   /* ── one post and its replies ── */
   function paintPost(id) {
     var t = list.filter(function (x) { return x._k === id; })[0];
-    var p = t ? Promise.resolve(t) : K.api('GET', '/forum/' + K.keyOf(id), undefined, true).then(function (x) { if (!x) return null; x._k = id; return K.profiles([x.uid]).then(function () { return x; }); });
+    var p = t ? { then: function (fn) { try { fn(t); } catch (e) { console.error(e); } return { catch: function () {} }; } } : K.api('GET', '/forum/' + K.keyOf(id), undefined, true).then(function (x) { if (!x) return null; x._k = id; return K.profiles([x.uid]).then(function () { return x; }); });
     p.then(function (t) {
       if (route !== id) return;
       if (!t) { box.innerHTML = '<div class="fm-nav"><button class="fm-rd fm-back" aria-label="Back">' + LEFT + '</button></div><div class="ips-empty">This post was taken down.</div>'; box.querySelector('.fm-back').onclick = back; return; }
@@ -205,10 +209,10 @@
     on: function () { return ready; },
     plain: plain,
     render: function (el, id, cid) {
-      box = el; if (!K) return; if (!document.body.classList.contains('fm-in')) { document.body.classList.add('fm-in'); el.innerHTML = ''; route = ''; listY = 0; if (!cid) scrollTo(0, 0); } var was = route, same = route === (id || '') && el.firstChild; route = id || ''; if (cid) focusCid = cid;
+      box = el; if (!K) return; if (!document.body.classList.contains('fm-in')) { document.body.classList.add('fm-in'); el.innerHTML = ''; route = ''; listY = 0; if (!cid) jump(0); } var was = route, same = route === (id || '') && el.firstChild; route = id || ''; if (cid) focusCid = cid;
       if (!el.firstChild) el.innerHTML = '<div class="ipc-wait"></div>';
-      if (route) { if (!same) scrollTo(0, 0); if (!same || cid) paintPost(route); return; }
-      if (ready) paintList(); if (was) scrollTo(0, listY);
+      if (route) { if (!same) jump(0); if (!same || cid) { paintPost(route); } return; }
+      if (ready) paintList(); if (was) jump(listY);
       load().then(function () { if (!route && document.body.contains(el)) paintList(); }).catch(function () { if (!ready) el.innerHTML = '<div class="ips-empty">Community couldn’t load. Check your connection.</div>'; });
     },
     post: function (title, text, urls) {
@@ -216,7 +220,7 @@
       return K.ensureMe().then(function (m) {
         if (!m || !m.username) throw new Error('auth');
         var t = { uid: K.auth().uid, name: m.username, title: title.slice(0, 200), at: new Date().toISOString() }; if (text) t.text = text.slice(0, 20000);
-        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); K.notifyAll({ text: t.title + (plain(t.text) ? '. ' + plain(t.text) : ''), at: t.at }, '', 't_' + t._k, '', '', { title: t.title }); return K.profiles([t.uid]); }).then(function () { fromList = false; go('#forum/' + t._k); scrollTo(0, 0); });
+        return K.syncProfile().then(function () { return K.api('POST', '/forum', t); }).then(function (r) { t._k = r.name; list.unshift(t); K.notifyAll({ text: t.title + (plain(t.text) ? '. ' + plain(t.text) : ''), at: t.at }, '', 't_' + t._k, '', '', { title: t.title }); return K.profiles([t.uid]); }).then(function () { fromList = false; go('#forum/' + t._k); jump(0); });
       });
     }
   };
