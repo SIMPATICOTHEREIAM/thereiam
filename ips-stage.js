@@ -35,16 +35,17 @@
   function build() {
     var st = document.createElement('style');
     // under the player bar, over everything else on the page
-    st.textContent = '#ips-stage{position:fixed;inset:0;z-index:9400;background:#ece6d4;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s linear .22s}#ips-stage.on{opacity:1;visibility:visible;transition:opacity .22s}#ips-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#ece6d4}';
+    st.textContent = 'html.ips-staged body{background:var(--stg,#ece6d4)}#ips-stage{position:fixed;inset:0;z-index:9400;background:#ece6d4;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s linear .22s}#ips-stage.on{opacity:1;visibility:visible;transition:opacity .22s}#ips-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#ece6d4}';
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'ips-stage'; document.body.appendChild(el);
   }
-  function tint(c) { var m = document.querySelector('meta[name="theme-color"]'); if (!m) return; if (c) { if (!base) base = m.content; m.content = c; } else if (base) { m.content = base; base = ''; } }
+  // the strip behind the phone's clock follows the page color, so it has to match whichever page is showing
+  function tint(c) { H.classList.toggle('ips-staged', !!c); if (c) H.style.setProperty('--stg', c); var m = document.querySelector('meta[name="theme-color"]'); if (!m) return; if (c) { if (!base) base = m.content; m.content = c; } else if (base) { m.content = base; base = ''; } }
   function mount(href) {
     if (!el) build();
     var f = document.createElement('iframe'), old = frame; f.title = 'THEREIAM'; f.allow = 'clipboard-write; web-share'; f.src = href;
     f.onload = function () { try { document.title = f.contentDocument.title || title; } catch (e) {} if (old) { old.remove(); old = null; } };
-    frame = f; el.appendChild(f); el.classList.add('on'); H.style.overflow = 'hidden'; tint('#ece6d4');
+    frame = f; el.appendChild(f); el.classList.add('on'); H.style.overflow = 'hidden'; tint(/archive/.test(href) ? '#f5f2eb' : '#ece6d4');
     var d = document.getElementById('shop-dropdown'); if (d) d.classList.remove('open');
   }
   function unmount() {

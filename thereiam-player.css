@@ -278,8 +278,8 @@ html.tr-lock, html.tr-lock body { overflow: hidden; }
   .tr4 .tr-sheet { top: 0; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; transform: translateY(100%); }
   .tr4.sheet-open .tr-sheet { transform: none; }
   /* full screen: one flat color, the same as the phone's strip above it */
-  .tr4 .tr-sheet { background: #f3efe6; } .tr4 .tr-sheet::before, .tr4 .tr-sheet-veil { display: none; }
-  html.tr-lock, html.tr-lock body { background: #f3efe6 !important; }
+  .tr4 .tr-sheet { background: #f5f2eb; } .tr4 .tr-sheet::before, .tr4 .tr-sheet-veil { display: none; }
+  html.tr-lock, html.tr-lock body { background: #f5f2eb !important; }
   .tr4 .tr-sheet-top { padding-top: max(10px, env(safe-area-inset-top)); }
   .tr4 .tr-np { padding: 10px 26px 20px; }
   .tr4 .tr-np-art { width: min(100%, 76vw); }

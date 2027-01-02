@@ -639,7 +639,7 @@ var trCurrentFilter = 'all';
   var stripWas = null;
   function strip(on) {
     var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
-    if (on && stripWas === null && innerWidth < 900) { stripWas = m.content; m.content = '#f3efe6'; }
+    if (on && stripWas === null && innerWidth < 900) { stripWas = m.content; m.content = '#f5f2eb'; }
     else if (!on && stripWas !== null) { m.content = stripWas; stripWas = null; }
   }
   function openSheet() {
